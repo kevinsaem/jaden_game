@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI코딩학원 - 수강생 대시보드</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F7F6F3; --surface: #FFFFFF; --border: #E8E5DF; --border-hover: #D1CEC7;
+  --text: #1C1C1A; --sub: #6D6B66; --hint: #A3A19B;
+  --blue: #2D5BFF; --blue-light: #EDF1FF;
+  --green: #0D8F5F; --green-light: #E6F5EE;
+  --amber: #C47D15; --amber-light: #FDF5E6;
+  --red: #D43D3D; --red-light: #FDECEC;
+  --kevin: #FF6B35; --kevin-light: #FFF1EB;
+  --purple: #6C5CE7; --purple-light: #F0EEFF;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Noto Sans KR', -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+button { font-family: inherit; }
+
+/* Layout */
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+/* Sidebar */
+.sidebar { width: 232px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+.sidebar-logo { padding: 20px 18px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
+.logo-icon { width: 34px; height: 34px; border-radius: 9px; background: var(--blue); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #fff; flex-shrink: 0; }
+.logo-text h2 { font-size: 14px; font-weight: 700; }
+.logo-text span { font-size: 10px; color: var(--hint); }
+
+.sidebar-nav { flex: 1; padding: 10px 8px; overflow-y: auto; }
+.nav-group { font-size: 10px; color: var(--hint); padding: 10px 14px 4px; font-weight: 600; letter-spacing: 0.5px; }
+.nav-group:not(:first-child) { padding-top: 16px; }
+
+.nav-item { display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 14px; border-radius: 9px; border: none; cursor: pointer; background: transparent; font-size: 13px; color: var(--sub); transition: background 0.12s; text-align: left; position: relative; }
+.nav-item:hover { background: #F0EFEB; }
+.nav-item.active { background: var(--blue-light); color: var(--text); font-weight: 600; }
+.nav-item.active svg { stroke: var(--blue); }
+.nav-item.active-kevin { background: var(--kevin-light); }
+.nav-item.active-kevin svg { stroke: var(--kevin); }
+.nav-badge { background: var(--red); color: #fff; font-size: 10px; font-weight: 700; min-width: 18px; height: 18px; border-radius: 9px; display: flex; align-items: center; justify-content: center; position: absolute; right: 10px; }
+
+.sidebar-user { border-top: 1px solid var(--border); padding: 14px; display: flex; align-items: center; gap: 10px; }
+.user-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--blue-light); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: var(--blue); flex-shrink: 0; }
+.user-info h4 { font-size: 13px; font-weight: 600; }
+.user-info span { font-size: 10px; color: var(--hint); }
+
+/* Main */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+/* Header */
+.header { height: 56px; flex-shrink: 0; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 28px; }
+.search-box { display: flex; align-items: center; gap: 10px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border); padding: 7px 14px; width: 300px; }
+.search-box span { font-size: 13px; color: var(--hint); }
+.header-actions { display: flex; align-items: center; gap: 14px; }
+.bell-btn { position: relative; border: none; background: transparent; cursor: pointer; padding: 4px; }
+.bell-dot { position: absolute; top: 2px; right: 2px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+
+/* Content */
+.content { flex: 1; overflow-y: auto; padding: 28px 32px 120px; }
+
+/* Greeting + Next Class */
+.greeting-row { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 24px; }
+.greeting h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.3px; }
+.greeting p { font-size: 14px; color: var(--sub); margin-top: 4px; }
+.next-class { display: flex; align-items: center; gap: 14px; background: var(--blue-light); border: 1px solid #D9E2FF; border-radius: 12px; padding: 12px 20px; }
+.next-class-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--blue); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.next-class-label { font-size: 11px; color: var(--blue); font-weight: 600; }
+.next-class-time { font-size: 16px; font-weight: 700; }
+.next-class-time span { font-size: 12px; font-weight: 400; color: var(--sub); }
+.btn-enter { padding: 8px 16px; border-radius: 8px; border: none; background: var(--blue); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; margin-left: 8px; transition: background 0.15s; }
+.btn-enter:hover { background: #1B3FC2; }
+
+/* Grid */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+
+/* Card */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px 24px; transition: border-color 0.15s, box-shadow 0.15s; }
+.card:hover { border-color: var(--border-hover); box-shadow: 0 2px 12px rgba(0,0,0,0.04); }
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+.card-link { font-size: 12px; color: var(--sub); background: transparent; border: none; cursor: pointer; display: flex; align-items: center; gap: 3px; }
+.card-link:hover { color: var(--text); }
+
+/* Plan items */
+.plan-progress { height: 5px; background: #EEEDEA; border-radius: 3px; margin-bottom: 14px; overflow: hidden; }
+.plan-progress-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+.plan-item { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px; cursor: pointer; transition: background 0.1s; border: none; background: transparent; width: 100%; text-align: left; font-family: inherit; }
+.plan-item:hover { background: #F7F6F3; }
+.plan-check { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; transition: all 0.15s; flex-shrink: 0; }
+.plan-check.done { background: var(--green); border-color: var(--green); }
+.plan-text { font-size: 13.5px; flex: 1; }
+.plan-text.done { color: var(--hint); text-decoration: line-through; }
+.plan-ai { font-size: 10px; color: var(--blue); background: var(--blue-light); padding: 2px 7px; border-radius: 5px; font-weight: 500; flex-shrink: 0; }
+.btn-add-item { width: 100%; margin-top: 10px; padding: 10px; border-radius: 10px; border: 1px dashed var(--border); background: transparent; font-size: 13px; color: var(--hint); cursor: pointer; font-family: inherit; }
+.btn-add-item:hover { border-color: var(--sub); }
+
+/* Report items */
+.report-item { display: flex; align-items: center; gap: 14px; padding: 11px 12px; border-radius: 10px; cursor: pointer; transition: background 0.1s; }
+.report-item:hover { background: #F7F6F3; }
+.report-date { font-size: 12px; color: var(--hint); font-variant-numeric: tabular-nums; width: 40px; flex-shrink: 0; }
+.report-title { font-size: 13px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.report-status { font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 6px; background: var(--green-light); color: var(--green); }
+.btn-write-report { width: 100%; margin-top: 12px; padding: 12px; border-radius: 10px; border: none; background: var(--text); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: inherit; }
+.btn-write-report:hover { background: #333; }
+
+/* Textbook progress */
+.textbook-item { margin-bottom: 14px; cursor: pointer; }
+.textbook-item:last-child { margin-bottom: 0; }
+.textbook-row { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.textbook-name { font-size: 13px; font-weight: 500; }
+.textbook-ch { font-size: 11px; color: var(--hint); }
+.textbook-bar { height: 5px; background: #EEEDEA; border-radius: 3px; overflow: hidden; }
+.textbook-bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s; }
+
+/* Streak */
+.streak-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.streak-count { font-size: 18px; font-weight: 700; color: var(--kevin); }
+.streak-days { display: flex; gap: 6px; justify-content: space-between; margin-bottom: 14px; }
+.streak-day { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.streak-circle { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.streak-circle.attended { background: var(--green); }
+.streak-circle.future { background: #EEEDEA; }
+.streak-circle.today { border: 2px solid var(--green); }
+.streak-label { font-size: 10px; color: var(--hint); font-weight: 500; }
+.streak-msg { background: var(--green-light); border-radius: 8px; padding: 10px 14px; font-size: 12px; color: var(--green); font-weight: 500; }
+
+/* Badge & Level */
+.level-box { display: flex; align-items: center; gap: 10px; background: var(--amber-light); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+.level-num { font-size: 22px; font-weight: 800; color: var(--amber); }
+.level-progress { flex: 1; }
+.level-sub { font-size: 11px; color: var(--sub); margin-bottom: 3px; }
+.level-bar { height: 4px; background: #F5E6C4; border-radius: 2px; overflow: hidden; }
+.level-bar-fill { height: 100%; background: var(--amber); border-radius: 2px; }
+.level-points { font-size: 12px; font-weight: 600; color: var(--amber); }
+.badge-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.badge-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; border-radius: 8px; cursor: pointer; }
+.badge-item:hover { background: #F7F6F3; }
+.badge-item.locked { opacity: 0.3; }
+.badge-emoji { font-size: 24px; }
+.badge-name { font-size: 9px; color: var(--sub); font-weight: 500; }
+
+/* Notice */
+.notice-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer; transition: background 0.1s; }
+.notice-item:hover { background: #F7F6F3; }
+.notice-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--red); flex-shrink: 0; }
+.notice-title { font-size: 13px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notice-date { font-size: 11px; color: var(--hint); flex-shrink: 0; }
+.unread-badge { font-size: 10px; color: var(--red); font-weight: 600; background: var(--red-light); padding: 2px 8px; border-radius: 5px; }
+
+/* Plan progress */
+.plan-circle { width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--blue); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: var(--blue); flex-shrink: 0; }
+.plan-info-box { background: var(--blue-light); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+.plan-info-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.plan-info-sub { font-size: 12px; color: var(--sub); }
+.plan-overall { display: flex; align-items: center; gap: 12px; }
+.plan-overall-bar { flex: 1; }
+.plan-overall-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--hint); margin-bottom: 4px; }
+.plan-overall-track { height: 6px; background: #EEEDEA; border-radius: 3px; overflow: hidden; }
+.plan-overall-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--purple)); border-radius: 3px; }
+
+/* Kevin FAB */
+.kevin-fab { position: fixed; bottom: 28px; right: 28px; width: 54px; height: 54px; border-radius: 50%; border: none; cursor: pointer; color: #fff; display: flex; align-items: center; justify-content: center; transition: all 0.2s; z-index: 200; }
+.kevin-fab.open { background: #444; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+.kevin-fab.closed { background: var(--kevin); box-shadow: 0 4px 20px rgba(255,107,53,0.35); }
+
+/* Kevin Panel */
+.kevin-panel { position: fixed; bottom: 92px; right: 28px; width: 370px; height: 460px; background: var(--surface); border-radius: 18px; border: 1px solid var(--border); box-shadow: 0 12px 48px rgba(0,0,0,0.12); display: flex; flex-direction: column; overflow: hidden; z-index: 199; }
+.kevin-panel.hidden { display: none; }
+.kevin-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.kevin-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--kevin-light); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.kevin-name { font-size: 14px; font-weight: 700; }
+.kevin-status { font-size: 10px; color: var(--hint); }
+.kevin-online { width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-left: auto; }
+.kevin-body { flex: 1; padding: 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; }
+.kevin-wave { font-size: 36px; }
+.kevin-greeting { font-size: 15px; font-weight: 600; }
+.kevin-desc { font-size: 13px; color: var(--sub); text-align: center; line-height: 1.6; }
+.kevin-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+.kevin-chip { padding: 6px 12px; border-radius: 18px; border: 1px solid var(--border); background: var(--bg); font-size: 12px; color: var(--sub); cursor: pointer; font-family: inherit; }
+.kevin-chip:hover { border-color: var(--kevin); color: var(--kevin); }
+.kevin-input-row { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+.kevin-input { flex: 1; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); font-size: 13px; outline: none; background: var(--bg); font-family: inherit; }
+.kevin-input:focus { border-color: var(--kevin); }
+.kevin-send { width: 40px; height: 40px; border-radius: 10px; border: none; background: var(--kevin); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.kevin-send:hover { background: #E55A2B; }
+
+/* SVG helper */
+.icon { flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">AI</div>
+      <div class="logo-text"><h2>AI코딩학원</h2><span>안산캠퍼스</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-group">학습</div>
+      <button class="nav-item active">
+        <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1"/></svg>
+        홈
+      </button>
+      <button class="nav-item">
+        <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        수업계획
+      </button>
+      <button class="nav-item">
+        <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+        연구노트
+      </button>
+      <button class="nav-item">
+        <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        AI 교재
+      </button>
+      <button class="nav-item">
+        <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+        도와줘요 케빈
+      </button>
+
+      <div class="nav-group">수업</div>
+      <button class="nav-item">
+        <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        스케줄
+      </button>
+      <button class="nav-item">
+        <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+        재료신청
+      </button>
+      <button class="nav-item" style="position:relative">
+        <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+        공지사항
+        <span class="nav-badge">3</span>
+      </button>
+
+      <div class="nav-group">나</div>
+      <button class="nav-item">
+        <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        포트폴리오
+      </button>
+      <button class="nav-item">
+        <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+        배지 & 포인트
+      </button>
+      <button class="nav-item">
+        <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        학습 성과
+      </button>
+      <button class="nav-item">
+        <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        설정
+      </button>
+    </nav>
+    <div class="sidebar-user">
+      <div class="user-avatar">도</div>
+      <div class="user-info"><h4>김도윤</h4><span>자기주도 과정</span></div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <header class="header">
+      <div class="search-box">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--hint)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <span>검색...</span>
+      </div>
+      <div class="header-actions">
+        <button class="bell-btn">
+          <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+          <span class="bell-dot"></span>
+        </button>
+      </div>
+    </header>
+
+    <div class="content" id="content">
+
+      <!-- 1순위: 인사 + 다음 수업 -->
+      <div class="greeting-row">
+        <div class="greeting">
+          <h1>안녕하세요, 도윤님 👋</h1>
+          <p id="dateStr"></p>
+        </div>
+        <div class="next-class">
+          <div class="next-class-icon">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div>
+            <div class="next-class-label">다음 수업</div>
+            <div class="next-class-time">오늘 15:00 <span>· 강의실 A · 박지훈 멘토</span></div>
+          </div>
+          <button class="btn-enter">입장</button>
+        </div>
+      </div>
+
+      <!-- 2순위: 수업계획 + 연구노트 -->
+      <div class="grid-2">
+        <!-- 수업계획 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+              오늘의 수업계획
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span id="planPct" style="font-size:20px;font-weight:700;color:var(--blue)">50%</span>
+              <span id="planCount" style="font-size:11px;color:var(--sub)">2/4 완료</span>
+            </div>
+          </div>
+          <div class="plan-progress"><div class="plan-progress-fill" id="planBar" style="width:50%;background:var(--blue)"></div></div>
+          <div id="planItems"></div>
+          <button class="btn-add-item">+ 항목 추가</button>
+        </div>
+
+        <!-- 연구노트 -->
+        <div class="card" style="display:flex;flex-direction:column">
+          <div class="card-header">
+            <div class="card-title">
+              <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              수업 리포트
+            </div>
+            <button class="card-link">전체보기 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--hint)" stroke-width="1.8" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+          <div style="flex:1">
+            <div class="report-item"><span class="report-date">04.11</span><span class="report-title">계산기 프로젝트 — 로직 구현 완료</span><span class="report-status">완료</span></div>
+            <div class="report-item"><span class="report-date">04.09</span><span class="report-title">Python 함수와 모듈 정리</span><span class="report-status">완료</span></div>
+            <div class="report-item"><span class="report-date">04.07</span><span class="report-title">변수와 데이터 타입 실습</span><span class="report-status">완료</span></div>
+          </div>
+          <button class="btn-write-report">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            오늘 리포트 작성하기
+          </button>
+        </div>
+      </div>
+
+      <!-- 3순위: 교재 + 연속출석 + 배지 -->
+      <div class="grid-3">
+        <!-- AI 교재 -->
+        <div class="card">
+          <div class="card-title" style="margin-bottom:18px">
+            <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            AI 교재
+          </div>
+          <div class="textbook-item"><div class="textbook-row"><span class="textbook-name">Python 기초 마스터</span><span class="textbook-ch">Ch.5 / 12</span></div><div class="textbook-bar"><div class="textbook-bar-fill" style="width:42%;background:var(--blue)"></div></div></div>
+          <div class="textbook-item"><div class="textbook-row"><span class="textbook-name">프로젝트: 계산기</span><span class="textbook-ch">Ch.3 / 4</span></div><div class="textbook-bar"><div class="textbook-bar-fill" style="width:75%;background:var(--green)"></div></div></div>
+          <div class="textbook-item"><div class="textbook-row"><span class="textbook-name">Git & GitHub 입문</span><span class="textbook-ch">시작 전</span></div><div class="textbook-bar"><div class="textbook-bar-fill" style="width:0%;background:var(--hint)"></div></div></div>
+        </div>
+
+        <!-- 연속 출석 -->
+        <div class="card">
+          <div class="streak-header">
+            <div class="card-title">
+              <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--kevin)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/></svg>
+              연속 출석
+            </div>
+            <span class="streak-count">5일</span>
+          </div>
+          <div class="streak-days" id="streakDays"></div>
+          <div class="streak-msg">🎉 이번 주 개근 달성까지 2일 남았어요!</div>
+        </div>
+
+        <!-- 배지 & 레벨 -->
+        <div class="card">
+          <div class="card-header" style="margin-bottom:0">
+            <div class="card-title">
+              <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15l-2 5h4l-2-5zM6 3v6a6 6 0 0012 0V3M4 3h2m12 0h2M4 3a1 1 0 00-1 1v2a4 4 0 004 4m14-7a1 1 0 011 1v2a4 4 0 01-4 4"/></svg>
+              레벨 & 배지
+            </div>
+            <button class="card-link">전체보기</button>
+          </div>
+          <div class="level-box">
+            <span class="level-num">Lv.3</span>
+            <div class="level-progress"><div class="level-sub">다음 레벨까지 260P</div><div class="level-bar"><div class="level-bar-fill" style="width:74%"></div></div></div>
+            <span class="level-points">1,240P</span>
+          </div>
+          <div class="badge-grid">
+            <div class="badge-item"><span class="badge-emoji">🌱</span><span class="badge-name">첫 발걸음</span></div>
+            <div class="badge-item"><span class="badge-emoji">📝</span><span class="badge-name">기록왕</span></div>
+            <div class="badge-item"><span class="badge-emoji">🎯</span><span class="badge-name">완벽한 하루</span></div>
+            <div class="badge-item locked"><span class="badge-emoji">🔥</span><span class="badge-name">연속출석</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4순위: 공지 + 교육플랜 -->
+      <div class="grid-2">
+        <!-- 공지사항 -->
+        <div class="card">
+          <div class="card-header" style="margin-bottom:12px">
+            <div class="card-title" style="font-size:14px">
+              <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+              공지사항
+              <span class="unread-badge">3건</span>
+            </div>
+            <button class="card-link">전체보기</button>
+          </div>
+          <div class="notice-item"><span class="notice-dot"></span><span class="notice-title">4월 학원 일정 안내 및 휴원일 공지</span><span class="notice-date">04.12</span></div>
+          <div class="notice-item"><span class="notice-dot"></span><span class="notice-title">5월 코딩 대회 참가 신청 안내</span><span class="notice-date">04.10</span></div>
+          <div class="notice-item"><span class="notice-dot"></span><span class="notice-title">수업 시간표 변경 안내 (5월 적용)</span><span class="notice-date">04.08</span></div>
+        </div>
+
+        <!-- 교육플랜 -->
+        <div class="card">
+          <div class="card-header" style="margin-bottom:14px">
+            <div class="card-title" style="font-size:14px">
+              <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+              교육플랜 진행
+            </div>
+            <span style="font-size:12px;color:var(--blue);font-weight:600">4주차 / 12주</span>
+          </div>
+          <div class="plan-info-box">
+            <div class="plan-info-title">Python 풀스택 입문 과정</div>
+            <div class="plan-info-sub">기초 문법 → 프로젝트 → API → 웹앱 배포</div>
+          </div>
+          <div class="plan-overall">
+            <div class="plan-overall-bar">
+              <div class="plan-overall-label"><span>전체 진도</span><span>33%</span></div>
+              <div class="plan-overall-track"><div class="plan-overall-fill" style="width:33%"></div></div>
+            </div>
+            <div class="plan-circle">33%</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Kevin FAB -->
+<button class="kevin-fab closed" id="kevinFab" onclick="toggleKevin()">
+  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+</button>
+
+<!-- Kevin Panel -->
+<div class="kevin-panel hidden" id="kevinPanel">
+  <div class="kevin-header">
+    <div class="kevin-avatar">🤖</div>
+    <div style="flex:1"><div class="kevin-name">도와줘요 케빈</div><div class="kevin-status">AI 학습 도우미</div></div>
+    <div class="kevin-online"></div>
+  </div>
+  <div class="kevin-body">
+    <span class="kevin-wave">👋</span>
+    <div class="kevin-greeting">안녕! 나는 케빈이야</div>
+    <div class="kevin-desc">코딩 공부하다 궁금한 거 있으면<br>편하게 물어봐!</div>
+    <div class="kevin-chips">
+      <button class="kevin-chip">반복문 설명해줘</button>
+      <button class="kevin-chip">이 코드 왜 에러나?</button>
+      <button class="kevin-chip">오늘 뭐 공부하지?</button>
+    </div>
+  </div>
+  <div class="kevin-input-row">
+    <input class="kevin-input" placeholder="케빈에게 질문하기...">
+    <button class="kevin-send">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+// Date
+const d = new Date();
+const days = ["일","월","화","수","목","금","토"];
+document.getElementById("dateStr").textContent = `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${days[d.getDay()]}요일`;
+
+// Plan items
+const plans = [
+  { id:1, text:"Python 반복문 복습 (for, while)", done:true, ai:true },
+  { id:2, text:"계산기 프로젝트 — 버튼 이벤트 연결", done:true, ai:true },
+  { id:3, text:"GitHub에 오늘 코드 커밋하기", done:false, ai:false },
+  { id:4, text:"API 기초 교재 Ch.1 읽기", done:false, ai:true },
+];
+
+function renderPlans() {
+  const container = document.getElementById("planItems");
+  const doneCount = plans.filter(p => p.done).length;
+  const pct = Math.round((doneCount / plans.length) * 100);
+  document.getElementById("planPct").textContent = pct + "%";
+  document.getElementById("planCount").textContent = `${doneCount}/${plans.length} 완료`;
+  document.getElementById("planBar").style.width = pct + "%";
+  document.getElementById("planBar").style.background = pct === 100 ? "var(--green)" : "var(--blue)";
+
+  container.innerHTML = plans.map(p => `
+    <button class="plan-item" onclick="togglePlan(${p.id})">
+      <div class="plan-check ${p.done ? 'done' : ''}">
+        ${p.done ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>' : ''}
+      </div>
+      <span class="plan-text ${p.done ? 'done' : ''}">${p.text}</span>
+      ${p.ai ? '<span class="plan-ai">AI 추천</span>' : ''}
+    </button>
+  `).join("");
+}
+
+function togglePlan(id) {
+  const item = plans.find(p => p.id === id);
+  if (item) item.done = !item.done;
+  renderPlans();
+}
+
+renderPlans();
+
+// Streak
+const streakData = [true, true, true, true, true, null, null];
+const dayLabels = ["월","화","수","목","금","토","일"];
+const todayIdx = d.getDay() === 0 ? 6 : d.getDay() - 1;
+
+document.getElementById("streakDays").innerHTML = dayLabels.map((label, i) => {
+  const attended = streakData[i] === true;
+  const future = streakData[i] === null;
+  const isToday = i === todayIdx;
+  return `
+    <div class="streak-day">
+      <div class="streak-circle ${attended ? 'attended' : ''} ${future ? 'future' : ''}" style="${isToday ? 'border:2px solid var(--green)' : ''}">
+        ${attended ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>' : ''}
+      </div>
+      <span class="streak-label">${label}</span>
+    </div>
+  `;
+}).join("");
+
+// Kevin toggle
+function toggleKevin() {
+  const panel = document.getElementById("kevinPanel");
+  const fab = document.getElementById("kevinFab");
+  const isOpen = !panel.classList.contains("hidden");
+
+  if (isOpen) {
+    panel.classList.add("hidden");
+    fab.classList.remove("open");
+    fab.classList.add("closed");
+    fab.innerHTML = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>';
+  } else {
+    panel.classList.remove("hidden");
+    fab.classList.add("open");
+    fab.classList.remove("closed");
+    fab.innerHTML = '<span style="font-size:22px;line-height:1">✕</span>';
+  }
+}
+</script>
+
+</body>
+</html>
