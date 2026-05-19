@@ -3,126 +3,392 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>오늘의 미션 — THE GAME (시안 §4.2)</title>
+<title>오늘의 미션 — 케빈샘 THE GAME</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Oswald:wght@600&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="assets/app.css">
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
-<body x-data="mission()">
-<div class="max-w-[1680px] mx-auto px-5 py-4">
+<body x-data="mission()" x-init="boot()">
 
-  <header class="flex items-center justify-between mb-5">
-    <div class="flex items-center gap-9">
-      <div class="display text-2xl text-[var(--ink-hi)]">◈ THE&nbsp;GAME</div>
-      <nav class="flex items-center gap-6">
-        <a href="lobby.html" class="gnb-tab">로비</a>
-        <a href="mission.html" class="gnb-tab active">오늘의 미션</a>
-        <a class="gnb-tab">제작실</a>
-        <a href="lab.html" class="gnb-tab">나의 연구실</a>
-        <a href="lab.html" class="gnb-tab">자산금고</a>
-        <a class="gnb-tab">상점</a>
-      </nav>
-    </div>
-    <div class="flex items-center gap-5 text-sm">
-      <span class="coin tabnum" style="color:var(--pt-activity)"><i class="dot" style="background:var(--pt-activity)"></i>12,850 <span class="text-[var(--ink-low)] font-normal text-xs">P</span></span>
-      <span class="coin tabnum" style="color:var(--pt-material)"><i class="dot" style="background:var(--pt-material)"></i>128,600 <span class="text-[var(--ink-low)] font-normal text-xs">C</span></span>
-      <span class="coin tabnum" style="color:var(--pt-redeem)"><i class="dot" style="background:var(--pt-redeem)"></i>45,200 <span class="text-[var(--ink-low)] font-normal text-xs">W</span></span>
-      <span class="text-[var(--ink-low)] text-lg">🔔</span><span class="text-[var(--ink-low)] text-lg">⚙</span>
-    </div>
-  </header>
+<!-- ===== 공유 SVG 심볼 (defs) ===== -->
+<svg class="defs" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
+<linearGradient id="gBrand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C7DE8"/><stop offset="1" stop-color="#3D2C8A"/></linearGradient>
+<linearGradient id="gCyan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ff4e8"/><stop offset="1" stop-color="#1F8E86"/></linearGradient>
+<linearGradient id="gSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c9a8"/><stop offset="1" stop-color="#d09b78"/></linearGradient>
+<linearGradient id="gJacket" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f63"/><stop offset="1" stop-color="#15172f"/></linearGradient>
+<linearGradient id="gHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34324d"/><stop offset="1" stop-color="#1d1c30"/></linearGradient>
+<radialGradient id="gVisor" cx=".4" cy=".4" r=".8"><stop offset="0" stop-color="#9bf6ec"/><stop offset="1" stop-color="#16b9a8"/></radialGradient>
+<symbol id="i-think" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18v-1.6A6 6 0 1 1 15 16.4V18"/><path d="M9 21h6M10 18h4"/><path d="M12 7v4M10 9h4"/></symbol>
+<symbol id="i-create" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2M5 6l1.5 1.5M19 6l-1.5 1.5M4 12H6M18 12h2"/><path d="M9 17a5 5 0 1 1 6 0c-.7.5-1 1.2-1 2H10c0-.8-.3-1.5-1-2Z"/><path d="M10 21h4"/></symbol>
+<symbol id="i-exec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></symbol>
+<symbol id="i-express" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12Z"/><path d="M8.5 11h7M8.5 14h4"/></symbol>
+<symbol id="i-econ" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M6 19V9m5 10V5m5 14v-7"/><path d="M4 9 9 6l4 2 6-4"/></symbol>
+<symbol id="i-coin" viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="currentColor" opacity=".18"/><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="12" y="15.5" font-size="8" font-weight="800" text-anchor="middle" fill="currentColor">★</text></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4Z"/><path d="M10 21h4"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17l-6.1 3.6 1.4-6.8L2.2 9.1l6.9-.8Z" fill="currentColor"/></symbol>
+<symbol id="m-mine" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3a5 5 0 0 1 7 7l-2-1-3 3-4-4 3-3Z"/><path d="m11 8-8 8 2 2 8-8"/></symbol>
+<symbol id="m-build" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 7a3 3 0 0 1-4 3l-6 6 2 2 6-6a3 3 0 0 1 3-4Z"/><path d="m13 11 5 5 3-3-5-5"/></symbol>
+<symbol id="m-train" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></symbol>
+<symbol id="m-mentor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M4 20a5 5 0 0 1 10 0"/><path d="M16 7h5M16 11h5M18.5 7v4"/></symbol>
+<symbol id="m-team" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="2.4"/><circle cx="16" cy="9" r="2.4"/><path d="M3.5 19a4.5 4.5 0 0 1 9 0M11.5 19a4.5 4.5 0 0 1 9 0"/></symbol>
+<symbol id="m-ai" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="7" width="12" height="10" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M3 11v3M21 11v3"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+<symbol id="i-seat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v8h12V5M5 13h14l-1 6M6 19l-1-6M9 19v2M15 19v2"/></symbol>
+<symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 3v5M8.5 13h.01M15.5 13h.01M3 12v3M21 12v3M9 19v2M15 19v2"/></symbol>
+<symbol id="drone" viewBox="0 0 80 70"><ellipse cx="40" cy="62" rx="20" ry="4" fill="#000" opacity=".35"/><path d="M22 30h36l-5 16H27Z" fill="url(#gJacket)" stroke="#3a3f7a" stroke-width="1.5"/><circle cx="40" cy="34" r="15" fill="#1b1e3d" stroke="#4a4f96" stroke-width="2"/><circle cx="40" cy="34" r="8" fill="url(#gVisor)"/><circle cx="37" cy="31" r="2.4" fill="#fff" opacity=".85"/><path d="M18 36c-6-2-9 4-4 7M62 36c6-2 9 4 4 7" stroke="#7C7DE8" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="40" cy="18" r="2" fill="#3FD7C9"><animate attributeName="opacity" values="1;.2;1" dur="1.6s" repeatCount="indefinite"/></circle></symbol>
+<symbol id="hero" viewBox="0 0 300 420">
+<path d="M120 250h60l10 150h-30l-10-90-10 90h-30Z" fill="#15172f"/>
+<path d="M150 250v150" stroke="#3FD7C9" stroke-width="2" opacity=".4"/>
+<path d="M104 168c0-26 20-40 46-40s46 14 46 40l8 96c2 18-12 26-30 26h-48c-18 0-32-8-30-26Z" fill="url(#gJacket)" stroke="#454a90" stroke-width="2.5"/>
+<path d="M112 168c8-22 26-30 38-30s30 8 38 30c-10 14-26 20-38 20s-28-6-38-20Z" fill="#20234a" stroke="#5a4fcf" stroke-width="2"/>
+<path d="M150 152v120M126 196l-12 70M174 196l12 70" stroke="#7C7DE8" stroke-width="2.5" fill="none" opacity=".85" stroke-linecap="round"/>
+<path d="M150 196l16 9v18l-16 9-16-9v-18Z" fill="#5A4FCF" stroke="#9b9bf0" stroke-width="2"/>
+<path d="M150 205v14M144 209h12" stroke="#EAEAFF" stroke-width="2" stroke-linecap="round"/>
+<path d="M196 178c20 4 34 18 34 40l-2 26-16 2-6-30c-4-16-12-26-22-30Z" fill="url(#gJacket)" stroke="#454a90" stroke-width="2.5"/>
+<circle cx="220" cy="246" r="9" fill="#2b2f63" stroke="#7C7DE8" stroke-width="2"/>
+<path d="M104 174c-2-14 10-22 22-22 6 8 4 22-2 30-10-2-18-2-20-8Z" fill="#1F8E86" opacity=".55"/>
+<rect x="138" y="120" width="24" height="26" rx="8" fill="url(#gSkin)"/>
+<path d="M118 104c0-30 20-50 32-50s32 20 32 50c0 26-16 44-32 44s-32-18-32-44Z" fill="url(#gSkin)"/>
+<path d="M116 102c-2-34 18-56 34-56s36 22 34 56c-6-10-10-16-14-26-8 10-22 16-40 14-6 4-10 8-14 12Z" fill="url(#gHair)"/>
+<rect x="120" y="92" width="60" height="16" rx="8" fill="url(#gVisor)" opacity=".92"/>
+<rect x="120" y="92" width="60" height="16" rx="8" fill="none" stroke="#bff6ee" stroke-width="1.5"/>
+<circle cx="138" cy="100" r="2.4" fill="#06403a"/><circle cx="162" cy="100" r="2.4" fill="#06403a"/>
+<path d="M132 124c8 6 28 6 36 0" stroke="#b07a55" stroke-width="2" fill="none" stroke-linecap="round"/>
+</symbol>
+<symbol id="art-mine" viewBox="0 0 120 70"><rect width="120" height="70" fill="#191c3a"/>
+<path d="M0 56h120" stroke="#2c3060"/><circle cx="84" cy="22" r="13" fill="#5A4FCF" opacity=".5"/>
+<path d="M20 56l16-22 10 8 14-18 18 22 12-8 10 18Z" fill="#3FD7C9" opacity=".55"/>
+<path d="M40 40l8 8M44 36l10 10" stroke="#7C7DE8" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="art-build" viewBox="0 0 120 70"><rect width="120" height="70" fill="#1a1730"/>
+<rect x="22" y="26" width="34" height="26" rx="3" fill="#5A4FCF" opacity=".5"/>
+<rect x="64" y="18" width="26" height="34" rx="3" fill="#3FD7C9" opacity=".45"/>
+<path d="M30 34h18M30 40h12" stroke="#bdbdf5" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="art-lab" viewBox="0 0 120 70"><rect width="120" height="70" fill="#19182f"/>
+<circle cx="60" cy="35" r="20" fill="none" stroke="#7C7DE8" stroke-width="2" opacity=".6"/>
+<circle cx="60" cy="35" r="9" fill="#F4C430" opacity=".55"/>
+<path d="M60 8v8M60 54v8M33 35h8M79 35h8" stroke="#3FD7C9" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</defs></svg>
 
-  <div class="grid gap-4" style="grid-template-columns:72fr 28fr;">
+<!-- ===== L0 씬 ===== -->
+<div class="scene">
+  <svg viewBox="0 0 1440 820" preserveAspectRatio="xMidYMax slice">
+    <!-- 지평선 홀로 타워 -->
+    <g opacity=".5">
+      <path d="M210 470l40-150 40 150Z" fill="#2b2f63"/><path d="M250 320v-40" stroke="#3FD7C9" stroke-width="2"/>
+      <rect x="1120" y="330" width="46" height="140" fill="#252952"/><rect x="1180" y="300" width="34" height="170" fill="#2b2f63"/>
+      <circle cx="1143" cy="300" r="20" fill="none" stroke="#7C7DE8" stroke-width="2" opacity=".6"/>
+      <path d="M520 470l26-90 26 90Z" fill="#23264a"/><rect x="900" y="360" width="30" height="110" fill="#23264a"/>
+    </g>
+    <!-- 원근 그리드 플로어 -->
+    <g stroke="#5A4FCF" stroke-width="1" opacity=".22">
+      <path d="M720 470 -260 820M720 470 380 820M720 470 720 820M720 470 1060 820M720 470 1700 820"/>
+      <path d="M720 470 80 820M720 470 1360 820"/>
+      <path d="M-50 540H1490M-120 600H1560M-220 680H1660M-360 780H1800" />
+    </g>
+    <line x1="0" y1="470" x2="1440" y2="470" stroke="#3FD7C9" stroke-width="1.5" opacity=".3"/>
+    <!-- 거대 아카데미 크레스트 워터마크 -->
+    <g transform="translate(720 360)" opacity=".05">
+      <path d="M0 -150 130 -75 130 75 0 150 -130 75 -130 -75Z" fill="none" stroke="#fff" stroke-width="3"/>
+      <path d="M0 -90 78 -45 78 45 0 90 -78 45 -78 -45Z" fill="none" stroke="#fff" stroke-width="3"/>
+    </g>
+  </svg>
+  <!-- 데이터 모트 -->
+  <div class="mote" style="position:absolute;left:18%;bottom:8%;width:4px;height:4px;border-radius:50%;background:#7C7DE8;animation-duration:9s"></div>
+  <div class="mote" style="position:absolute;left:34%;bottom:4%;width:3px;height:3px;border-radius:50%;background:#3FD7C9;animation-duration:12s;animation-delay:2s"></div>
+  <div class="mote" style="position:absolute;left:62%;bottom:6%;width:5px;height:5px;border-radius:50%;background:#9B7DFF;animation-duration:10s;animation-delay:1s"></div>
+  <div class="mote" style="position:absolute;left:78%;bottom:3%;width:3px;height:3px;border-radius:50%;background:#3FD7C9;animation-duration:13s;animation-delay:4s"></div>
+  <div class="mote" style="position:absolute;left:48%;bottom:9%;width:4px;height:4px;border-radius:50%;background:#7C7DE8;animation-duration:11s;animation-delay:3s"></div>
+</div>
+<div class="fx"></div>
 
-    <!-- 좌: 미션 타일 → 시간 자원 → 좌석 -->
-    <main class="space-y-4">
-      <div class="v-panel p-6">
-        <div class="flex items-baseline justify-between mb-4">
-          <div class="display text-lg text-[var(--ink-hi)]">오늘의 미션</div>
-          <div class="text-xs text-[var(--ink-low)]">오늘 할 활동을 선택하고 시간을 배분하세요</div>
-        </div>
-        <div class="grid grid-cols-3 gap-3">
-          <template x-for="m in tiles" :key="m.id">
-            <div class="mtile v-panel p-4" :class="m.on&&'sel'" @click="m.on=!m.on">
-              <div class="text-2xl mb-2" x-text="m.ic"></div>
-              <div class="text-[var(--ink-hi)] font-bold text-sm" x-text="m.t"></div>
-              <div class="text-[11px] text-[var(--ink-low)] mt-1" x-text="m.s"></div>
+<!-- ===== GNB ===== -->
+<header class="topbar">
+  <div class="flex items-center gap-9">
+    <div class="brandmark"><span class="hex brand" style="width:30px;height:34px;font-size:13px;color:#fff;font-weight:800">◈</span><span class="gm">THE GAME</span></div>
+    <nav class="nav">
+      <a href="lobby.html">로비</a>
+      <a href="mission.html" class="on">오늘의 미션</a>
+      <a>제작실</a>
+      <a href="lab.html">나의 연구실</a>
+      <a href="lab.html">자산금고</a>
+      <a>상점</a>
+    </nav>
+  </div>
+  <div class="flex items-center gap-5">
+    <span class="cur c-act"><svg><use href="#i-coin"/></svg><span class="tnum">12,850</span><small>활동 P</small></span>
+    <span class="cur c-mat"><svg><use href="#i-coin"/></svg><span class="tnum">128,600</span><small>재료 C</small></span>
+    <span class="cur c-red"><svg><use href="#i-coin"/></svg><span class="tnum">45,200</span><small>교환 W</small></span>
+    <button class="icobtn"><svg width="17" height="17"><use href="#i-bell"/></svg></button>
+    <button class="icobtn"><svg width="17" height="17"><use href="#i-gear"/></svg></button>
+  </div>
+</header>
+
+<!-- ===== 본문 2컬럼 ===== -->
+<div class="grid gap-4 p-4" style="grid-template-columns:1fr 348px;height:calc(100vh - 58px)">
+
+  <!-- 좌측 작업영역 -->
+  <main class="flex flex-col gap-4 stagger min-h-0 overflow-auto pr-1">
+
+    <!-- 1. 오늘의 미션 카드 -->
+    <section class="hud p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div class="hud-h"><span class="bar"></span><span class="display text-lg">오늘의 미션</span></div>
+        <div class="text-[11px] text-[var(--ink-low)]">오늘 할 활동을 선택하세요 · <span class="font-bold tnum" style="color:var(--cyan)" x-text="picked"></span> 선택됨</div>
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        <template x-for="m in tiles" :key="m.id">
+          <button class="mcard p-3.5 text-left" :class="m.on&&'sel'" @click="m.on=!m.on">
+            <span class="seal"><svg width="13" height="13"><use href="#i-check"/></svg></span>
+            <svg viewBox="0 0 120 70" class="w-full h-16 rounded" style="border:1px solid #2c3060"><use :href="'#'+m.art"/></svg>
+            <div class="flex items-center gap-2 mt-3">
+              <span class="hex brand" style="width:24px;height:27px;color:#fff;flex:0 0 auto">
+                <svg width="13" height="13"><use :href="'#'+m.ic"/></svg></span>
+              <span class="text-[var(--ink-hi)] font-extrabold text-sm leading-tight" x-text="m.t"></span>
             </div>
-          </template>
+            <div class="text-[11px] text-[var(--ink-low)] mt-1.5 leading-snug" x-text="m.s"></div>
+            <div class="flex items-center gap-1.5 mt-2.5">
+              <span class="text-[10px] text-[var(--ink-low)] mr-1">난이도</span>
+              <template x-for="n in 3" :key="n">
+                <span class="pip" :class="n<=m.pips&&'on'"></span>
+              </template>
+            </div>
+          </button>
+        </template>
+      </div>
+    </section>
+
+    <!-- 2. 오늘의 시간 자원 -->
+    <section class="hud p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div class="hud-h"><span class="bar"></span><span class="display text-sm">오늘의 시간 자원</span></div>
+        <div class="flex gap-2">
+          <button @click="total=90" class="text-xs py-2 px-3.5 flex items-center gap-1.5 leading-none"
+            :class="total===90?'btn-mega':'btn-edge'">
+            <svg width="13" height="13" :style="total===90?'color:var(--gold-ink)':''"><use href="#i-clock"/></svg>취미반 90분</button>
+          <button @click="total=150" class="text-xs py-2 px-3.5 flex items-center gap-1.5 leading-none"
+            :class="total===150?'btn-mega':'btn-edge'">
+            <svg width="13" height="13" :style="total===150?'color:var(--gold-ink)':''"><use href="#i-clock"/></svg>진로반 150분</button>
         </div>
       </div>
 
-      <div class="v-panel p-6">
-        <div class="flex items-center justify-between mb-3">
-          <div class="display text-sm text-[var(--ink-hi)]">오늘의 시간 자원</div>
-          <div class="flex gap-2 text-xs">
-            <button @click="total=90"  :class="total===90 ?'v-cta':'v-ghost'"  class="px-3 py-1">취미반 90분</button>
-            <button @click="total=150" :class="total===150?'v-cta':'v-ghost'" class="px-3 py-1">진로반 150분</button>
+      <!-- 세그먼트 바 -->
+      <div class="flex gap-1 rounded overflow-hidden" style="height:28px;background:#13162c;box-shadow:inset 0 0 0 1px rgba(124,125,232,.14)">
+        <div class="flex items-center justify-center text-[10px] font-extrabold transition-all duration-500"
+          :style="`width:${alloc.py/total*100}%;background:linear-gradient(90deg,#5A4FCF,#7C7DE8);color:#fff;min-width:0`">
+          <span class="truncate px-1" x-text="'Python '+alloc.py"></span></div>
+        <div class="flex items-center justify-center text-[10px] font-extrabold transition-all duration-500"
+          :style="`width:${alloc.ty/total*100}%;background:linear-gradient(90deg,#1F8E86,#3FD7C9);color:#06231f;min-width:0`">
+          <span class="truncate px-1" x-text="'타자 '+alloc.ty"></span></div>
+        <div class="flex items-center justify-center text-[10px] font-extrabold transition-all duration-500"
+          :style="`width:${alloc.rb/total*100}%;background:linear-gradient(90deg,#7A5BE0,#9B7DFF);color:#fff;min-width:0`">
+          <span class="truncate px-1" x-text="'Roblox '+alloc.rb"></span></div>
+        <div class="flex items-center justify-center text-[10px] font-bold transition-all duration-500"
+          :style="`width:${free/total*100}%;background:#23264a;color:var(--ink-low);min-width:0`">
+          <span class="truncate px-1" x-text="'여유 '+free"></span></div>
+      </div>
+      <div class="flex justify-between text-[11px] text-[var(--ink-low)] mt-2">
+        <span>배분 <span class="tnum" x-text="alloc.py+alloc.ty+alloc.rb"></span>분 · 여유 <span class="tnum" x-text="free"></span>분</span>
+        <span class="tnum">총 시간 자원 <span class="text-[var(--ink-hi)] font-bold" x-text="total"></span>분</span>
+      </div>
+
+      <!-- AI 추천 칩 -->
+      <div class="mt-4 flex items-center gap-3 p-3.5"
+        style="background:linear-gradient(165deg,rgba(63,215,201,.1),rgba(15,16,33,.6));border:1px solid rgba(63,215,201,.35);clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)">
+        <span class="hex" style="width:30px;height:34px;background:linear-gradient(160deg,#3FD7C9,#1F8E86);color:#06231f;flex:0 0 auto">
+          <svg width="16" height="16"><use href="#i-bot"/></svg></span>
+        <div class="flex-1 min-w-0">
+          <div class="text-[10px] font-bold" style="color:var(--cyan)">AI 추천</div>
+          <div class="text-sm text-[var(--ink-hi)] font-bold truncate">변수 복습 20분 + 프로젝트 70분</div>
+        </div>
+        <div class="flex gap-2 flex-shrink-0">
+          <button @click="recOpen=!recOpen" class="btn-edge text-xs py-2 px-3 leading-none">수정</button>
+          <button @click="adoptRec()" class="btn-cyan text-xs py-2 px-3.5 leading-none"
+            :style="adopted?'filter:saturate(.4) brightness(.85);box-shadow:none':''" x-text="adopted?'채택됨':'채택'"></button>
+        </div>
+      </div>
+      <div class="text-[11px] text-[var(--ink-low)] mt-2 flex items-center gap-1.5">
+        <span style="color:var(--cyan)">▸</span>추천은 기본 미적용 — 학생이 채택해야 반영(자기주도 우선)
+      </div>
+    </section>
+
+    <!-- 3. 좌석 선택 -->
+    <section class="hud p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div class="hud-h"><span class="bar"></span><span class="display text-sm">좌석 선택</span></div>
+        <div class="flex items-center gap-3 text-[11px] text-[var(--ink-low)]">
+          <span class="flex items-center gap-1.5"><span class="seat free" style="width:14px;height:11px;cursor:default"></span>빈 좌석</span>
+          <span class="flex items-center gap-1.5"><span class="seat occ" style="width:14px;height:11px;cursor:default"></span>점유</span>
+          <span class="flex items-center gap-1.5"><span class="seat mine" style="width:14px;height:11px;cursor:default"></span>내 좌석</span>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <template x-for="n in 24" :key="n">
+          <button class="seat"
+            :class="occ.includes(n)?'occ':(mine===n?'mine':'free')"
+            @click="if(!occ.includes(n)) mine=(mine===n?null:n)"
+            x-text="'PC-'+String(n).padStart(2,'0')"></button>
+        </template>
+      </div>
+      <div class="text-[11px] text-[var(--ink-low)] mt-3 flex items-center gap-1.5">
+        <span style="color:var(--brand-glow)">▸</span>좌석 선택 시 멘토 대형 화면과 연동 · 점유 좌석 비활성
+        <span x-show="mine" class="ml-1 font-bold" style="color:var(--cyan)" x-text="mine?('· PC-'+String(mine).padStart(2,'0')+' 스테이션 연결됨'):''"></span>
+      </div>
+    </section>
+
+    <footer class="text-center text-[11px] text-[var(--ink-low)] pb-1">
+      MVP 시안 · 계획서 §4.2 오늘의 미션 · 취미 90 / 진로 150분 (R2 #5)
+    </footer>
+  </main>
+
+  <!-- 우측 사이드 -->
+  <aside class="flex flex-col gap-4 stagger min-h-0 overflow-auto pr-1">
+
+    <!-- 오늘의 퀘스트 -->
+    <div class="hud p-5">
+      <div class="flex items-center justify-between mb-3">
+        <div class="hud-h"><span class="bar"></span><span class="display text-sm">오늘의 퀘스트</span></div>
+        <span class="text-xs font-bold tnum" style="color:var(--cyan)">2 / 3</span>
+      </div>
+      <div class="space-y-2.5">
+        <div class="w-full flex items-center gap-3 text-sm">
+          <span class="hex brand" style="width:22px;height:24px;border:1px solid #2c3060">
+            <svg width="12" height="12" style="color:#fff"><use href="#i-check"/></svg></span>
+          <span class="flex-1 text-left text-[var(--ink-low)] line-through">미션 1개 이상 선택</span>
+          <span class="tnum c-act font-bold">+120</span>
+        </div>
+        <div class="w-full flex items-center gap-3 text-sm">
+          <span class="hex brand" style="width:22px;height:24px;border:1px solid #2c3060">
+            <svg width="12" height="12" style="color:#fff"><use href="#i-check"/></svg></span>
+          <span class="flex-1 text-left text-[var(--ink-low)] line-through">시간 자원 배분 완료</span>
+          <span class="tnum c-act font-bold">+150</span>
+        </div>
+        <div class="w-full flex items-center gap-3 text-sm">
+          <span class="hex" style="width:22px;height:24px;border:1px solid #2c3060;background:#13162c"></span>
+          <span class="flex-1 text-left text-[var(--ink)]">좌석 선택 후 입장</span>
+          <span class="tnum c-act font-bold">+200</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 누적 성장 -->
+    <div class="hud hud--cyan p-5">
+      <div class="hud-h mb-3"><span class="bar" style="background:#3FD7C9;box-shadow:0 0 7px #3FD7C9"></span><span class="display text-sm">누적 성장</span></div>
+      <div class="flex items-end justify-between mb-3">
+        <div>
+          <div class="text-[11px] text-[var(--ink-low)]">지난 나 대비 · 이번 달</div>
+          <div class="display text-3xl text-[var(--ink-hi)] flex items-center gap-1.5">
+            <span style="color:var(--cyan)">▲</span><span class="tnum">+12%</span>
           </div>
         </div>
-        <div class="flex h-7 rounded overflow-hidden mb-2 border border-[var(--line)]">
-          <div class="flex items-center justify-center text-[11px] text-white" style="background:#5A4FCF" :style="`width:${30/total*100}%`">Python 30</div>
-          <div class="flex items-center justify-center text-[11px] text-white" style="background:#3FD7C9" :style="`width:${10/total*100}%`">타자 10</div>
-          <div class="flex items-center justify-center text-[11px] text-white" style="background:#9B7DFF" :style="`width:${40/total*100}%`">Roblox 40</div>
-          <div class="flex-1 flex items-center justify-center text-[11px] text-[var(--ink-low)]" x-text="`여유 ${total-80}`"></div>
+        <div class="text-right text-[11px] text-[var(--ink-low)]">
+          <div>학습 시간</div><div class="tnum text-[var(--ink-hi)] font-bold">+3.4h</div>
         </div>
-        <div class="text-xs px-3 py-2 rounded inline-flex items-center gap-2" style="background:rgba(63,215,201,.1);color:var(--accent)">
-          <span>🤖 AI 추천: 변수 복습 20분 + 프로젝트 70분</span>
-          <button class="v-ghost px-2 py-0.5 text-[11px]">수정</button>
-          <button class="v-cta px-2 py-0.5 text-[11px]">채택</button>
+      </div>
+      <svg viewBox="0 0 240 70" class="w-full" style="height:62px">
+        <defs>
+          <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#3FD7C9" stop-opacity=".45"/><stop offset="1" stop-color="#3FD7C9" stop-opacity="0"/></linearGradient>
+        </defs>
+        <g stroke="#23264a" stroke-width="1">
+          <line x1="0" y1="20" x2="240" y2="20"/><line x1="0" y1="42" x2="240" y2="42"/>
+        </g>
+        <polygon points="0,52 34,46 68,50 102,38 136,40 170,26 204,22 240,12 240,70 0,70" fill="url(#sparkFill)"/>
+        <polyline points="0,52 34,46 68,50 102,38 136,40 170,26 204,22 240,12" fill="none"
+          stroke="#3FD7C9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+          style="filter:drop-shadow(0 0 6px rgba(63,215,201,.8))"/>
+        <circle cx="240" cy="12" r="3.5" fill="#7ff4e8" style="filter:drop-shadow(0 0 6px #3FD7C9)"/>
+      </svg>
+      <div class="text-[11px] text-[var(--ink-low)] mt-2 flex items-center gap-1.5">
+        <span style="color:var(--cyan)">▸</span>전체 랭킹 없음 — 개인 성장 지표만(§2.4)
+      </div>
+    </div>
+
+    <!-- 미션 입장 CTA -->
+    <div class="hud hud--brand p-5">
+      <div class="flex items-center justify-between mb-3">
+        <div class="hud-h"><span class="bar"></span><span class="display text-sm">출격 준비</span></div>
+        <span class="hex" :class="canEnter?'brand':''" style="width:26px;height:30px;border:1px solid #2c3060"
+          :style="canEnter?'':'background:#13162c'">
+          <svg width="13" height="13" x-show="canEnter" style="color:#fff"><use href="#i-check"/></svg></span>
+      </div>
+      <div class="space-y-2 text-[11px] mb-4">
+        <div class="flex items-center justify-between">
+          <span class="text-[var(--ink-low)]">미션 선택</span>
+          <span :class="picked>0?'font-bold':'text-[var(--ink-low)]'" :style="picked>0?'color:var(--cyan)':''"
+            x-text="picked>0?(picked+'개 선택'):'미선택'"></span>
         </div>
-        <div class="text-[11px] text-[var(--ink-low)] mt-2">추천은 기본 미적용 — 학생이 채택해야 반영됩니다 (자기주도 우선)</div>
-      </div>
-
-      <div class="v-panel p-6">
-        <div class="display text-sm text-[var(--ink-hi)] mb-3">좌석 선택</div>
-        <div class="flex flex-wrap gap-2">
-          <template x-for="n in 24" :key="n">
-            <div class="seat"
-                 :class="occ.includes(n)?'occ': (mine===n?'mine':'free')"
-                 @click="!occ.includes(n) && (mine=n)"
-                 x-text="'PC-'+String(n).padStart(2,'0')"></div>
-          </template>
+        <div class="flex items-center justify-between">
+          <span class="text-[var(--ink-low)]">좌석</span>
+          <span :class="mine?'font-bold':'text-[var(--ink-low)]'" :style="mine?'color:var(--cyan)':''"
+            x-text="mine?('PC-'+String(mine).padStart(2,'0')):'미선택'"></span>
         </div>
-        <div class="text-[11px] text-[var(--ink-low)] mt-3">좌석 선택 시 멘토 대형 화면과 연동 · 점유 좌석은 비활성</div>
       </div>
-    </main>
-
-    <!-- 우: 퀘스트·성장·CTA -->
-    <aside class="space-y-4">
-      <div class="v-panel p-5">
-        <div class="display text-sm text-[var(--ink-hi)] mb-3">오늘의 퀘스트</div>
-        <div class="flex gap-2 text-lg">☑ ☑ ☐ ☐</div>
-      </div>
-      <div class="v-panel v-panel--accent p-5">
-        <div class="display text-sm text-[var(--ink-hi)] mb-2">누적 성장</div>
-        <div class="text-sm">지난 나 대비 <span class="text-[var(--accent)] font-bold">▲ 이번 달 +12%</span></div>
-        <div class="text-[11px] text-[var(--ink-low)] mt-1">전체 랭킹 없음 — 개인 성장 지표만 (§2.4)</div>
-      </div>
-      <button class="v-cta w-full py-4 text-base"
-        :disabled="!tiles.some(t=>t.on)||!mine"
-        :style="(!tiles.some(t=>t.on)||!mine)&&'opacity:.4;cursor:not-allowed;box-shadow:none'">
-        미션 입장</button>
-      <button class="v-ghost w-full py-3 text-sm">계획 저장</button>
-      <div class="text-[11px] text-[var(--ink-low)] text-center"
-           x-text="(!tiles.some(t=>t.on)||!mine)?'미션·좌석을 선택하면 입장할 수 있어요':'준비 완료 — 미션 입장 가능'"></div>
-    </aside>
-
-  </div>
-  <footer class="mt-6 text-center text-[11px] text-[var(--ink-low)]">MVP 시안 · 계획서 §4.2 오늘의 미션 · 취미 90 / 진로 150분 (R2 #5 현행 유지)</footer>
+      <button @click="enter()" class="btn-mega w-full py-5 text-lg flex flex-col items-center leading-tight"
+        :disabled="!canEnter"
+        :style="!canEnter?'opacity:.4;cursor:not-allowed;box-shadow:none':''">
+        미션 입장
+        <span class="text-[11px] font-bold opacity-70">선택한 미션으로 출격!</span>
+      </button>
+      <button class="btn-edge w-full py-3 text-sm mt-3">계획 저장</button>
+      <div class="text-[11px] text-center mt-3" :class="canEnter?'font-bold':'text-[var(--ink-low)]'"
+        :style="canEnter?'color:var(--cyan)':''"
+        x-text="canEnter?'준비 완료 — 미션 입장 가능':'미션·좌석을 선택하면 입장할 수 있어요'"></div>
+    </div>
+  </aside>
 </div>
+
+<!-- 채택 토스트 -->
+<template x-if="toast">
+  <div class="toast">
+    <span class="hex brand" style="width:26px;height:30px;color:#fff"><svg width="14" height="14"><use href="#i-check"/></svg></span>
+    <div><div class="text-sm font-bold text-[var(--ink-hi)]" x-text="toast.t"></div>
+      <div class="text-xs tnum" style="color:var(--cyan)" x-text="toast.s"></div></div>
+  </div>
+</template>
+
+<!-- 미션 입장 전환 플래시 -->
+<div x-show="flash" x-cloak class="modal-bg" style="background:rgba(4,4,12,.6)">
+  <div class="text-center">
+    <div class="rays"></div>
+    <div class="display text-3xl text-[var(--ink-hi)] relative">미션 출격</div>
+    <div class="text-sm text-[var(--ink-low)] mt-2 relative">선택한 미션으로 이동 중…</div>
+  </div>
+</div>
+
 <script>
 function mission(){return{
   total:90, mine:null, occ:[2,7,11,18],
+  adopted:false, recOpen:false, toast:null, flash:false,
+  alloc:{py:30, ty:10, rb:40},
   tiles:[
-    {id:1,ic:'⛏️',t:'지식 채굴',s:'학습·레슨',on:true},
-    {id:2,ic:'🛠️',t:'프로젝트 제작',s:'만들기',on:false},
-    {id:3,ic:'🎯',t:'연습 모드',s:'반복 훈련',on:false},
-    {id:4,ic:'🧑‍🏫',t:'1:1 멘토링',s:'멘토 조언',on:false},
-    {id:5,ic:'👥',t:'팀 프로젝트',s:'협업',on:false},
-    {id:6,ic:'🤖',t:'AI 연구자',s:'AI 활용',on:false},
-  ],
+    {id:'mine',  t:'지식 채굴',  s:'개념·이론을 캐내 핵심 지식 확보', art:'art-mine',  ic:'m-mine',   pips:1, on:false},
+    {id:'build', t:'프로젝트 제작', s:'배운 것을 작품으로 만들어 산출', art:'art-build', ic:'m-build',  pips:2, on:false},
+    {id:'train', t:'연습 모드',  s:'반복 훈련으로 실행력 다지기',   art:'art-lab',   ic:'m-train',  pips:1, on:false},
+    {id:'mentor',t:'1:1 멘토링', s:'멘토와 함께 막힌 부분 돌파',    art:'art-build', ic:'m-mentor', pips:2, on:false},
+    {id:'team',  t:'팀 프로젝트', s:'동료와 협업해 큰 결과물 도전',  art:'art-mine',  ic:'m-team',   pips:3, on:false},
+    {id:'ai',    t:'AI 연구자',  s:'AI 도구로 새 아이디어 탐구',    art:'art-lab',   ic:'m-ai',     pips:3, on:false}],
+  get picked(){ return this.tiles.filter(t=>t.on).length },
+  get free(){ return Math.max(0, this.total - (this.alloc.py+this.alloc.ty+this.alloc.rb)) },
+  get canEnter(){ return this.tiles.some(t=>t.on) && !!this.mine },
+  boot(){},
+  adoptRec(){
+    if(this.adopted) return;
+    this.adopted=true;
+    this.alloc={py:20, ty:0, rb:70};
+    this.toast={t:'AI 추천 채택 완료', s:'시간 배분에 반영되었습니다'};
+    setTimeout(()=>this.toast=null,2200);
+  },
+  enter(){
+    if(!this.canEnter) return;
+    this.flash=true;
+    setTimeout(()=>this.flash=false,1400);
+  }
 }}
 </script>
 </body>

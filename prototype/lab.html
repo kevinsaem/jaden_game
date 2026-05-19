@@ -3,185 +3,342 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>나의 연구실 · 자산금고 — THE GAME (시안 §4.3)</title>
+<title>나의 연구실 · 자산금고 — 케빈샘 THE GAME</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Oswald:wght@600&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="assets/app.css">
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
-<body x-data="{shop:false}">
-<div class="max-w-[1680px] mx-auto px-5 py-4">
+<body x-data="lab()" x-init="boot()">
 
-  <header class="flex items-center justify-between mb-5">
-    <div class="flex items-center gap-9">
-      <div class="display text-2xl text-[var(--ink-hi)]">◈ THE&nbsp;GAME</div>
-      <nav class="flex items-center gap-6">
-        <a href="lobby.html" class="gnb-tab">로비</a>
-        <a href="mission.html" class="gnb-tab">오늘의 미션</a>
-        <a class="gnb-tab">제작실</a>
-        <a href="lab.html" class="gnb-tab active">나의 연구실</a>
-        <a href="lab.html" class="gnb-tab">자산금고</a>
-        <a class="gnb-tab">상점</a>
-      </nav>
-    </div>
-    <div class="flex items-center gap-5 text-sm">
-      <span class="coin tabnum" style="color:var(--pt-activity)"><i class="dot" style="background:var(--pt-activity)"></i>12,850 <span class="text-[var(--ink-low)] font-normal text-xs">P</span></span>
-      <span class="coin tabnum" style="color:var(--pt-material)"><i class="dot" style="background:var(--pt-material)"></i>128,600 <span class="text-[var(--ink-low)] font-normal text-xs">C</span></span>
-      <span class="coin tabnum" style="color:var(--pt-redeem)"><i class="dot" style="background:var(--pt-redeem)"></i>45,200 <span class="text-[var(--ink-low)] font-normal text-xs">W</span></span>
-      <span class="text-[var(--ink-low)] text-lg">🔔</span><span class="text-[var(--ink-low)] text-lg">⚙</span>
-    </div>
-  </header>
+<!-- ===== 공유 SVG 심볼 (defs) ===== -->
+<svg class="defs" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
+<linearGradient id="gBrand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C7DE8"/><stop offset="1" stop-color="#3D2C8A"/></linearGradient>
+<linearGradient id="gCyan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ff4e8"/><stop offset="1" stop-color="#1F8E86"/></linearGradient>
+<linearGradient id="gSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c9a8"/><stop offset="1" stop-color="#d09b78"/></linearGradient>
+<linearGradient id="gJacket" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f63"/><stop offset="1" stop-color="#15172f"/></linearGradient>
+<linearGradient id="gHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34324d"/><stop offset="1" stop-color="#1d1c30"/></linearGradient>
+<radialGradient id="gVisor" cx=".4" cy=".4" r=".8"><stop offset="0" stop-color="#9bf6ec"/><stop offset="1" stop-color="#16b9a8"/></radialGradient>
+<linearGradient id="gRev" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFEE67"/><stop offset="1" stop-color="#C99A12"/></linearGradient>
+<linearGradient id="gRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7df0d6"/><stop offset="1" stop-color="#1F8E86"/></linearGradient>
+<linearGradient id="gChart" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FD7C9" stop-opacity=".42"/><stop offset="1" stop-color="#3FD7C9" stop-opacity="0"/></linearGradient>
+<symbol id="i-think" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18v-1.6A6 6 0 1 1 15 16.4V18"/><path d="M9 21h6M10 18h4"/><path d="M12 7v4M10 9h4"/></symbol>
+<symbol id="i-create" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2M5 6l1.5 1.5M19 6l-1.5 1.5M4 12H6M18 12h2"/><path d="M9 17a5 5 0 1 1 6 0c-.7.5-1 1.2-1 2H10c0-.8-.3-1.5-1-2Z"/><path d="M10 21h4"/></symbol>
+<symbol id="i-exec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></symbol>
+<symbol id="i-express" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12Z"/><path d="M8.5 11h7M8.5 14h4"/></symbol>
+<symbol id="i-econ" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M6 19V9m5 10V5m5 14v-7"/><path d="M4 9 9 6l4 2 6-4"/></symbol>
+<symbol id="i-coin" viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="currentColor" opacity=".18"/><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="12" y="15.5" font-size="8" font-weight="800" text-anchor="middle" fill="currentColor">★</text></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4Z"/><path d="M10 21h4"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17l-6.1 3.6 1.4-6.8L2.2 9.1l6.9-.8Z" fill="currentColor"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></symbol>
+<symbol id="i-comment" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12Z"/></symbol>
+<symbol id="i-store" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9 5.5 4h13L20 9M4 9h16v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M6 14v6h12v-6"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6 18 18M18 6 6 18"/></symbol>
+<symbol id="i-gift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18v3H3zM12 9v11"/><path d="M12 9C9 9 7 7.5 8 5.5S12 6 12 9C15 9 17 7.5 16 5.5S12 6 12 9Z"/></symbol>
+<symbol id="i-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/><circle cx="17" cy="12" r="1" fill="currentColor"/></symbol>
+<symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 11h4v4h-4zM12 3v4M12 17v4M3 12h4M17 12h4M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+<symbol id="i-ban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/></symbol>
+<symbol id="drone" viewBox="0 0 80 70"><ellipse cx="40" cy="62" rx="20" ry="4" fill="#000" opacity=".35"/><path d="M22 30h36l-5 16H27Z" fill="url(#gJacket)" stroke="#3a3f7a" stroke-width="1.5"/><circle cx="40" cy="34" r="15" fill="#1b1e3d" stroke="#4a4f96" stroke-width="2"/><circle cx="40" cy="34" r="8" fill="url(#gVisor)"/><circle cx="37" cy="31" r="2.4" fill="#fff" opacity=".85"/><path d="M18 36c-6-2-9 4-4 7M62 36c6-2 9 4 4 7" stroke="#7C7DE8" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="40" cy="18" r="2" fill="#3FD7C9"><animate attributeName="opacity" values="1;.2;1" dur="1.6s" repeatCount="indefinite"/></circle></symbol>
+<!-- 콘텐츠 마켓 미니 썸네일 아트 (viewBox 0 0 120 70) -->
+<symbol id="art-mine" viewBox="0 0 120 70"><rect width="120" height="70" fill="#1a1c3b"/><rect width="120" height="70" fill="url(#gBrand)" opacity=".22"/><g stroke="#3FD7C9" stroke-width="1" opacity=".25"><path d="M0 50h120M0 35h120M30 0v70M60 0v70M90 0v70"/></g><rect x="42" y="24" width="16" height="16" rx="3" fill="#F4C430"/><rect x="62" y="24" width="16" height="16" rx="3" fill="#9B7DFF"/><rect x="52" y="42" width="16" height="16" rx="3" fill="#3FD7C9"/><path d="M30 18l8-6 8 6" stroke="#ECEDFF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="92" cy="16" r="3" fill="#FFEE67"/></symbol>
+<symbol id="art-build" viewBox="0 0 120 70"><rect width="120" height="70" fill="#162233"/><rect width="120" height="70" fill="url(#gCyan)" opacity=".18"/><rect x="20" y="14" width="80" height="42" rx="5" fill="#0d1322" stroke="#2c3060" stroke-width="1.5"/><text x="28" y="30" font-family="'Oswald',monospace" font-size="8" fill="#3FD7C9">def</text><text x="48" y="30" font-family="'Oswald',monospace" font-size="8" fill="#9B7DFF">play()</text><rect x="28" y="36" width="40" height="3.5" rx="1.5" fill="#37A6FF" opacity=".7"/><rect x="34" y="44" width="52" height="3.5" rx="1.5" fill="#6E72A0" opacity=".7"/><circle cx="86" cy="44" r="6" fill="none" stroke="#FFEE67" stroke-width="2"/><path d="M84 44h4M86 42v4" stroke="#FFEE67" stroke-width="1.6" stroke-linecap="round"/></symbol>
+<symbol id="art-lab" viewBox="0 0 120 70"><rect width="120" height="70" fill="#241a3b"/><rect width="120" height="70" fill="url(#gBrand)" opacity=".25"/><rect x="34" y="10" width="34" height="50" rx="6" fill="#0d1322" stroke="#7C7DE8" stroke-width="1.6"/><rect x="38" y="16" width="26" height="30" rx="2" fill="#5A4FCF" opacity=".55"/><rect x="42" y="20" width="18" height="3" rx="1.5" fill="#ECEDFF"/><rect x="42" y="26" width="14" height="3" rx="1.5" fill="#3FD7C9"/><rect x="42" y="32" width="16" height="3" rx="1.5" fill="#F4C430"/><circle cx="51" cy="52" r="3" fill="none" stroke="#9B7DFF" stroke-width="1.6"/><path d="M78 22l6 6-6 6M84 28h-14" stroke="#3FD7C9" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/></symbol>
+</defs></svg>
 
-  <div class="grid gap-4" style="grid-template-columns:22fr 50fr 28fr;">
+<!-- ===== L0 씬 ===== -->
+<div class="scene">
+  <svg viewBox="0 0 1440 820" preserveAspectRatio="xMidYMax slice">
+    <!-- 지평선 홀로 타워 -->
+    <g opacity=".5">
+      <path d="M210 470l40-150 40 150Z" fill="#2b2f63"/><path d="M250 320v-40" stroke="#3FD7C9" stroke-width="2"/>
+      <rect x="1120" y="330" width="46" height="140" fill="#252952"/><rect x="1180" y="300" width="34" height="170" fill="#2b2f63"/>
+      <circle cx="1143" cy="300" r="20" fill="none" stroke="#7C7DE8" stroke-width="2" opacity=".6"/>
+      <path d="M520 470l26-90 26 90Z" fill="#23264a"/><rect x="900" y="360" width="30" height="110" fill="#23264a"/>
+    </g>
+    <!-- 원근 그리드 플로어 -->
+    <g stroke="#5A4FCF" stroke-width="1" opacity=".22">
+      <path d="M720 470 -260 820M720 470 380 820M720 470 720 820M720 470 1060 820M720 470 1700 820"/>
+      <path d="M720 470 80 820M720 470 1360 820"/>
+      <path d="M-50 540H1490M-120 600H1560M-220 680H1660M-360 780H1800" />
+    </g>
+    <line x1="0" y1="470" x2="1440" y2="470" stroke="#3FD7C9" stroke-width="1.5" opacity=".3"/>
+    <!-- 거대 아카데미 크레스트 워터마크 -->
+    <g transform="translate(720 360)" opacity=".05">
+      <path d="M0 -150 130 -75 130 75 0 150 -130 75 -130 -75Z" fill="none" stroke="#fff" stroke-width="3"/>
+      <path d="M0 -90 78 -45 78 45 0 90 -78 45 -78 -45Z" fill="none" stroke="#fff" stroke-width="3"/>
+    </g>
+  </svg>
+  <!-- 데이터 모트 -->
+  <div class="mote" style="position:absolute;left:18%;bottom:8%;width:4px;height:4px;border-radius:50%;background:#7C7DE8;animation-duration:9s"></div>
+  <div class="mote" style="position:absolute;left:34%;bottom:4%;width:3px;height:3px;border-radius:50%;background:#3FD7C9;animation-duration:12s;animation-delay:2s"></div>
+  <div class="mote" style="position:absolute;left:62%;bottom:6%;width:5px;height:5px;border-radius:50%;background:#9B7DFF;animation-duration:10s;animation-delay:1s"></div>
+  <div class="mote" style="position:absolute;left:78%;bottom:3%;width:3px;height:3px;border-radius:50%;background:#3FD7C9;animation-duration:13s;animation-delay:4s"></div>
+  <div class="mote" style="position:absolute;left:48%;bottom:9%;width:4px;height:4px;border-radius:50%;background:#7C7DE8;animation-duration:11s;animation-delay:3s"></div>
+</div>
+<div class="fx"></div>
 
-    <!-- 좌: 수익현황·교환가능·리워드상점·추이 -->
-    <aside class="space-y-4">
-      <div class="v-panel p-5">
-        <div class="display text-sm text-[var(--ink-hi)] mb-3">나의 수익 현황</div>
-        <div class="space-y-2 text-sm">
-          <div class="flex justify-between"><span>활동</span><span class="tabnum font-bold" style="color:var(--pt-activity)">12,850 P</span></div>
-          <div class="flex justify-between"><span>재료</span><span class="tabnum font-bold" style="color:var(--pt-material)">128,600 C</span></div>
-          <div class="flex justify-between"><span>창작 수익</span><span class="tabnum font-bold" style="color:var(--pt-revenue)">45,200 W</span></div>
-        </div>
-      </div>
-      <div class="v-panel v-panel--accent p-5">
-        <div class="text-xs text-[var(--ink-low)] mb-1">교환 가능 적립금</div>
-        <div class="tabnum text-2xl font-extrabold mb-3" style="color:var(--pt-redeem)">45,200 W</div>
-        <button @click="shop=true" class="v-cta w-full py-2.5 text-sm" style="background:linear-gradient(135deg,#5af0a0,#3FE08A);">리워드 상점</button>
-        <p class="text-[11px] text-[var(--ink-low)] mt-3 leading-relaxed">
-          창작 수익은 <b class="text-[var(--ink-mid)]">현금으로 출금되지 않습니다.</b>
-          사이트 내 재료·재투자·굿즈로만 교환됩니다. (R2 #9)
-        </p>
-      </div>
-      <div class="v-panel p-5">
-        <div class="display text-sm text-[var(--ink-hi)] mb-2">수익 추이</div>
-        <svg viewBox="0 0 200 60" class="w-full h-16">
-          <polyline fill="none" stroke="#3FD7C9" stroke-width="2"
-            points="0,50 28,42 56,46 84,30 112,34 140,18 168,24 200,10"/>
-          <polygon fill="rgba(90,79,207,.18)" points="0,50 28,42 56,46 84,30 112,34 140,18 168,24 200,10 200,60 0,60"/>
-        </svg>
-        <div class="text-[11px] text-[var(--ink-low)]">최근 8주 누적 성장</div>
-      </div>
-    </aside>
-
-    <!-- 중앙: 슬로건·가치흐름·콘텐츠마켓 -->
-    <main class="space-y-4">
-      <div class="v-panel v-panel--brand p-6 text-center">
-        <div class="display text-xl text-[var(--ink-hi)]">너의 지식이 자산이 되고, 더 큰 가치를 만든다</div>
-        <div class="flex items-center justify-center gap-2 mt-4 text-xs flex-wrap">
-          <span class="px-3 py-1.5 v-panel">콘텐츠 제작</span><span class="text-[var(--brand-glow)]">→</span>
-          <span class="px-3 py-1.5 v-panel">공개</span><span class="text-[var(--brand-glow)]">→</span>
-          <span class="px-3 py-1.5 v-panel">학습됨</span><span class="text-[var(--brand-glow)]">→</span>
-          <span class="px-3 py-1.5 v-panel" style="color:var(--pt-revenue)">창작 수익</span><span class="text-[var(--brand-glow)]">→</span>
-          <span class="px-3 py-1.5 v-panel" style="color:var(--pt-redeem)">상품 교환</span>
-        </div>
-      </div>
-
-      <div class="v-panel p-6">
-        <div class="flex items-center justify-between mb-4">
-          <div class="display text-sm text-[var(--ink-hi)]">콘텐츠 마켓</div>
-          <input placeholder="🔍 콘텐츠 검색" class="text-xs px-3 py-1.5 bg-[#0e1024] border border-[var(--line)] rounded text-[var(--ink-mid)] outline-none">
-        </div>
-        <div class="grid grid-cols-3 gap-3">
-          <div class="v-panel p-4">
-            <div class="h-20 rounded mb-3 flex items-center justify-center text-3xl" style="background:linear-gradient(135deg,#3a2f6e,#1a1c3b)">🟥</div>
-            <div class="text-[var(--ink-hi)] font-bold text-sm">ROBLOX 초보 교실</div>
-            <div class="text-[11px] text-[var(--ink-low)] my-1">게임 · 초등 · ★4.8</div>
-            <div class="tabnum font-bold" style="color:var(--pt-revenue)">3,500 P</div>
-          </div>
-          <div class="v-panel p-4">
-            <div class="h-20 rounded mb-3 flex items-center justify-center text-3xl" style="background:linear-gradient(135deg,#2f4a6e,#1a1c3b)">🐍</div>
-            <div class="text-[var(--ink-hi)] font-bold text-sm">Python 미니게임</div>
-            <div class="text-[11px] text-[var(--ink-low)] my-1">코딩 · 중등 · ★4.6</div>
-            <div class="tabnum font-bold" style="color:var(--pt-revenue)">2,900 P</div>
-          </div>
-          <div class="v-panel p-4">
-            <div class="h-20 rounded mb-3 flex items-center justify-center text-3xl" style="background:linear-gradient(135deg,#5a3f6e,#1a1c3b)">📱</div>
-            <div class="text-[var(--ink-hi)] font-bold text-sm">앱 UI 디자인 기초</div>
-            <div class="text-[11px] text-[var(--ink-low)] my-1">디자인 · 고등 · ★4.7</div>
-            <div class="tabnum font-bold" style="color:var(--pt-revenue)">3,300 P</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="v-panel p-5 flex items-center justify-between">
-        <div class="text-sm text-[var(--ink-hi)]">지금 콘텐츠를 등록하고 가치를 키우세요!</div>
-        <div class="flex gap-3">
-          <button class="v-ghost px-4 py-2.5 text-sm">콘텐츠 제작 가이드</button>
-          <button class="v-cta px-6 py-2.5 text-sm">콘텐츠 등록하기</button>
-        </div>
-      </div>
-    </main>
-
-    <!-- 우: 자산등급·인기·댓글 -->
-    <aside class="space-y-4">
-      <div class="v-panel v-panel--brand p-5 text-center">
-        <div class="v-hex w-14 h-16 mx-auto bg-[var(--brand-deep)] flex items-center justify-center text-2xl font-extrabold text-[var(--ink-hi)]">A</div>
-        <div class="text-[var(--ink-hi)] font-bold mt-2">베이스 크리에이터</div>
-        <div class="text-[11px] text-[var(--ink-low)] tabnum mt-1">24,800 / 다음 등급</div>
-      </div>
-      <div class="v-panel p-5">
-        <div class="display text-sm text-[var(--ink-hi)] mb-3">인기 콘텐츠</div>
-        <ol class="text-sm space-y-1.5 text-[var(--ink-mid)]">
-          <li>1. ROBLOX 초보 교실</li>
-          <li>2. Python 미니게임</li>
-          <li>3. 앱 UI 디자인 기초</li>
-        </ol>
-      </div>
-      <div class="v-panel p-5">
-        <div class="display text-sm text-[var(--ink-hi)] mb-3">최근 댓글 / 리뷰</div>
-        <div class="text-sm space-y-2 text-[var(--ink-mid)]">
-          <p>“정말 도움됐어요 👍”</p>
-          <p>“쉽게 설명해줘서 좋았어요”</p>
-        </div>
-      </div>
-    </aside>
-
+<!-- ===== GNB ===== -->
+<header class="topbar">
+  <div class="flex items-center gap-9">
+    <div class="brandmark"><span class="hex brand" style="width:30px;height:34px;font-size:13px;color:#fff;font-weight:800">◈</span><span class="gm">THE GAME</span></div>
+    <nav class="nav">
+      <a href="lobby.html">로비</a>
+      <a href="mission.html">오늘의 미션</a>
+      <a>제작실</a>
+      <a href="lab.html" class="on">나의 연구실</a>
+      <a href="lab.html">자산금고</a>
+      <a>상점</a>
+    </nav>
   </div>
-  <footer class="mt-6 text-center text-[11px] text-[var(--ink-low)]">MVP 시안 · 계획서 §4.3 나의 연구실·자산금고 · 현금 환전 폐지 → 리워드 상점 (R2 #9)</footer>
+  <div class="flex items-center gap-5">
+    <span class="cur c-act"><svg><use href="#i-coin"/></svg><span class="tnum" x-text="fmt(w.P)"></span><small>활동 P</small></span>
+    <span class="cur c-mat"><svg><use href="#i-coin"/></svg><span class="tnum" x-text="fmt(w.C)"></span><small>재료 C</small></span>
+    <span class="cur c-red"><svg><use href="#i-coin"/></svg><span class="tnum" x-text="fmt(w.W)"></span><small>교환 W</small></span>
+    <button class="icobtn"><svg width="17" height="17"><use href="#i-bell"/></svg></button>
+    <button class="icobtn"><svg width="17" height="17"><use href="#i-gear"/></svg></button>
+  </div>
+</header>
+
+<!-- ===== 본문 3컬럼 ===== -->
+<div class="grid gap-4 p-4" style="grid-template-columns:300px 1fr 348px;height:calc(100vh - 58px)">
+
+  <!-- 좌: 수익현황·교환가능·수익추이 -->
+  <aside class="flex flex-col gap-4 stagger min-h-0 overflow-auto pr-1">
+    <div class="hud p-5">
+      <div class="hud-h mb-4"><span class="bar"></span><span class="display text-sm">나의 수익 현황</span></div>
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="cur c-act"><svg><use href="#i-coin"/></svg><span class="tnum" x-text="fmt(w.P)"></span></span>
+          <small class="text-[var(--ink-low)] text-[11px]">활동 포인트</small>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="cur c-mat"><svg><use href="#i-coin"/></svg><span class="tnum" x-text="fmt(w.C)"></span></span>
+          <small class="text-[var(--ink-low)] text-[11px]">재료비 포인트</small>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="cur c-rev"><svg><use href="#i-coin"/></svg><span class="tnum" x-text="fmt(rev)"></span></span>
+          <small class="text-[var(--ink-low)] text-[11px]">창작 수익</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud hud--cyan p-5">
+      <div class="hud-h mb-3"><span class="bar" style="background:#3FD7C9;box-shadow:0 0 7px #3FD7C9"></span><span class="display text-sm">교환 가능 적립금</span></div>
+      <div class="flex items-baseline gap-1.5 mb-4">
+        <span class="display text-4xl c-red tnum" x-text="fmt(w.W)"></span>
+        <span class="display text-xl c-red">W</span>
+      </div>
+      <button @click="shop=true" class="btn-cyan w-full py-3 text-sm flex items-center justify-center gap-2">
+        <svg width="16" height="16"><use href="#i-store"/></svg>리워드 상점
+      </button>
+      <p class="text-[11px] text-[var(--ink-low)] mt-3 leading-relaxed">
+        창작 수익은 <b class="text-[var(--ink)]">현금으로 출금되지 않습니다.</b>
+        사이트 내 재료·재투자·굿즈로만 교환됩니다. <span class="c-red font-bold">(R2 #9)</span>
+      </p>
+    </div>
+
+    <div class="hud p-5">
+      <div class="hud-h mb-3"><span class="bar"></span><span class="display text-sm">수익 추이</span></div>
+      <svg viewBox="0 0 240 90" class="w-full" style="display:block">
+        <g stroke="#2c3060" stroke-width="1" opacity=".5">
+          <line x1="0" y1="22" x2="240" y2="22"/><line x1="0" y1="48" x2="240" y2="48"/><line x1="0" y1="74" x2="240" y2="74"/>
+        </g>
+        <polygon fill="url(#gChart)" points="0,70 34,62 68,66 102,46 136,50 170,28 204,34 240,12 240,90 0,90"/>
+        <polyline fill="none" stroke="#3FD7C9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+          style="filter:drop-shadow(0 0 5px rgba(63,215,201,.7))"
+          points="0,70 34,62 68,66 102,46 136,50 170,28 204,34 240,12"/>
+        <circle cx="240" cy="12" r="3.2" fill="#7ff4e8" style="filter:drop-shadow(0 0 5px #3FD7C9)"/>
+      </svg>
+      <div class="text-[11px] text-[var(--ink-low)] mt-2">최근 8주 누적 성장</div>
+    </div>
+  </aside>
+
+  <!-- 중앙: 슬로건·가치흐름·콘텐츠마켓·CTA -->
+  <main class="flex flex-col gap-4 stagger min-h-0 overflow-auto pr-1">
+    <div class="hud hud--brand relative overflow-hidden p-6">
+      <svg class="absolute" style="right:-30px;top:-20px;width:180px;opacity:.08" viewBox="0 0 300 300">
+        <path d="M150 10 280 80v140L150 290 20 220V80Z" fill="none" stroke="#fff" stroke-width="5"/></svg>
+      <div class="display text-2xl text-[var(--ink-hi)] leading-tight relative">너의 지식이 자산이 되고,<br>더 큰 가치를 만든다</div>
+      <div class="flex items-center gap-2 mt-5 flex-wrap relative">
+        <span class="px-3 py-1.5 text-xs font-bold text-[var(--ink)]" style="background:rgba(124,125,232,.12);border:1px solid #2c3060;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)">콘텐츠 제작</span>
+        <svg width="16" height="16" class="c-rev" style="filter:drop-shadow(0 0 5px #F4C430)"><use href="#i-arrow"/></svg>
+        <span class="px-3 py-1.5 text-xs font-bold text-[var(--ink)]" style="background:rgba(124,125,232,.12);border:1px solid #2c3060;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)">공개</span>
+        <svg width="16" height="16" class="c-rev" style="filter:drop-shadow(0 0 5px #F4C430)"><use href="#i-arrow"/></svg>
+        <span class="px-3 py-1.5 text-xs font-bold text-[var(--ink)]" style="background:rgba(124,125,232,.12);border:1px solid #2c3060;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)">학습됨</span>
+        <svg width="16" height="16" class="c-rev" style="filter:drop-shadow(0 0 5px #F4C430)"><use href="#i-arrow"/></svg>
+        <span class="px-3 py-1.5 text-xs font-bold c-rev" style="background:rgba(244,196,48,.12);border:1px solid rgba(244,196,48,.4);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)">창작 수익</span>
+        <svg width="16" height="16" class="c-rev" style="filter:drop-shadow(0 0 5px #F4C430)"><use href="#i-arrow"/></svg>
+        <span class="px-3 py-1.5 text-xs font-bold c-red" style="background:rgba(63,224,138,.12);border:1px solid rgba(63,224,138,.4);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)">상품 교환</span>
+      </div>
+    </div>
+
+    <div class="hud p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div class="hud-h"><span class="bar"></span><span class="display text-sm">콘텐츠 마켓</span></div>
+        <div class="flex items-center gap-2 px-3 py-1.5" style="background:#0e1024;border:1px solid var(--line-soft);clip-path:polygon(8px 0,100% 0,100% 100%,0 100%,0 8px)">
+          <svg width="14" height="14" class="text-[var(--ink-low)]"><use href="#i-search"/></svg>
+          <input placeholder="콘텐츠 검색" class="bg-transparent text-xs text-[var(--ink)] outline-none w-40 placeholder:text-[var(--ink-low)]">
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        <template x-for="c in market" :key="c.t">
+          <div class="mcard p-3">
+            <svg viewBox="0 0 120 70" class="w-full rounded mb-3" style="border:1px solid #2c3060"><use :href="'#'+c.art"/></svg>
+            <div class="text-[var(--ink-hi)] font-bold text-sm leading-tight" x-text="c.t"></div>
+            <div class="text-[11px] text-[var(--ink-low)] flex items-center gap-1 my-1.5">
+              <span x-text="c.cat"></span><span class="text-[var(--line)]">·</span><span x-text="c.grade"></span>
+              <svg width="11" height="11" class="c-rev ml-0.5"><use href="#i-star"/></svg><span class="c-rev font-bold tnum" x-text="c.rate"></span>
+            </div>
+            <div class="cur c-rev text-sm"><svg><use href="#i-coin"/></svg><span class="tnum" x-text="fmt(c.p)"></span><small class="text-[var(--ink-low)]">P</small></div>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <div class="hud p-5 flex items-center justify-between gap-4">
+      <div class="text-sm text-[var(--ink)]"><b class="text-[var(--ink-hi)]">지금 콘텐츠를 등록하고</b> 가치를 키우세요</div>
+      <div class="flex gap-3">
+        <button class="btn-edge px-5 py-3 text-sm flex items-center gap-2"><svg width="15" height="15"><use href="#i-book"/></svg>콘텐츠 제작 가이드</button>
+        <button class="btn-mega px-7 py-3 text-sm flex items-center gap-2"><svg width="16" height="16"><use href="#i-plus"/></svg>콘텐츠 등록하기</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- 우: 자산등급·인기콘텐츠·댓글 -->
+  <aside class="flex flex-col gap-4 stagger min-h-0 overflow-auto pr-1">
+    <div class="hud hud--brand p-5 text-center">
+      <div class="hud-h justify-center mb-4"><span class="bar"></span><span class="display text-sm">내 자산 등급</span></div>
+      <div class="hex gold mx-auto" style="width:74px;height:84px;color:#1A1330;font-weight:800;font-size:34px;font-family:'Teko','Oswald'">A</div>
+      <div class="text-[var(--ink-hi)] font-extrabold mt-3">베이스 크리에이터</div>
+      <div class="flex justify-between text-[11px] text-[var(--ink-low)] mt-4 mb-1"><span>다음 등급까지</span><span class="tnum">24,800 / 40,000</span></div>
+      <div class="gauge"><i style="width:0;background:linear-gradient(90deg,#E0A85A,#F4C430);box-shadow:0 0 10px rgba(244,196,48,.7)" x-ref="rank"></i></div>
+    </div>
+
+    <div class="hud p-5">
+      <div class="hud-h mb-3"><span class="bar"></span><span class="display text-sm">인기 콘텐츠</span></div>
+      <div class="space-y-2.5">
+        <template x-for="(r,i) in market" :key="r.t">
+          <div class="flex items-center gap-2.5 text-sm">
+            <span class="display text-base text-[var(--ink-low)] tnum w-4" x-text="i+1"></span>
+            <svg width="13" height="13" class="c-rev" style="filter:drop-shadow(0 0 4px #F4C430)"><use href="#i-star"/></svg>
+            <span class="flex-1 text-[var(--ink)]" x-text="r.t"></span>
+            <span class="text-[11px] c-rev font-bold tnum" x-text="r.rate"></span>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <div class="hud p-5">
+      <div class="hud-h mb-3"><span class="bar"></span><span class="display text-sm">최근 댓글 / 리뷰</span></div>
+      <div class="space-y-3">
+        <div class="flex gap-2.5">
+          <span class="hex brand" style="width:24px;height:27px;flex:0 0 auto;color:#fff"><svg width="12" height="12"><use href="#i-comment"/></svg></span>
+          <div class="flex-1 text-sm text-[var(--ink)] px-3 py-2" style="background:rgba(124,125,232,.08);border:1px solid var(--line-soft);clip-path:polygon(0 0,100% 0,100% 100%,8px 100%,0 calc(100% - 8px))">정말 도움됐어요 <svg width="13" height="13" class="inline c-rev align-text-bottom"><use href="#i-star"/></svg></div>
+        </div>
+        <div class="flex gap-2.5">
+          <span class="hex brand" style="width:24px;height:27px;flex:0 0 auto;color:#fff"><svg width="12" height="12"><use href="#i-comment"/></svg></span>
+          <div class="flex-1 text-sm text-[var(--ink)] px-3 py-2" style="background:rgba(124,125,232,.08);border:1px solid var(--line-soft);clip-path:polygon(0 0,100% 0,100% 100%,8px 100%,0 calc(100% - 8px))">쉽게 설명해줘서 좋았어요</div>
+        </div>
+      </div>
+    </div>
+  </aside>
 </div>
 
+<footer class="text-center text-[11px] text-[var(--ink-low)] pb-3 px-4">
+  MVP 시안 · 계획서 §4.3 나의 연구실·자산금고 · 현금 환전 폐지 → 리워드 상점 <span class="c-red font-bold">(R2 #9)</span>
+</footer>
+
 <!-- ===== 리워드 상점 모달 (§7.1) ===== -->
-<div x-show="shop" class="modal-bg" x-cloak style="display:none">
-  <div class="v-panel v-panel--accent w-full max-w-2xl p-7 max-h-[88vh] overflow-auto">
+<div x-show="shop" x-cloak class="modal-bg">
+  <div class="hud hud--cyan p-7 w-full max-w-2xl max-h-[90vh] overflow-auto" @click.stop>
     <div class="flex items-center justify-between mb-4">
-      <div class="display text-xl text-[var(--ink-hi)]">리워드 상점 — 상품 교환</div>
-      <button @click="shop=false" class="text-[var(--ink-low)] text-xl">✕</button>
+      <div class="hud-h"><span class="bar" style="background:#3FD7C9;box-shadow:0 0 7px #3FD7C9"></span><span class="display text-lg">리워드 상점 — 상품 교환</span></div>
+      <button @click="shop=false" class="icobtn"><svg width="15" height="15"><use href="#i-x"/></svg></button>
     </div>
 
-    <div class="text-sm rounded p-3 mb-4 leading-relaxed" style="background:rgba(63,215,201,.1);color:var(--ink-mid)">
-      <b class="text-[var(--ink-hi)]">[안내]</b> 상품 교환은 <b>‘창작 수익 적립금’(초록 W)</b>만 사용할 수 있습니다.
-      활동 보상·학부모 충전 포인트는 사용 불가. 이 적립금은 <b>현금으로 출금되지 않으며</b>
-      사이트 내 상품으로만 교환됩니다. 최소 30,000P 상당 · 학부모 동의 + 관리자 승인 후 <b>월 1회 일괄</b> 처리.
+    <div class="text-[12px] leading-relaxed p-3.5 mb-4 text-[var(--ink)]"
+      style="background:rgba(63,215,201,.08);border:1px solid rgba(63,215,201,.3);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)">
+      상품 교환은 <b class="c-red">‘창작 수익 적립금’(초록 W)</b>만 사용할 수 있습니다.
+      활동 보상·학부모 충전 포인트는 사용 불가. 이 적립금은 <b class="text-[var(--ink-hi)]">현금으로 출금되지 않으며</b>
+      사이트 내 상품으로만 교환됩니다. <b>최소 30,000P 상당 · 학부모 동의 + 관리자 승인</b> 후 월 1회 일괄 처리.
     </div>
 
-    <div class="grid grid-cols-3 gap-3 mb-2 text-sm">
-      <div class="text-center">교환 가능 적립금<br><b class="tabnum text-lg" style="color:var(--pt-redeem)">45,200 W</b></div>
-      <div class="text-center locked">활동 P<br><b class="tabnum text-lg">🔒 사용불가</b></div>
-      <div class="text-center locked">재료비 C<br><b class="tabnum text-lg">🔒 사용불가</b></div>
+    <div class="grid grid-cols-3 gap-3 mb-4">
+      <div class="text-center p-3" style="border:1px solid rgba(63,224,138,.4);clip-path:polygon(10px 0,100% 0,100% 100%,0 100%,0 10px)">
+        <div class="text-[11px] text-[var(--ink-low)] mb-1">교환 가능</div>
+        <div class="cur c-red justify-center"><svg><use href="#i-coin"/></svg><span class="tnum text-lg" x-text="fmt(w.W)"></span></div>
+        <div class="text-[10px] c-red font-bold mt-1">사용 가능</div>
+      </div>
+      <div class="text-center p-3 locked" style="border:1px solid var(--line-soft)">
+        <div class="text-[11px] text-[var(--ink-low)] mb-1">활동 P</div>
+        <div class="flex items-center justify-center gap-1.5 text-[var(--ink-low)]"><svg width="18" height="18"><use href="#i-lock"/></svg><span class="tnum text-lg font-bold" x-text="fmt(w.P)"></span></div>
+        <div class="text-[10px] text-[var(--ink-low)] mt-1">사용 불가</div>
+      </div>
+      <div class="text-center p-3 locked" style="border:1px solid var(--line-soft)">
+        <div class="text-[11px] text-[var(--ink-low)] mb-1">재료비 C</div>
+        <div class="flex items-center justify-center gap-1.5 text-[var(--ink-low)]"><svg width="18" height="18"><use href="#i-lock"/></svg><span class="tnum text-lg font-bold" x-text="fmt(w.C)"></span></div>
+        <div class="text-[10px] text-[var(--ink-low)] mt-1">사용 불가</div>
+      </div>
     </div>
 
-    <div class="grid grid-cols-2 gap-3 my-4">
-      <div class="v-panel p-4"><div class="text-2xl mb-1">🎁</div><div class="text-[var(--ink-hi)] text-sm font-bold">학원 굿즈·학습 재료</div><div class="text-[11px] text-[var(--ink-low)]">티셔츠·스티커·문구·키트</div></div>
-      <div class="v-panel p-4"><div class="text-2xl mb-1">🖨️</div><div class="text-[var(--ink-hi)] text-sm font-bold">제작 재료 (3D·부품)</div><div class="text-[11px] text-[var(--ink-low)]">3D 출력·부품 구매</div></div>
-      <div class="v-panel p-4"><div class="text-2xl mb-1">⚙️</div><div class="text-[var(--ink-hi)] text-sm font-bold">디지털 재투자</div><div class="text-[11px] text-[var(--ink-low)]">AI 토큰·썸네일·콘텐츠 업그레이드</div></div>
-      <div class="v-panel p-4 locked"><div class="text-2xl mb-1">🚫</div><div class="text-[var(--ink-hi)] text-sm font-bold">외부 기프티콘</div><div class="text-[11px] text-[var(--ink-low)]">제외 — 현금성 규제 회피 (R2 #9)</div></div>
+    <div class="grid grid-cols-2 gap-3 mb-5">
+      <div class="mcard p-4 flex items-start gap-3">
+        <span class="hex brand" style="width:34px;height:38px;flex:0 0 auto;color:#fff"><svg width="17" height="17"><use href="#i-gift"/></svg></span>
+        <div><div class="text-[var(--ink-hi)] text-sm font-bold">학원 굿즈·학습 재료</div><div class="text-[11px] text-[var(--ink-low)] mt-0.5">티셔츠·스티커·문구·학습 키트</div></div>
+      </div>
+      <div class="mcard p-4 flex items-start gap-3">
+        <span class="hex brand" style="width:34px;height:38px;flex:0 0 auto;color:#fff"><svg width="17" height="17"><use href="#i-print"/></svg></span>
+        <div><div class="text-[var(--ink-hi)] text-sm font-bold">제작 재료 (3D·부품)</div><div class="text-[11px] text-[var(--ink-low)] mt-0.5">3D 출력·전자 부품 구매</div></div>
+      </div>
+      <div class="mcard p-4 flex items-start gap-3">
+        <span class="hex brand" style="width:34px;height:38px;flex:0 0 auto;color:#fff"><svg width="17" height="17"><use href="#i-cpu"/></svg></span>
+        <div><div class="text-[var(--ink-hi)] text-sm font-bold">디지털 재투자</div><div class="text-[11px] text-[var(--ink-low)] mt-0.5">AI 토큰·썸네일·콘텐츠 업그레이드</div></div>
+      </div>
+      <div class="mcard p-4 flex items-start gap-3 locked">
+        <span class="hex" style="width:34px;height:38px;flex:0 0 auto;background:#1a1d3a;border:1px solid var(--line-soft);color:var(--warn)"><svg width="17" height="17"><use href="#i-ban"/></svg></span>
+        <div><div class="text-[var(--ink-hi)] text-sm font-bold">외부 기프티콘</div><div class="text-[11px] text-[var(--ink-low)] mt-0.5">제외 — 현금성 규제 회피 (R2 #9)</div></div>
+      </div>
     </div>
 
-    <div class="space-y-2 text-[13px] text-[var(--ink-mid)] mb-5">
-      <label class="flex gap-2"><input type="checkbox"> 교환 가능 적립금은 검수 통과 창작 수익에 한정됨을 이해했습니다.</label>
-      <label class="flex gap-2"><input type="checkbox"> 자가·지인 동원 수익은 무효 처리될 수 있음을 이해했습니다.</label>
-      <label class="flex gap-2"><input type="checkbox"> 학부모 동의·관리자 검토가 필요하며 월 1회 일괄 처리됨을 이해했습니다.</label>
-      <label class="flex gap-2 text-[var(--accent)]"><input type="checkbox"> (학부모) 자녀의 상품 교환 신청 내용을 확인했으며 동의합니다.</label>
+    <div class="space-y-2.5 text-[12.5px] text-[var(--ink)] mb-5">
+      <label class="flex gap-2.5 items-start cursor-pointer"><input type="checkbox" class="mt-0.5 accent-[#3FE08A]"><span>교환 가능 적립금은 검수 통과 창작 수익에 한정됨을 이해했습니다.</span></label>
+      <label class="flex gap-2.5 items-start cursor-pointer"><input type="checkbox" class="mt-0.5 accent-[#3FE08A]"><span>자가·지인 동원 수익은 무효 처리될 수 있음을 이해했습니다.</span></label>
+      <label class="flex gap-2.5 items-start cursor-pointer"><input type="checkbox" class="mt-0.5 accent-[#3FE08A]"><span>학부모 동의·관리자 검토가 필요하며 월 1회 일괄 처리됨을 이해했습니다.</span></label>
+      <label class="flex gap-2.5 items-start cursor-pointer c-red"><input type="checkbox" class="mt-0.5 accent-[#3FE08A]"><span>(학부모) 자녀의 상품 교환 신청 내용을 확인했으며 동의합니다.</span></label>
     </div>
 
     <div class="flex gap-3">
-      <button @click="shop=false" class="v-ghost flex-1 py-3 text-sm">닫기</button>
-      <button class="v-cta flex-1 py-3 text-sm">상품 교환 신청</button>
+      <button @click="shop=false" class="btn-edge flex-1 py-3 text-sm">닫기</button>
+      <button class="btn-cyan flex-1 py-3 text-sm flex items-center justify-center gap-2"><svg width="15" height="15"><use href="#i-store"/></svg>상품 교환 신청</button>
     </div>
   </div>
 </div>
-<style>[x-cloak]{display:none!important}</style>
+
+<script>
+function lab(){return{
+  shop:false, w:{P:0,C:0,W:0}, rev:0,
+  market:[
+    {t:'ROBLOX 초보 교실', art:'art-mine',  cat:'게임',   grade:'초등', rate:'4.8', p:3500},
+    {t:'Python 미니게임',  art:'art-build', cat:'코딩',   grade:'중등', rate:'4.6', p:2900},
+    {t:'앱 UI 디자인 기초', art:'art-lab',  cat:'디자인', grade:'고등', rate:'4.7', p:3300}],
+  boot(){
+    this.count('P',12850); this.count('C',128600); this.count('W',45200);
+    this.countRev(45200);
+    setTimeout(()=>{if(this.$refs.rank)this.$refs.rank.style.width='62%'},300);
+  },
+  count(k,target){let s=0,step=Math.ceil(target/40),
+    t=setInterval(()=>{s+=step;if(s>=target){s=target;clearInterval(t)}this.w[k]=s},22);},
+  countRev(target){let s=0,step=Math.ceil(target/40),
+    t=setInterval(()=>{s+=step;if(s>=target){s=target;clearInterval(t)}this.rev=s},22);},
+  fmt(n){return (n||0).toLocaleString()}
+}}
+</script>
 </body>
 </html>
