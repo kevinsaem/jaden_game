@@ -349,7 +349,7 @@
         미션 입장
         <span class="text-[11px] font-bold opacity-70">선택한 미션으로 출격!</span>
       </button>
-      <button class="btn-edge w-full py-3 text-sm mt-3">계획 저장</button>
+      <button @click="save()" class="btn-edge w-full py-3 text-sm mt-3">계획 저장</button>
       <div class="text-[11px] text-center mt-3" :class="canEnter?'font-bold':'text-[var(--ink-low)]'"
         :style="canEnter?'color:var(--cyan)':''"
         x-text="canEnter?'준비 완료 — 미션 입장 가능':'미션·좌석을 선택하면 입장할 수 있어요'"></div>
@@ -400,8 +400,12 @@ function mission(){return{
   },
   enter(){
     if(!this.canEnter) return;
-    this.flash=true;
-    setTimeout(()=>this.flash=false,1400);
+    this.flash=true; window.kgSfx&&kgSfx('enter');
+    setTimeout(()=>location.href='lobby.html',1200);
+  },
+  save(){
+    this.toast={t:'계획이 저장되었어요', s:'다음에 이어서 진행할 수 있어요'};
+    window.kgSfx&&kgSfx('reward'); setTimeout(()=>this.toast=null,2000);
   }
 }}
 </script>

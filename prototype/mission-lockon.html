@@ -170,18 +170,24 @@
         <li>· 매일 반복해도 안 지치는 데일리 동선</li>
       </ul>
     </div>
-    <button class="btn-mega w-full py-4 text-base"
-      :disabled="!selected.length||!mine||used>budget||!used"
-      :style="(!selected.length||!mine||used>budget||!used)&&'opacity:.4;cursor:not-allowed;box-shadow:none'">미션 입장</button>
-    <button class="btn-edge w-full py-3 text-sm">계획 저장</button>
-    <div class="text-[11px] text-[var(--ink-low)] text-center"
-      x-text="(!selected.length||!mine||!used)?'활동 락온 + 시간 배분 + 좌석을 완료하세요':(used>budget?'시간 초과 — 조정 필요':'준비 완료 — 미션 입장 가능')"></div>
+    <button @click="enter()" class="btn-mega w-full py-4 text-base"
+      :disabled="!can"
+      :style="!can&&'opacity:.4;cursor:not-allowed;box-shadow:none'">미션 입장</button>
+    <button @click="save()" class="btn-edge w-full py-3 text-sm">계획 저장</button>
+    <div class="text-[11px] text-center" :class="saved?'font-bold':'text-[var(--ink-low)]'" :style="saved?'color:var(--cyan)':''"
+      x-text="saved?'계획이 저장되었어요 ✓':((!selected.length||!mine||!used)?'활동 락온 + 시간 배분 + 좌석을 완료하세요':(used>budget?'시간 초과 — 조정 필요':'준비 완료 — 미션 입장 가능'))"></div>
   </aside>
+</div>
+
+<div x-show="flash" x-cloak class="modal-bg" style="background:rgba(4,4,12,.6)">
+  <div class="text-center"><div class="rays"></div>
+    <div class="display text-3xl text-[var(--ink-hi)] relative">미션 출격</div>
+    <div class="text-sm text-[var(--ink-low)] mt-2 relative">로비로 이동 중…</div></div>
 </div>
 
 <script>
 function mA(){return{
-  budget:90, mine:null, occ:[2,7,11,18],
+  budget:90, mine:null, occ:[2,7,11,18], flash:false, saved:false,
   tiles:[
     {id:1,t:'지식 채굴',s:'학습·레슨',ic:'m-mine',col:'#5A4FCF',on:true,min:30},
     {id:2,t:'프로젝트 제작',s:'만들기',ic:'m-build',col:'#3FD7C9',on:false,min:0},
@@ -192,7 +198,11 @@ function mA(){return{
   get selected(){return this.tiles.filter(t=>t.on)},
   get used(){return this.selected.reduce((s,m)=>s+m.min,0)},
   toggle(m){ m.on=!m.on; if(m.on&&!m.min)m.min=20; if(!m.on)m.min=0; window.kgSfx&&kgSfx(m.on?'lock':'tick'); },
-  tick(m,d){ m.min=Math.max(0,Math.min(this.budget,m.min+d)); }
+  tick(m,d){ m.min=Math.max(0,Math.min(this.budget,m.min+d)); },
+  get can(){ return this.selected.length>0 && !!this.mine && this.used<=this.budget && this.used>0; },
+  enter(){ if(!this.can)return; this.flash=true; window.kgSfx&&kgSfx('enter');
+    setTimeout(()=>location.href='lobby.html',1200); },
+  save(){ this.saved=true; window.kgSfx&&kgSfx('reward'); setTimeout(()=>this.saved=false,2000); }
 }}
 </script>
 </body>
