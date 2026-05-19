@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>나의 연구실 · 자산금고 — THE GAME (시안 §4.3)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body x-data="{shop:false}">
+<div class="max-w-[1680px] mx-auto px-5 py-4">
+
+  <header class="flex items-center justify-between mb-5">
+    <div class="flex items-center gap-9">
+      <div class="display text-2xl text-[var(--ink-hi)]">◈ THE&nbsp;GAME</div>
+      <nav class="flex items-center gap-6">
+        <a href="lobby.html" class="gnb-tab">로비</a>
+        <a href="mission.html" class="gnb-tab">오늘의 미션</a>
+        <a class="gnb-tab">제작실</a>
+        <a href="lab.html" class="gnb-tab active">나의 연구실</a>
+        <a href="lab.html" class="gnb-tab">자산금고</a>
+        <a class="gnb-tab">상점</a>
+      </nav>
+    </div>
+    <div class="flex items-center gap-5 text-sm">
+      <span class="coin tabnum" style="color:var(--pt-activity)"><i class="dot" style="background:var(--pt-activity)"></i>12,850 <span class="text-[var(--ink-low)] font-normal text-xs">P</span></span>
+      <span class="coin tabnum" style="color:var(--pt-material)"><i class="dot" style="background:var(--pt-material)"></i>128,600 <span class="text-[var(--ink-low)] font-normal text-xs">C</span></span>
+      <span class="coin tabnum" style="color:var(--pt-redeem)"><i class="dot" style="background:var(--pt-redeem)"></i>45,200 <span class="text-[var(--ink-low)] font-normal text-xs">W</span></span>
+      <span class="text-[var(--ink-low)] text-lg">🔔</span><span class="text-[var(--ink-low)] text-lg">⚙</span>
+    </div>
+  </header>
+
+  <div class="grid gap-4" style="grid-template-columns:22fr 50fr 28fr;">
+
+    <!-- 좌: 수익현황·교환가능·리워드상점·추이 -->
+    <aside class="space-y-4">
+      <div class="v-panel p-5">
+        <div class="display text-sm text-[var(--ink-hi)] mb-3">나의 수익 현황</div>
+        <div class="space-y-2 text-sm">
+          <div class="flex justify-between"><span>활동</span><span class="tabnum font-bold" style="color:var(--pt-activity)">12,850 P</span></div>
+          <div class="flex justify-between"><span>재료</span><span class="tabnum font-bold" style="color:var(--pt-material)">128,600 C</span></div>
+          <div class="flex justify-between"><span>창작 수익</span><span class="tabnum font-bold" style="color:var(--pt-revenue)">45,200 W</span></div>
+        </div>
+      </div>
+      <div class="v-panel v-panel--accent p-5">
+        <div class="text-xs text-[var(--ink-low)] mb-1">교환 가능 적립금</div>
+        <div class="tabnum text-2xl font-extrabold mb-3" style="color:var(--pt-redeem)">45,200 W</div>
+        <button @click="shop=true" class="v-cta w-full py-2.5 text-sm" style="background:linear-gradient(135deg,#5af0a0,#3FE08A);">리워드 상점</button>
+        <p class="text-[11px] text-[var(--ink-low)] mt-3 leading-relaxed">
+          창작 수익은 <b class="text-[var(--ink-mid)]">현금으로 출금되지 않습니다.</b>
+          사이트 내 재료·재투자·굿즈로만 교환됩니다. (R2 #9)
+        </p>
+      </div>
+      <div class="v-panel p-5">
+        <div class="display text-sm text-[var(--ink-hi)] mb-2">수익 추이</div>
+        <svg viewBox="0 0 200 60" class="w-full h-16">
+          <polyline fill="none" stroke="#3FD7C9" stroke-width="2"
+            points="0,50 28,42 56,46 84,30 112,34 140,18 168,24 200,10"/>
+          <polygon fill="rgba(90,79,207,.18)" points="0,50 28,42 56,46 84,30 112,34 140,18 168,24 200,10 200,60 0,60"/>
+        </svg>
+        <div class="text-[11px] text-[var(--ink-low)]">최근 8주 누적 성장</div>
+      </div>
+    </aside>
+
+    <!-- 중앙: 슬로건·가치흐름·콘텐츠마켓 -->
+    <main class="space-y-4">
+      <div class="v-panel v-panel--brand p-6 text-center">
+        <div class="display text-xl text-[var(--ink-hi)]">너의 지식이 자산이 되고, 더 큰 가치를 만든다</div>
+        <div class="flex items-center justify-center gap-2 mt-4 text-xs flex-wrap">
+          <span class="px-3 py-1.5 v-panel">콘텐츠 제작</span><span class="text-[var(--brand-glow)]">→</span>
+          <span class="px-3 py-1.5 v-panel">공개</span><span class="text-[var(--brand-glow)]">→</span>
+          <span class="px-3 py-1.5 v-panel">학습됨</span><span class="text-[var(--brand-glow)]">→</span>
+          <span class="px-3 py-1.5 v-panel" style="color:var(--pt-revenue)">창작 수익</span><span class="text-[var(--brand-glow)]">→</span>
+          <span class="px-3 py-1.5 v-panel" style="color:var(--pt-redeem)">상품 교환</span>
+        </div>
+      </div>
+
+      <div class="v-panel p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div class="display text-sm text-[var(--ink-hi)]">콘텐츠 마켓</div>
+          <input placeholder="🔍 콘텐츠 검색" class="text-xs px-3 py-1.5 bg-[#0e1024] border border-[var(--line)] rounded text-[var(--ink-mid)] outline-none">
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="v-panel p-4">
+            <div class="h-20 rounded mb-3 flex items-center justify-center text-3xl" style="background:linear-gradient(135deg,#3a2f6e,#1a1c3b)">🟥</div>
+            <div class="text-[var(--ink-hi)] font-bold text-sm">ROBLOX 초보 교실</div>
+            <div class="text-[11px] text-[var(--ink-low)] my-1">게임 · 초등 · ★4.8</div>
+            <div class="tabnum font-bold" style="color:var(--pt-revenue)">3,500 P</div>
+          </div>
+          <div class="v-panel p-4">
+            <div class="h-20 rounded mb-3 flex items-center justify-center text-3xl" style="background:linear-gradient(135deg,#2f4a6e,#1a1c3b)">🐍</div>
+            <div class="text-[var(--ink-hi)] font-bold text-sm">Python 미니게임</div>
+            <div class="text-[11px] text-[var(--ink-low)] my-1">코딩 · 중등 · ★4.6</div>
+            <div class="tabnum font-bold" style="color:var(--pt-revenue)">2,900 P</div>
+          </div>
+          <div class="v-panel p-4">
+            <div class="h-20 rounded mb-3 flex items-center justify-center text-3xl" style="background:linear-gradient(135deg,#5a3f6e,#1a1c3b)">📱</div>
+            <div class="text-[var(--ink-hi)] font-bold text-sm">앱 UI 디자인 기초</div>
+            <div class="text-[11px] text-[var(--ink-low)] my-1">디자인 · 고등 · ★4.7</div>
+            <div class="tabnum font-bold" style="color:var(--pt-revenue)">3,300 P</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="v-panel p-5 flex items-center justify-between">
+        <div class="text-sm text-[var(--ink-hi)]">지금 콘텐츠를 등록하고 가치를 키우세요!</div>
+        <div class="flex gap-3">
+          <button class="v-ghost px-4 py-2.5 text-sm">콘텐츠 제작 가이드</button>
+          <button class="v-cta px-6 py-2.5 text-sm">콘텐츠 등록하기</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 우: 자산등급·인기·댓글 -->
+    <aside class="space-y-4">
+      <div class="v-panel v-panel--brand p-5 text-center">
+        <div class="v-hex w-14 h-16 mx-auto bg-[var(--brand-deep)] flex items-center justify-center text-2xl font-extrabold text-[var(--ink-hi)]">A</div>
+        <div class="text-[var(--ink-hi)] font-bold mt-2">베이스 크리에이터</div>
+        <div class="text-[11px] text-[var(--ink-low)] tabnum mt-1">24,800 / 다음 등급</div>
+      </div>
+      <div class="v-panel p-5">
+        <div class="display text-sm text-[var(--ink-hi)] mb-3">인기 콘텐츠</div>
+        <ol class="text-sm space-y-1.5 text-[var(--ink-mid)]">
+          <li>1. ROBLOX 초보 교실</li>
+          <li>2. Python 미니게임</li>
+          <li>3. 앱 UI 디자인 기초</li>
+        </ol>
+      </div>
+      <div class="v-panel p-5">
+        <div class="display text-sm text-[var(--ink-hi)] mb-3">최근 댓글 / 리뷰</div>
+        <div class="text-sm space-y-2 text-[var(--ink-mid)]">
+          <p>“정말 도움됐어요 👍”</p>
+          <p>“쉽게 설명해줘서 좋았어요”</p>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+  <footer class="mt-6 text-center text-[11px] text-[var(--ink-low)]">MVP 시안 · 계획서 §4.3 나의 연구실·자산금고 · 현금 환전 폐지 → 리워드 상점 (R2 #9)</footer>
+</div>
+
+<!-- ===== 리워드 상점 모달 (§7.1) ===== -->
+<div x-show="shop" class="modal-bg" x-cloak style="display:none">
+  <div class="v-panel v-panel--accent w-full max-w-2xl p-7 max-h-[88vh] overflow-auto">
+    <div class="flex items-center justify-between mb-4">
+      <div class="display text-xl text-[var(--ink-hi)]">리워드 상점 — 상품 교환</div>
+      <button @click="shop=false" class="text-[var(--ink-low)] text-xl">✕</button>
+    </div>
+
+    <div class="text-sm rounded p-3 mb-4 leading-relaxed" style="background:rgba(63,215,201,.1);color:var(--ink-mid)">
+      <b class="text-[var(--ink-hi)]">[안내]</b> 상품 교환은 <b>‘창작 수익 적립금’(초록 W)</b>만 사용할 수 있습니다.
+      활동 보상·학부모 충전 포인트는 사용 불가. 이 적립금은 <b>현금으로 출금되지 않으며</b>
+      사이트 내 상품으로만 교환됩니다. 최소 30,000P 상당 · 학부모 동의 + 관리자 승인 후 <b>월 1회 일괄</b> 처리.
+    </div>
+
+    <div class="grid grid-cols-3 gap-3 mb-2 text-sm">
+      <div class="text-center">교환 가능 적립금<br><b class="tabnum text-lg" style="color:var(--pt-redeem)">45,200 W</b></div>
+      <div class="text-center locked">활동 P<br><b class="tabnum text-lg">🔒 사용불가</b></div>
+      <div class="text-center locked">재료비 C<br><b class="tabnum text-lg">🔒 사용불가</b></div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 my-4">
+      <div class="v-panel p-4"><div class="text-2xl mb-1">🎁</div><div class="text-[var(--ink-hi)] text-sm font-bold">학원 굿즈·학습 재료</div><div class="text-[11px] text-[var(--ink-low)]">티셔츠·스티커·문구·키트</div></div>
+      <div class="v-panel p-4"><div class="text-2xl mb-1">🖨️</div><div class="text-[var(--ink-hi)] text-sm font-bold">제작 재료 (3D·부품)</div><div class="text-[11px] text-[var(--ink-low)]">3D 출력·부품 구매</div></div>
+      <div class="v-panel p-4"><div class="text-2xl mb-1">⚙️</div><div class="text-[var(--ink-hi)] text-sm font-bold">디지털 재투자</div><div class="text-[11px] text-[var(--ink-low)]">AI 토큰·썸네일·콘텐츠 업그레이드</div></div>
+      <div class="v-panel p-4 locked"><div class="text-2xl mb-1">🚫</div><div class="text-[var(--ink-hi)] text-sm font-bold">외부 기프티콘</div><div class="text-[11px] text-[var(--ink-low)]">제외 — 현금성 규제 회피 (R2 #9)</div></div>
+    </div>
+
+    <div class="space-y-2 text-[13px] text-[var(--ink-mid)] mb-5">
+      <label class="flex gap-2"><input type="checkbox"> 교환 가능 적립금은 검수 통과 창작 수익에 한정됨을 이해했습니다.</label>
+      <label class="flex gap-2"><input type="checkbox"> 자가·지인 동원 수익은 무효 처리될 수 있음을 이해했습니다.</label>
+      <label class="flex gap-2"><input type="checkbox"> 학부모 동의·관리자 검토가 필요하며 월 1회 일괄 처리됨을 이해했습니다.</label>
+      <label class="flex gap-2 text-[var(--accent)]"><input type="checkbox"> (학부모) 자녀의 상품 교환 신청 내용을 확인했으며 동의합니다.</label>
+    </div>
+
+    <div class="flex gap-3">
+      <button @click="shop=false" class="v-ghost flex-1 py-3 text-sm">닫기</button>
+      <button class="v-cta flex-1 py-3 text-sm">상품 교환 신청</button>
+    </div>
+  </div>
+</div>
+<style>[x-cloak]{display:none!important}</style>
+</body>
+</html>

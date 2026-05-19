@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>로비 — THE GAME (시안 §4.1)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="text-[var(--ink-mid)]">
+<div class="max-w-[1680px] mx-auto px-5 py-4">
+
+  <!-- ===== 공통 GNB / 재화 바 (§4.0) ===== -->
+  <header class="flex items-center justify-between mb-5">
+    <div class="flex items-center gap-9">
+      <div class="display text-2xl text-[var(--ink-hi)]">◈ THE&nbsp;GAME</div>
+      <nav class="flex items-center gap-6">
+        <a href="lobby.html" class="gnb-tab active">로비</a>
+        <a href="mission.html" class="gnb-tab">오늘의 미션</a>
+        <a class="gnb-tab">제작실</a>
+        <a href="lab.html" class="gnb-tab">나의 연구실</a>
+        <a href="lab.html" class="gnb-tab">자산금고</a>
+        <a class="gnb-tab">상점</a>
+      </nav>
+    </div>
+    <div class="flex items-center gap-5 text-sm">
+      <span class="coin tabnum" style="color:var(--pt-activity)"><i class="dot" style="background:var(--pt-activity)"></i>12,850 <span class="text-[var(--ink-low)] font-normal text-xs">P</span></span>
+      <span class="coin tabnum" style="color:var(--pt-material)"><i class="dot" style="background:var(--pt-material)"></i>128,600 <span class="text-[var(--ink-low)] font-normal text-xs">C</span></span>
+      <span class="coin tabnum" style="color:var(--pt-redeem)"><i class="dot" style="background:var(--pt-redeem)"></i>45,200 <span class="text-[var(--ink-low)] font-normal text-xs">W</span></span>
+      <span class="text-[var(--ink-low)] text-lg">🔔</span><span class="text-[var(--ink-low)] text-lg">⚙</span>
+    </div>
+  </header>
+
+  <!-- ===== 3컬럼 (좌 22 / 중앙 50 / 우 28) ===== -->
+  <div class="grid gap-4" style="grid-template-columns:22fr 50fr 28fr;">
+
+    <!-- 좌: 캐릭터·능력치·시즌 -->
+    <aside class="space-y-4">
+      <div class="v-panel v-panel--brand p-5">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="v-hex w-11 h-12 bg-[var(--brand-deep)] flex items-center justify-center text-[var(--ink-hi)] font-bold">◈</div>
+          <div>
+            <div class="text-[var(--ink-hi)] font-bold text-lg leading-tight">김게임</div>
+            <div class="text-xs text-[var(--accent)]">Lv.24 연구원</div>
+          </div>
+        </div>
+        <div class="text-[11px] text-[var(--ink-low)] mb-1 flex justify-between"><span>EXP</span><span class="tabnum">13,460 / 18,000</span></div>
+        <div class="exp-bar mb-1"><i style="width:66%"></i></div>
+        <div class="text-right text-[11px] text-[var(--ink-low)]">66%</div>
+      </div>
+
+      <div class="v-panel p-5">
+        <div class="display text-sm text-[var(--ink-hi)] mb-3">핵심 능력치</div>
+        <div class="space-y-3">
+          <!-- 사고·창의·실행·표현·경제감각 (R2 #1 확정) -->
+          <div><div class="flex justify-between text-xs mb-1"><span>사고력</span><span class="tabnum text-[var(--ink-hi)]">78</span></div><div class="stat-bar"><i style="width:78%"></i></div></div>
+          <div><div class="flex justify-between text-xs mb-1"><span>창의력</span><span class="tabnum text-[var(--ink-hi)]">65</span></div><div class="stat-bar"><i style="width:65%"></i></div></div>
+          <div><div class="flex justify-between text-xs mb-1"><span>실행력</span><span class="tabnum text-[var(--ink-hi)]">70</span></div><div class="stat-bar"><i style="width:70%"></i></div></div>
+          <div><div class="flex justify-between text-xs mb-1"><span>표현력</span><span class="tabnum text-[var(--ink-hi)]">61</span></div><div class="stat-bar"><i style="width:61%"></i></div></div>
+          <div><div class="flex justify-between text-xs mb-1"><span>경제감각</span><span class="tabnum text-[var(--ink-hi)]">55</span></div><div class="stat-bar"><i style="width:55%"></i></div></div>
+        </div>
+      </div>
+
+      <div class="v-panel p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div class="display text-sm text-[var(--ink-hi)]">아카데미 시즌 1</div>
+          <div class="v-hex w-9 h-10 bg-[#3a2f12] flex items-center justify-center text-[var(--pt-revenue)] text-xs font-bold">IV</div>
+        </div>
+        <div class="text-[11px] text-[var(--ink-low)] mb-1 flex justify-between"><span>브론즈 IV</span><span class="tabnum">380 / 600</span></div>
+        <div class="stat-bar"><i style="width:63%;background:linear-gradient(90deg,#8a6a2a,#f4c430)"></i></div>
+        <div class="text-[11px] text-[var(--ink-low)] mt-2">시즌 종료까지 27일 · 비교 대상은 “지난 나”</div>
+      </div>
+    </aside>
+
+    <!-- 중앙: 캐릭터 + CTA -->
+    <main class="v-panel relative overflow-hidden flex flex-col">
+      <div class="flex-1 flex items-center justify-center relative py-10 char-rise">
+        <!-- 자산 엠블럼 배경 -->
+        <div class="absolute v-hex w-72 h-80 opacity-20" style="background:radial-gradient(circle,#5A4FCF 0%,transparent 70%)"></div>
+        <!-- 캐릭터 일러스트 플레이스홀더 (S0 외주, 레벨 티어별 — 계획서 §8-A) -->
+        <div class="relative text-center">
+          <div class="mx-auto w-44 h-72 rounded-2xl border border-[var(--line)] flex items-center justify-center"
+               style="background:linear-gradient(180deg,#272a55 0%,#1a1c3b 60%,#101225 100%)">
+            <span class="text-6xl">🧑‍🚀</span>
+          </div>
+          <div class="mt-3 text-xs text-[var(--ink-low)]">캐릭터 일러스트 — 레벨 티어별 (2D, S0 외주)</div>
+          <div class="absolute -right-6 top-6 text-3xl">🤖</div>
+        </div>
+      </div>
+      <div class="p-6 grid grid-cols-[1fr_1.6fr_1fr] gap-4 items-center">
+        <button class="v-ghost py-3 text-sm">제작실 바로가기</button>
+        <button class="v-cta py-4 text-base">오늘의 미션 시작
+          <span class="block text-[11px] font-semibold opacity-70">지식과 경험을 자산으로!</span></button>
+        <a href="lab.html" class="v-ghost py-3 text-sm text-center">나의 연구실 입장</a>
+      </div>
+    </main>
+
+    <!-- 우: 퀘스트·공지·보상·추천 -->
+    <aside class="space-y-4">
+      <div class="v-panel p-5">
+        <div class="flex justify-between items-center mb-3">
+          <div class="display text-sm text-[var(--ink-hi)]">오늘의 퀘스트</div>
+          <span class="text-xs text-[var(--accent)] tabnum">3 / 4</span>
+        </div>
+        <ul class="space-y-2.5 text-sm">
+          <li class="flex justify-between"><span class="text-[var(--ink-low)]">☑ 로그인하기</span><span class="tabnum" style="color:var(--pt-activity)">+150</span></li>
+          <li class="flex justify-between"><span class="text-[var(--ink-low)]">☑ 미션 2개 완료</span><span class="tabnum" style="color:var(--pt-activity)">+200</span></li>
+          <li class="flex justify-between"><span>☐ 친구 돕기 3회</span><span class="tabnum" style="color:var(--pt-activity)">+150</span></li>
+          <li class="flex justify-between"><span>☐ 퀴즈 1/1</span><span class="text-[var(--ink-low)]">—</span></li>
+        </ul>
+      </div>
+      <div class="v-panel p-5">
+        <div class="display text-sm text-[var(--ink-hi)] mb-3">공지사항</div>
+        <ul class="space-y-2 text-sm text-[var(--ink-mid)]">
+          <li>• 5월 업데이트 안내</li>
+          <li>• 콘텐츠 공유 캠페인 시작</li>
+          <li>• 시즌 1 보상 안내</li>
+        </ul>
+      </div>
+      <div class="v-panel p-5">
+        <div class="display text-sm text-[var(--ink-hi)] mb-3">최근 획득 보상</div>
+        <div class="flex gap-4 text-sm font-bold tabnum">
+          <span style="color:var(--pt-activity)">+150 P</span>
+          <span style="color:var(--pt-material)">+1,000 C</span>
+          <span style="color:var(--pt-redeem)">+200 W</span>
+        </div>
+      </div>
+      <div class="v-panel v-panel--accent p-5">
+        <div class="display text-sm text-[var(--ink-hi)] mb-2">추천 콘텐츠</div>
+        <div class="text-sm text-[var(--ink-mid)]">“미래 기술과 우리 삶” — ★4.9</div>
+      </div>
+    </aside>
+
+  </div>
+
+  <footer class="mt-6 text-center text-[11px] text-[var(--ink-low)]">
+    MVP 시안 · 계획서 §4.1 로비 · 색감/도형 §3 확정 토큰 · 정적 프로토타입(프로덕션은 §8 FastAPI+Tailwind 빌드)
+  </footer>
+</div>
+</body>
+</html>

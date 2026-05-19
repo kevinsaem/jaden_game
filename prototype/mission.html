@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오늘의 미션 — THE GAME (시안 §4.2)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body x-data="mission()">
+<div class="max-w-[1680px] mx-auto px-5 py-4">
+
+  <header class="flex items-center justify-between mb-5">
+    <div class="flex items-center gap-9">
+      <div class="display text-2xl text-[var(--ink-hi)]">◈ THE&nbsp;GAME</div>
+      <nav class="flex items-center gap-6">
+        <a href="lobby.html" class="gnb-tab">로비</a>
+        <a href="mission.html" class="gnb-tab active">오늘의 미션</a>
+        <a class="gnb-tab">제작실</a>
+        <a href="lab.html" class="gnb-tab">나의 연구실</a>
+        <a href="lab.html" class="gnb-tab">자산금고</a>
+        <a class="gnb-tab">상점</a>
+      </nav>
+    </div>
+    <div class="flex items-center gap-5 text-sm">
+      <span class="coin tabnum" style="color:var(--pt-activity)"><i class="dot" style="background:var(--pt-activity)"></i>12,850 <span class="text-[var(--ink-low)] font-normal text-xs">P</span></span>
+      <span class="coin tabnum" style="color:var(--pt-material)"><i class="dot" style="background:var(--pt-material)"></i>128,600 <span class="text-[var(--ink-low)] font-normal text-xs">C</span></span>
+      <span class="coin tabnum" style="color:var(--pt-redeem)"><i class="dot" style="background:var(--pt-redeem)"></i>45,200 <span class="text-[var(--ink-low)] font-normal text-xs">W</span></span>
+      <span class="text-[var(--ink-low)] text-lg">🔔</span><span class="text-[var(--ink-low)] text-lg">⚙</span>
+    </div>
+  </header>
+
+  <div class="grid gap-4" style="grid-template-columns:72fr 28fr;">
+
+    <!-- 좌: 미션 타일 → 시간 자원 → 좌석 -->
+    <main class="space-y-4">
+      <div class="v-panel p-6">
+        <div class="flex items-baseline justify-between mb-4">
+          <div class="display text-lg text-[var(--ink-hi)]">오늘의 미션</div>
+          <div class="text-xs text-[var(--ink-low)]">오늘 할 활동을 선택하고 시간을 배분하세요</div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <template x-for="m in tiles" :key="m.id">
+            <div class="mtile v-panel p-4" :class="m.on&&'sel'" @click="m.on=!m.on">
+              <div class="text-2xl mb-2" x-text="m.ic"></div>
+              <div class="text-[var(--ink-hi)] font-bold text-sm" x-text="m.t"></div>
+              <div class="text-[11px] text-[var(--ink-low)] mt-1" x-text="m.s"></div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <div class="v-panel p-6">
+        <div class="flex items-center justify-between mb-3">
+          <div class="display text-sm text-[var(--ink-hi)]">오늘의 시간 자원</div>
+          <div class="flex gap-2 text-xs">
+            <button @click="total=90"  :class="total===90 ?'v-cta':'v-ghost'"  class="px-3 py-1">취미반 90분</button>
+            <button @click="total=150" :class="total===150?'v-cta':'v-ghost'" class="px-3 py-1">진로반 150분</button>
+          </div>
+        </div>
+        <div class="flex h-7 rounded overflow-hidden mb-2 border border-[var(--line)]">
+          <div class="flex items-center justify-center text-[11px] text-white" style="background:#5A4FCF" :style="`width:${30/total*100}%`">Python 30</div>
+          <div class="flex items-center justify-center text-[11px] text-white" style="background:#3FD7C9" :style="`width:${10/total*100}%`">타자 10</div>
+          <div class="flex items-center justify-center text-[11px] text-white" style="background:#9B7DFF" :style="`width:${40/total*100}%`">Roblox 40</div>
+          <div class="flex-1 flex items-center justify-center text-[11px] text-[var(--ink-low)]" x-text="`여유 ${total-80}`"></div>
+        </div>
+        <div class="text-xs px-3 py-2 rounded inline-flex items-center gap-2" style="background:rgba(63,215,201,.1);color:var(--accent)">
+          <span>🤖 AI 추천: 변수 복습 20분 + 프로젝트 70분</span>
+          <button class="v-ghost px-2 py-0.5 text-[11px]">수정</button>
+          <button class="v-cta px-2 py-0.5 text-[11px]">채택</button>
+        </div>
+        <div class="text-[11px] text-[var(--ink-low)] mt-2">추천은 기본 미적용 — 학생이 채택해야 반영됩니다 (자기주도 우선)</div>
+      </div>
+
+      <div class="v-panel p-6">
+        <div class="display text-sm text-[var(--ink-hi)] mb-3">좌석 선택</div>
+        <div class="flex flex-wrap gap-2">
+          <template x-for="n in 24" :key="n">
+            <div class="seat"
+                 :class="occ.includes(n)?'occ': (mine===n?'mine':'free')"
+                 @click="!occ.includes(n) && (mine=n)"
+                 x-text="'PC-'+String(n).padStart(2,'0')"></div>
+          </template>
+        </div>
+        <div class="text-[11px] text-[var(--ink-low)] mt-3">좌석 선택 시 멘토 대형 화면과 연동 · 점유 좌석은 비활성</div>
+      </div>
+    </main>
+
+    <!-- 우: 퀘스트·성장·CTA -->
+    <aside class="space-y-4">
+      <div class="v-panel p-5">
+        <div class="display text-sm text-[var(--ink-hi)] mb-3">오늘의 퀘스트</div>
+        <div class="flex gap-2 text-lg">☑ ☑ ☐ ☐</div>
+      </div>
+      <div class="v-panel v-panel--accent p-5">
+        <div class="display text-sm text-[var(--ink-hi)] mb-2">누적 성장</div>
+        <div class="text-sm">지난 나 대비 <span class="text-[var(--accent)] font-bold">▲ 이번 달 +12%</span></div>
+        <div class="text-[11px] text-[var(--ink-low)] mt-1">전체 랭킹 없음 — 개인 성장 지표만 (§2.4)</div>
+      </div>
+      <button class="v-cta w-full py-4 text-base"
+        :disabled="!tiles.some(t=>t.on)||!mine"
+        :style="(!tiles.some(t=>t.on)||!mine)&&'opacity:.4;cursor:not-allowed;box-shadow:none'">
+        미션 입장</button>
+      <button class="v-ghost w-full py-3 text-sm">계획 저장</button>
+      <div class="text-[11px] text-[var(--ink-low)] text-center"
+           x-text="(!tiles.some(t=>t.on)||!mine)?'미션·좌석을 선택하면 입장할 수 있어요':'준비 완료 — 미션 입장 가능'"></div>
+    </aside>
+
+  </div>
+  <footer class="mt-6 text-center text-[11px] text-[var(--ink-low)]">MVP 시안 · 계획서 §4.2 오늘의 미션 · 취미 90 / 진로 150분 (R2 #5 현행 유지)</footer>
+</div>
+<script>
+function mission(){return{
+  total:90, mine:null, occ:[2,7,11,18],
+  tiles:[
+    {id:1,ic:'⛏️',t:'지식 채굴',s:'학습·레슨',on:true},
+    {id:2,ic:'🛠️',t:'프로젝트 제작',s:'만들기',on:false},
+    {id:3,ic:'🎯',t:'연습 모드',s:'반복 훈련',on:false},
+    {id:4,ic:'🧑‍🏫',t:'1:1 멘토링',s:'멘토 조언',on:false},
+    {id:5,ic:'👥',t:'팀 프로젝트',s:'협업',on:false},
+    {id:6,ic:'🤖',t:'AI 연구자',s:'AI 활용',on:false},
+  ],
+}}
+</script>
+</body>
+</html>

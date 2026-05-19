@@ -1,0 +1,95 @@
+/* 케빈샘 게임형 수강생 플랫폼 — MVP 3화면 시안 공통 스타일
+   계획서 §3 디자인 토큰 / §3.2 도형 규칙 그대로 반영 (R2 확정) */
+
+:root{
+  --void:#070711; --base:#0C0E1C; --panel:#16182E; --panel2:#1B1E41;
+  --line:#2A2D52; --brand:#5A4FCF; --brand-deep:#3D2C8A; --brand-glow:#7C7DE8;
+  --accent:#3FD7C9; --accent-deep:#1F8E86;
+  --ink-hi:#EAEAFF; --ink-mid:#A8AFDE; --ink-low:#6E72A0; --warn:#FF5C7A;
+  --pt-activity:#9B7DFF; --pt-material:#37A6FF; --pt-revenue:#F4C430; --pt-redeem:#3FE08A;
+  --cta-from:#FFEE67; --cta-to:#F4C430; --cta-ink:#1A1330;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:'Pretendard',system-ui,-apple-system,sans-serif;
+  background:radial-gradient(1200px 700px at 50% -10%,#15173a 0%,var(--base) 55%,var(--void) 100%);
+  color:var(--ink-mid); min-height:100vh; -webkit-font-smoothing:antialiased;
+}
+.display{font-family:'Teko','Oswald',sans-serif;letter-spacing:.05em;text-transform:uppercase;}
+.tabnum{font-variant-numeric:tabular-nums;}
+
+/* §3.2 사선 컷 패널 */
+.v-panel{
+  background:linear-gradient(160deg,#1B1E41 0%,#16182E 60%,#0C0E1C 100%);
+  border:1px solid var(--line);
+  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);
+}
+.v-panel--brand{box-shadow:inset 0 0 0 1px var(--brand),0 0 18px rgba(124,125,232,.28);}
+.v-panel--accent{box-shadow:inset 0 0 0 1px var(--accent),0 0 16px rgba(63,215,201,.22);}
+
+/* §3.2 평행사변형 버튼 */
+.v-cta{
+  background:linear-gradient(135deg,var(--cta-from),var(--cta-to));
+  color:var(--cta-ink); font-weight:800; letter-spacing:.03em; border:0; cursor:pointer;
+  clip-path:polygon(20px 0,100% 0,calc(100% - 20px) 100%,0 100%);
+  box-shadow:0 0 22px rgba(244,196,48,.5); transition:filter .12s,transform .08s;
+}
+.v-cta:hover{filter:brightness(1.07);}
+.v-cta:active{transform:scale(.97);}
+.v-ghost{
+  background:transparent; color:var(--ink-hi); border:1px solid var(--brand); cursor:pointer;
+  clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%);
+  transition:box-shadow .15s,background .15s;
+}
+.v-ghost:hover{box-shadow:0 0 14px rgba(124,125,232,.4);background:rgba(90,79,207,.12);}
+
+/* §3.2 육각 뱃지 */
+.v-hex{clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);}
+
+/* 능력치 게이지 */
+.stat-bar{height:7px;background:#23264a;border-radius:4px;overflow:hidden;}
+.stat-bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand-glow));border-radius:4px;}
+.exp-bar{height:8px;background:#23264a;border-radius:5px;overflow:hidden;}
+.exp-bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#6ff0e3);}
+
+/* GNB 탭 */
+.gnb-tab{position:relative;padding:.4rem .15rem;color:var(--ink-low);font-weight:600;font-size:.92rem;cursor:pointer;text-decoration:none;}
+.gnb-tab:hover{color:var(--ink-mid);}
+.gnb-tab.active{color:var(--ink-hi);}
+.gnb-tab.active::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:2px;
+  background:var(--brand-glow);box-shadow:0 0 8px var(--brand-glow);}
+
+/* 재화 칩 */
+.coin{display:inline-flex;align-items:center;gap:.4rem;font-weight:700;}
+.coin .dot{width:10px;height:10px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);}
+
+/* 미션 타일 선택 */
+.mtile{cursor:pointer;transition:box-shadow .15s,transform .08s;}
+.mtile:hover{transform:translateY(-2px);}
+.mtile.sel{box-shadow:inset 0 0 0 1px var(--brand),0 0 16px rgba(124,125,232,.45);}
+
+/* 좌석 */
+.seat{width:38px;height:30px;display:flex;align-items:center;justify-content:center;font-size:.62rem;
+  border:1px solid var(--line);background:#14172e;color:var(--ink-low);border-radius:3px;cursor:pointer;}
+.seat.free:hover{border-color:var(--brand-glow);color:var(--ink-hi);}
+.seat.occ{background:#0c0e1c;color:#3a3d63;cursor:not-allowed;}
+.seat.mine{background:rgba(90,79,207,.35);border-color:var(--brand-glow);color:var(--ink-hi);}
+
+/* 스크롤바 */
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:#2a2d52;border-radius:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+
+/* 모달 */
+.modal-bg{position:fixed;inset:0;background:rgba(4,4,12,.8);backdrop-filter:blur(3px);z-index:50;
+  display:flex;align-items:center;justify-content:center;}
+.locked{opacity:.4;filter:grayscale(.6);}
+
+/* 입장 연출 (index) */
+.intro-grid{background-image:linear-gradient(rgba(90,79,207,.10) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(90,79,207,.10) 1px,transparent 1px);background-size:38px 38px;}
+.blink{animation:bk 1s steps(2) infinite;}@keyframes bk{50%{opacity:.25;}}
+.fade-in{animation:fi .5s ease both;}@keyframes fi{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+.char-rise{animation:cr .6s cubic-bezier(.2,.7,.3,1) both;}@keyframes cr{from{opacity:0;transform:translateY(40px) scale(.96);}to{opacity:1;transform:none;}}

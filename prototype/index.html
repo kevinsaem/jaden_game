@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE GAME — 케빈샘 게임형 수강생 플랫폼 (시안)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body>
+<!-- 계획서 §3.4 입장 전환 연출: 로그인 → 서버접속 → 로비 -->
+<div x-data="intro()" x-init="run()" class="min-h-screen">
+
+  <!-- [0] 로그인 (이름 + 4자리 인증번호) -->
+  <div x-show="step===0" class="min-h-screen flex items-center justify-center px-4">
+    <div class="v-panel v-panel--brand w-full max-w-md p-9">
+      <div class="text-center mb-7">
+        <div class="display text-3xl text-[var(--ink-hi)]">THE GAME</div>
+        <div class="text-xs tracking-[.3em] text-[var(--ink-low)] mt-1">KEVINSAEM ACADEMY</div>
+      </div>
+      <label class="block text-sm mb-1.5 text-[var(--ink-mid)]">이름</label>
+      <input value="김게임" class="w-full mb-4 px-3 py-2.5 bg-[#0e1024] border border-[var(--line)] rounded text-[var(--ink-hi)] outline-none focus:border-[var(--brand-glow)]">
+      <label class="block text-sm mb-1.5 text-[var(--ink-mid)]">4자리 인증번호</label>
+      <input value="••••" inputmode="numeric" class="w-full mb-6 px-3 py-2.5 bg-[#0e1024] border border-[var(--line)] rounded text-[var(--ink-hi)] tracking-[.5em] text-center outline-none focus:border-[var(--brand-glow)]">
+      <button @click="run()" class="v-cta w-full py-3 text-[15px]">서버 접속</button>
+      <p class="text-[11px] text-[var(--ink-low)] mt-4 leading-relaxed">
+        외부 계정 없이 이름 + 휴대폰으로 받은 4자리 번호로 로그인합니다. (계획서 §7.8)
+      </p>
+    </div>
+  </div>
+
+  <!-- [1~4] 서버 접속 연출 -->
+  <div x-show="step===1" class="intro-grid min-h-screen flex items-center justify-center">
+    <div class="text-center">
+      <div class="space-y-3 font-mono text-lg">
+        <div x-show="line>=1" class="fade-in text-[var(--accent)]">▸ 김게임 연구원 인증 완료</div>
+        <div x-show="line>=2" class="fade-in text-[var(--brand-glow)]">▸ 초지캠퍼스 서버 접속 중 <span class="blink">▓▓▓░░</span></div>
+        <div x-show="line>=3" class="fade-in text-[var(--pt-revenue)] font-bold">▸ 오늘의 연구 본부 입장 완료</div>
+      </div>
+      <div x-show="line>=3" class="fade-in mt-8">
+        <a href="lobby.html" class="v-cta inline-block px-10 py-3">로비 입장 →</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+function intro(){return{
+  step:0, line:0,
+  run(){ this.step=1; this.line=0;
+    setTimeout(()=>this.line=1,500);
+    setTimeout(()=>this.line=2,1300);
+    setTimeout(()=>{ this.line=3; },2200);
+    setTimeout(()=>{ location.href='lobby.html'; },3600); // 자동 입장
+  }
+}}
+</script>
+</body>
+</html>
