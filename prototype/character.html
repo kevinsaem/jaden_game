@@ -178,7 +178,7 @@ function kgPortrait(p,big){
 function creator(){return{
   roster:KG_ROSTER, portrait:kgPortrait,
   sel: KG_ROSTER[0], nick:'김게임',
-  init(){ const c=JSON.parse(localStorage.getItem('kg_char')||'null');
+  init(){ let c=null; try{ c=JSON.parse(localStorage.getItem('kg_char')||'null'); }catch(e){ c=null; }
     if(c){ this.sel = KG_ROSTER.find(r=>r.id===c.preset)||KG_ROSTER[0]; this.nick=c.nick||'김게임'; } },
   pick(p){ this.sel=p; },
   save(){ localStorage.setItem('kg_char',JSON.stringify({preset:this.sel.id,nick:this.nick})); location.href='lobby.html'; }

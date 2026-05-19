@@ -170,7 +170,7 @@ function range(){return{
     this.shots++; const r=this.$refs.ar.getBoundingClientRect();
     const px=this.cx/r.width*100, py=this.cy/r.height*100;
     let hitIdx=-1,bd=99;
-    this.targets.forEach((t,i)=>{ const d=Math.hypot(t.x-px,(t.y-py)*r.height/r.width*(r.width/r.height));
+    this.targets.forEach((t,i)=>{
       const dd=Math.hypot((t.x-px)*r.width/100,(t.y-py)*r.height/100);
       if(dd<34&&dd<bd){bd=dd;hitIdx=i;} });
     if(hitIdx>=0){ const t=this.targets[hitIdx]; this.targets.splice(hitIdx,1);

@@ -323,7 +323,7 @@ function kgPortrait(p,big){
    ${ACC[p.acc]||''}
   </svg>`;
 }
-function kgChar(){const d={preset:1,nick:'김게임'};const c=Object.assign(d,JSON.parse(localStorage.getItem('kg_char')||'null')||{});
+function kgChar(){const d={preset:1,nick:'김게임'};var sv=null;try{sv=JSON.parse(localStorage.getItem('kg_char')||'null')}catch(e){sv=null}const c=Object.assign(d,sv||{});
   const sel=KG_ROSTER.find(r=>r.id===c.preset)||KG_ROSTER[0];return {nick:c.nick||'김게임',sel,th:KG_TH[sel.theme]};}
 function lobby(){return{
   c: kgChar(), kgPortrait,
