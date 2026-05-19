@@ -235,6 +235,9 @@ body{font-size:17px}
 .stagger>*:nth-child(5){animation-delay:.37s}.stagger>*:nth-child(6){animation-delay:.45s}
 .breathe{animation:breathe 4s ease-in-out infinite}
 [x-cloak]{display:none!important}
+/* 접근성: 키보드 포커스 링(포인터 클릭엔 안 보임 — 회귀 없음) */
+:focus-visible{outline:2px solid var(--brand-glow);outline-offset:2px;border-radius:4px}
+.seat:focus-visible,.mcard:focus-visible{outline-offset:0}
 
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}

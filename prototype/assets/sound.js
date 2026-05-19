@@ -44,7 +44,7 @@
     lock:function(t){ tone(440,t,0.10,'sawtooth',0.12,880); noise(t,0.06,0.08,2600);
                        tone(1320,t+0.08,0.12,'sine',0.10); },
     hit:function(t){ noise(t,0.09,0.16,2200); tone(900,t,0.10,'square',0.12,260); },
-    miss:function(t){ tone(180,t,0.12,'sawtooth',0.08,120); },
+    miss:function(t){ tone(170,t,0.07,'sine',0.045,120); },
     reward:function(t){ [0,0.09,0.18].forEach(function(d,i){ tone([523,659,784,1047][i],t+d,0.16,'triangle',0.13); }); },
     enter:function(t){ tone(220,t,0.5,'sine',0.12,660); noise(t,0.3,0.05,1200); },
   };

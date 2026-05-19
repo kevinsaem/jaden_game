@@ -24,9 +24,9 @@
 @keyframes snap2{0%{transform:translate(26px,-26px);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
 @keyframes snap3{0%{transform:translate(-26px,26px);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
 @keyframes snap4{0%{transform:translate(26px,26px);opacity:0}60%{opacity:1}100%{transform:none}}
-.lockflash{position:absolute;inset:0;background:radial-gradient(circle,rgba(124,125,232,.5),transparent 60%);animation:lflash .4s ease-out both}
-@keyframes lflash{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.1)}}
-.lockring{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border:2px solid var(--cyan);border-radius:50%;animation:lring .45s ease-out both}
+.lockflash{position:absolute;inset:0;background:radial-gradient(circle,rgba(124,125,232,.3),transparent 62%);animation:lflash .38s ease-out both}
+@keyframes lflash{0%{opacity:.5;transform:scale(.7)}100%{opacity:0;transform:scale(1.08)}}
+.lockring{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border:1.5px solid var(--cyan);border-radius:50%;animation:lring .45s ease-out both}
 @keyframes lring{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.5);opacity:0}}
 .locktag{position:absolute;right:10px;top:10px;font:800 .62rem/1 'Teko','Oswald';letter-spacing:.12em;color:#06231f;background:var(--cyan);padding:3px 7px;border-radius:3px;animation:snap1 .4s both}
 @media (prefers-reduced-motion:reduce){.lockon .rtcorner,.lockflash,.lockring,.locktag{animation:none}}
