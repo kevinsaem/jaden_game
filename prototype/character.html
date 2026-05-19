@@ -132,6 +132,8 @@ const KG_ROSTER=[
   {id:10,name:'키트',tag:'도전·실험',theme:'로즈',skin:'딥',hair:'모호크',hairCol:'네온',acc:'이어폰',eyes:'b'}];
 
 function kgPortrait(p,big){
+  if(big&&p.full)return '<img src="'+p.full+'" alt="'+p.name+'" style="width:100%;display:block">';
+  if(p.img)return '<img src="'+p.img+'" alt="'+p.name+'" style="width:100%;display:block;border-radius:8px">';
   const t=KG_TH[p.theme], sk=KG_SK[p.skin], hc=KG_HC[p.hairCol];
   const eyes = p.eyes==='b'
     ? `<path d="M52 78l11 3M89 81l11-3" stroke="#2a2438" stroke-width="3" stroke-linecap="round"/><path d="M55 86h9M84 86h9" stroke="#1a1626" stroke-width="4" stroke-linecap="round"/>`
