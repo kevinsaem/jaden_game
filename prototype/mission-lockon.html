@@ -14,7 +14,8 @@
 .cmpbar{display:flex;gap:.5rem;align-items:center;padding:.4rem 1rem;background:#0a0b18;border-bottom:1px solid var(--line-soft);font-size:.8rem}
 .cmpbar a{padding:.2rem .6rem;border-radius:5px;color:var(--ink-low)}
 .cmpbar a.on{background:rgba(124,125,232,.2);color:var(--ink-hi);box-shadow:inset 0 0 0 1px rgba(124,125,232,.4)}
-.lockwrap{position:absolute;inset:0;pointer-events:none}
+.lockwrap{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .14s}
+.lockwrap.lockon{opacity:1}
 .rtcorner{position:absolute;width:22px;height:22px;border:3px solid var(--brand-glow);filter:drop-shadow(0 0 6px var(--brand-glow))}
 .c1{left:8px;top:8px;border-right:0;border-bottom:0}.c2{right:8px;top:8px;border-left:0;border-bottom:0}
 .c3{left:8px;bottom:8px;border-right:0;border-top:0}.c4{right:8px;bottom:8px;border-left:0;border-top:0}
@@ -24,11 +25,12 @@
 @keyframes snap2{0%{transform:translate(26px,-26px);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
 @keyframes snap3{0%{transform:translate(-26px,26px);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
 @keyframes snap4{0%{transform:translate(26px,26px);opacity:0}60%{opacity:1}100%{transform:none}}
-.lockflash{position:absolute;inset:0;background:radial-gradient(circle,rgba(124,125,232,.3),transparent 62%);animation:lflash .38s ease-out both}
-@keyframes lflash{0%{opacity:.5;transform:scale(.7)}100%{opacity:0;transform:scale(1.08)}}
-.lockring{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border:1.5px solid var(--cyan);border-radius:50%;animation:lring .45s ease-out both}
+.lockflash{position:absolute;inset:0;background:radial-gradient(circle,rgba(124,125,232,.42),transparent 62%);animation:lflash .4s ease-out both}
+@keyframes lflash{0%{opacity:.75;transform:scale(.7)}100%{opacity:0;transform:scale(1.1)}}
+.lockring{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border:2px solid var(--cyan);border-radius:50%;animation:lring .45s ease-out both}
 @keyframes lring{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.5);opacity:0}}
-.locktag{position:absolute;right:10px;top:10px;font:800 .62rem/1 'Teko','Oswald';letter-spacing:.12em;color:#06231f;background:var(--cyan);padding:3px 7px;border-radius:3px;animation:snap1 .4s both}
+.locktag{position:absolute;right:10px;top:10px;font:800 .68rem/1 'Teko','Oswald';letter-spacing:.14em;color:#06231f;background:var(--cyan);padding:3px 8px;border-radius:3px;box-shadow:0 0 10px var(--cyan)}
+.lockon .locktag{animation:snap1 .4s both}
 @media (prefers-reduced-motion:reduce){.lockon .rtcorner,.lockflash,.lockring,.locktag{animation:none}}
 </style>
 </head>
@@ -99,14 +101,12 @@
               <span class="text-[var(--ink-hi)] font-bold" x-text="m.t"></span>
             </div>
             <div class="text-[11px] text-[var(--ink-low)]" x-text="m.s"></div>
-            <template x-if="m.on">
-              <div class="lockwrap lockon">
-                <span class="rtcorner c1"></span><span class="rtcorner c2"></span>
-                <span class="rtcorner c3"></span><span class="rtcorner c4"></span>
-                <span class="lockring"></span><span class="lockflash"></span>
-                <span class="locktag">LOCK</span>
-              </div>
-            </template>
+            <div class="lockwrap" :class="m.on&&'lockon'">
+              <span class="rtcorner c1"></span><span class="rtcorner c2"></span>
+              <span class="rtcorner c3"></span><span class="rtcorner c4"></span>
+              <span class="lockring"></span><span class="lockflash"></span>
+              <span class="locktag">LOCK</span>
+            </div>
           </button>
         </template>
       </div>
