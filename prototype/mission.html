@@ -10,6 +10,11 @@
 <link rel="stylesheet" href="assets/app.css">
 <script defer src="assets/sound.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+.cmpbar{display:flex;gap:.5rem;align-items:center;padding:.4rem 1rem;background:#0a0b18;border-bottom:1px solid var(--line-soft);font-size:.8rem}
+.cmpbar a{padding:.2rem .6rem;border-radius:5px;color:var(--ink-low)}
+.cmpbar a.on{background:rgba(124,125,232,.2);color:var(--ink-hi);box-shadow:inset 0 0 0 1px rgba(124,125,232,.4)}
+</style>
 </head>
 <body x-data="mission()" x-init="boot()">
 
@@ -108,6 +113,14 @@
 </div>
 <div class="fx"></div>
 
+<div class="cmpbar">
+  <span class="text-[var(--ink-low)]">시안 비교:</span>
+  <a href="mission.html" class="on">클래식</a>
+  <a href="mission-lockon.html">A · 락온 손맛</a>
+  <a href="range-challenge.html">B · 사격 챌린지</a>
+  <a href="compare.html">↩ 비교 허브</a>
+</div>
+
 <!-- ===== GNB ===== -->
 <header class="topbar">
   <div class="flex items-center gap-9">
@@ -131,7 +144,7 @@
 </header>
 
 <!-- ===== 본문 2컬럼 ===== -->
-<div class="grid gap-4 p-4" style="grid-template-columns:1fr 348px;height:calc(100vh - 58px)">
+<div class="grid gap-4 p-4" style="grid-template-columns:1fr 348px;height:calc(100vh - 92px)">
 
   <!-- 좌측 작업영역 -->
   <main class="flex flex-col gap-4 stagger min-h-0 overflow-auto pr-1">
