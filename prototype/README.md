@@ -2,6 +2,14 @@
 
 계획서 `docs/03_게임형_수강생플랫폼_계획서.md` **§4 화면 설계 + §3 디자인 토큰**을 그대로 구현한 클릭 가능한 시안.
 
+## 🌐 원격 확인 (GitHub Pages)
+
+> **https://kevinsaem.github.io/kevinsaem_students_gameweb/**
+
+`.github/workflows/deploy-pages.yml` 가 `prototype/` 를 자동 배포한다.
+main 에 `prototype/` 변경이 푸시되면 Actions 가 실행되어 위 URL이 갱신된다.
+배포 상태: 저장소 **Actions** 탭에서 확인.
+
 ## 열어보는 법
 
 빌드 불필요 — **`index.html` 더블클릭**하면 바로 열립니다. (Pretendard·Teko·Alpine은 CDN)

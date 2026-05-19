@@ -1,0 +1,47 @@
+name: Deploy prototype to GitHub Pages
+
+# prototype/ 폴더(MVP 3화면 시안)를 GitHub Pages로 배포한다.
+# main 에 prototype/ 변경이 푸시되면 자동 실행. 수동 실행도 가능.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'prototype/**'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 저장소 Pages 를 자동 활성화(가능한 플랜일 때). 수동 설정 불필요.
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      # prototype/ 폴더만 Pages 아티팩트로 업로드
+      - name: Upload prototype artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: prototype
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
