@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B · 디버그 사격 챌린지 — 케빈샘 THE GAME</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Oswald:wght@600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="assets/app.css">
+<script defer src="assets/sound.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+.cmpbar{display:flex;gap:.5rem;align-items:center;padding:.4rem 1rem;background:#0a0b18;border-bottom:1px solid var(--line-soft);font-size:.8rem}
+.cmpbar a{padding:.2rem .6rem;border-radius:5px;color:var(--ink-low)}
+.cmpbar a.on{background:rgba(124,125,232,.2);color:var(--ink-hi);box-shadow:inset 0 0 0 1px rgba(124,125,232,.4)}
+.arena{position:relative;overflow:hidden;cursor:none;touch-action:none;
+  background:radial-gradient(900px 500px at 50% 40%,rgba(90,79,207,.16),transparent 60%),#0b0c1a}
+.tgt{position:absolute;transform:translate(-50%,-50%);will-change:transform}
+.tgt svg{filter:drop-shadow(0 0 8px rgba(124,125,232,.7))}
+.tpop{animation:tpop .35s ease both}@keyframes tpop{0%{transform:translate(-50%,-50%) scale(0)}70%{transform:translate(-50%,-50%) scale(1.15)}100%{transform:translate(-50%,-50%) scale(1)}}
+.cross{position:absolute;width:46px;height:46px;transform:translate(-50%,-50%);pointer-events:none;z-index:5}
+.fire{animation:fire .12s ease}@keyframes fire{50%{transform:translate(-50%,-50%) scale(.82)}}
+.spark{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--cyan);pointer-events:none;animation:spark .5s ease-out forwards}
+@keyframes spark{to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
+.scorefx{position:absolute;transform:translate(-50%,-50%);color:#FFE375;font:800 1.1rem 'Pretendard';pointer-events:none;animation:sfx .7s ease-out forwards}
+@keyframes sfx{to{opacity:0;transform:translate(-50%,-180%)}}
+@media (prefers-reduced-motion:reduce){.tpop,.spark,.scorefx{animation:none}}
+</style>
+</head>
+<body x-data="range()" @keydown.space.window.prevent="shootKey()">
+
+<svg class="defs" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
+<symbol id="i-coin" viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="currentColor" opacity=".18"/><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="12" y="15.5" font-size="8" font-weight="800" text-anchor="middle" fill="currentColor">★</text></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+<symbol id="i-bug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="8" height="10" rx="4"/><path d="M12 4v4M9 6 7 4M15 6l2-2M6 11H3M21 11h-3M6.5 16l-2.5 2M17.5 16l2.5 2M10 12h4"/></symbol>
+<symbol id="i-replay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 1 2.3 5.6M4 12V7M4 17l2.3.6"/></symbol>
+</defs></svg>
+
+<div class="cmpbar">
+  <span class="text-[var(--ink-low)]">시안 비교:</span>
+  <a href="mission.html">클래식</a>
+  <a href="mission-lockon.html">A · 락온 손맛</a>
+  <a href="range-challenge.html" class="on">B · 사격 챌린지</a>
+  <a href="compare.html">↩ 비교 허브</a>
+</div>
+
+<header class="topbar">
+  <div class="flex items-center gap-9">
+    <div class="brandmark"><span class="hex brand" style="width:30px;height:34px;font-size:13px;color:#fff;font-weight:800">◈</span><span class="gm">THE GAME</span></div>
+    <div class="display text-lg text-[var(--ink-hi)]">디버그 사격 챌린지</div>
+  </div>
+  <div class="flex items-center gap-5">
+    <span class="text-sm text-[var(--ink-low)]">선택형 재미 모드 · 코스메틱 포인트 획득</span>
+    <a href="lobby.html" class="btn-edge px-4 py-1.5 text-sm">로비로</a>
+  </div>
+</header>
+
+<div class="grid gap-4 p-4" style="grid-template-columns:1fr 300px;height:calc(100vh - 92px)">
+
+  <!-- 아레나 -->
+  <main class="hud hud--brand p-0 relative" style="overflow:hidden">
+    <div class="arena" style="position:absolute;inset:0"
+         @pointermove="aim($event)" @pointerdown="shoot($event)" x-ref="ar">
+      <!-- 타깃 -->
+      <template x-for="t in targets" :key="t.id">
+        <div class="tgt tpop" :style="`left:${t.x}%;top:${t.y}%`">
+          <svg width="56" height="56" viewBox="0 0 24 24"><use href="#i-bug" :style="`color:${t.c}`"/></svg>
+        </div>
+      </template>
+      <!-- 스파크/점수 -->
+      <template x-for="f in fx" :key="f.id">
+        <div :class="f.t==='s'?'scorefx':'spark'" :style="f.css" x-text="f.v||''"></div>
+      </template>
+      <!-- 조준선 -->
+      <svg class="cross" :class="fired&&'fire'" :style="`left:${cx}px;top:${cy}px`" viewBox="0 0 46 46" fill="none" stroke="#3FD7C9" stroke-width="2">
+        <circle cx="23" cy="23" r="13" opacity=".7"/><path d="M23 3v8M23 35v8M3 23h8M35 23h8" stroke-linecap="round"/><circle cx="23" cy="23" r="2" fill="#3FD7C9"/>
+      </svg>
+
+      <!-- 시작 화면 -->
+      <div x-show="state==='ready'" class="absolute inset-0 grid place-items-center text-center" style="cursor:auto">
+        <div>
+          <div class="display text-4xl text-[var(--ink-hi)]">디버그 사격 챌린지</div>
+          <p class="text-sm text-[var(--ink)] mt-3 max-w-md mx-auto leading-relaxed">
+            30초 동안 떠다니는 <b class="c-rev">코드 버그</b>를 조준해서 잡으세요.<br>
+            연속으로 맞히면 콤보! 점수만큼 <b class="c-act">코스메틱 포인트</b>를 얻어 상점에서 스킨에 씁니다.
+          </p>
+          <div class="text-[12px] text-[var(--ink-low)] mt-3">조준 = 마우스/터치 · 발사 = 클릭/탭/스페이스 · 사람·적 없음(버그만)</div>
+          <button @click="start()" class="btn-mega px-12 py-4 text-lg mt-6">시작</button>
+        </div>
+      </div>
+
+      <!-- 결과 화면 -->
+      <div x-show="state==='over'" x-cloak class="absolute inset-0 grid place-items-center text-center" style="cursor:auto">
+        <div class="hud hud--cyan p-8" style="min-width:360px">
+          <div class="display text-2xl text-[var(--ink-hi)]">챌린지 종료!</div>
+          <div class="grid grid-cols-3 gap-4 my-5 text-center">
+            <div><div class="tnum text-3xl font-extrabold c-rev" x-text="score"></div><div class="text-[11px] text-[var(--ink-low)]">점수</div></div>
+            <div><div class="tnum text-3xl font-extrabold text-[var(--ink-hi)]" x-text="best+'x'"></div><div class="text-[11px] text-[var(--ink-low)]">최고 콤보</div></div>
+            <div><div class="tnum text-3xl font-extrabold text-[var(--ink-hi)]" x-text="acc+'%'"></div><div class="text-[11px] text-[var(--ink-low)]">명중률</div></div>
+          </div>
+          <div class="text-sm">획득 <span class="cur c-act text-lg"><svg style="width:18px;height:18px"><use href="#i-coin"/></svg><span class="tnum" x-text="'+'+reward"></span></span> 코스메틱 포인트</div>
+          <div class="flex gap-3 mt-6">
+            <button @click="start()" class="btn-mega flex-1 py-3 flex items-center justify-center gap-2"><svg width="15" height="15"><use href="#i-replay"/></svg>다시 도전</button>
+            <a href="lobby.html" class="btn-edge px-5 py-3 grid place-items-center">로비로</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- HUD -->
+  <aside class="flex flex-col gap-4">
+    <div class="hud p-5 text-center">
+      <div class="text-[11px] text-[var(--ink-low)]">남은 시간</div>
+      <div class="tnum display text-5xl" :class="time<=5?'c-rev':'text-[var(--ink-hi)]'" x-text="time"></div>
+    </div>
+    <div class="hud p-5">
+      <div class="flex justify-between mb-2"><span class="text-sm text-[var(--ink-low)]">점수</span><span class="tnum text-xl font-extrabold c-rev" x-text="score"></span></div>
+      <div class="flex justify-between"><span class="text-sm text-[var(--ink-low)]">콤보</span><span class="tnum text-xl font-extrabold" :class="combo>1?'c-cyan text-[var(--cyan)]':'text-[var(--ink)]'" x-text="combo+'x'"></span></div>
+    </div>
+    <div class="hud p-5">
+      <div class="hud-h mb-2"><span class="bar"></span><span class="display text-sm">툴</span></div>
+      <div class="flex gap-2">
+        <button @click="tool='정밀'" class="flex-1 py-2 rounded text-xs" :style="tool==='정밀'?'background:linear-gradient(135deg,#7C7DE8,#5A4FCF);color:#fff':'border:1px solid var(--line-soft);color:var(--ink)'">정밀 레이저</button>
+        <button @click="tool='래피드'" class="flex-1 py-2 rounded text-xs" :style="tool==='래피드'?'background:linear-gradient(135deg,#7C7DE8,#5A4FCF);color:#fff':'border:1px solid var(--line-soft);color:var(--ink)'">래피드</button>
+      </div>
+      <div class="text-[11px] text-[var(--ink-low)] mt-2" x-text="tool==='정밀'?'단발·정확(명중 보너스 +5)':'연사 허용·빠른 손맛'"></div>
+    </div>
+    <div class="hud p-5">
+      <div class="hud-h mb-2"><span class="bar"></span><span class="display text-sm">B안 핵심</span></div>
+      <ul class="text-[12px] text-[var(--ink-low)] space-y-1.5">
+        <li>· FPS 손맛만 떼어낸 <b class="text-[var(--ink)]">선택형 별도 모드</b></li>
+        <li>· 데일리 동선을 안 건드림(원하는 아이만)</li>
+        <li>· 비폭력: 표적은 <b class="text-[var(--ink)]">코드 버그</b>(교육 은유)</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<script>
+function range(){return{
+  state:'ready', time:30, score:0, combo:0, best:0, shots:0, hits:0,
+  cx:300, cy:300, fired:false, tool:'정밀',
+  targets:[], fx:[], _gid:0, _spawn:null, _tick:null, _drift:null,
+  get acc(){return this.shots?Math.round(this.hits/this.shots*100):0},
+  get reward(){return Math.round(this.score/10)},
+  start(){
+    this.state='play'; this.time=30; this.score=0; this.combo=0; this.best=0;
+    this.shots=0; this.hits=0; this.targets=[]; this.fx=[];
+    clearInterval(this._spawn);clearInterval(this._tick);clearInterval(this._drift);
+    this.spawn(); this.spawn();
+    this._spawn=setInterval(()=>{ if(this.targets.length<7) this.spawn(); },650);
+    this._drift=setInterval(()=>this.step(),90);
+    this._tick=setInterval(()=>{ if(--this.time<=0) this.end(); },1000);
+  },
+  spawn(){ const id=++this._gid;
+    this.targets.push({id,x:10+Math.random()*80,y:14+Math.random()*72,
+      vx:(Math.random()-.5)*1.1,vy:(Math.random()-.5)*1.1,life:0,
+      max:this.tool==='정밀'?34:30, c:['#7C7DE8','#3FD7C9','#9B7DFF'][id%3]});},
+  step(){ const w=this.targets;
+    for(let i=w.length-1;i>=0;i--){ const t=w[i];
+      t.x+=t.vx; t.y+=t.vy;
+      if(t.x<6||t.x>94)t.vx*=-1; if(t.y<10||t.y>90)t.vy*=-1;
+      if(++t.life>t.max){ w.splice(i,1); this.combo=0; } } },
+  aim(e){ const r=this.$refs.ar.getBoundingClientRect();
+    this.cx=e.clientX-r.left; this.cy=e.clientY-r.top; },
+  shoot(e){ if(this.state!=='play')return;
+    this.aim(e); this.fired=true; setTimeout(()=>this.fired=false,120);
+    this.shots++; const r=this.$refs.ar.getBoundingClientRect();
+    const px=this.cx/r.width*100, py=this.cy/r.height*100;
+    let hitIdx=-1,bd=99;
+    this.targets.forEach((t,i)=>{ const d=Math.hypot(t.x-px,(t.y-py)*r.height/r.width*(r.width/r.height));
+      const dd=Math.hypot((t.x-px)*r.width/100,(t.y-py)*r.height/100);
+      if(dd<34&&dd<bd){bd=dd;hitIdx=i;} });
+    if(hitIdx>=0){ const t=this.targets[hitIdx]; this.targets.splice(hitIdx,1);
+      this.hits++; this.combo++; if(this.combo>this.best)this.best=this.combo;
+      const base=this.tool==='정밀'?15:10; const gain=base+this.combo*2;
+      this.score+=gain; this.burst(t.x,t.y,gain); window.kgSfx&&kgSfx('hit');
+    } else { this.combo=0; window.kgSfx&&kgSfx('miss'); } },
+  burst(x,y,g){ const id=++this._gid;
+    this.fx.push({id,t:'s',v:'+'+g,css:`left:${x}%;top:${y}%`});
+    for(let k=0;k<6;k++){ const a=Math.random()*6.28, dx=Math.cos(a)*40, dy=Math.sin(a)*40;
+      this.fx.push({id:++this._gid,t:'p',css:`left:${x}%;top:${y}%;--dx:${dx}px;--dy:${dy}px`}); }
+    setTimeout(()=>{ this.fx=this.fx.filter(f=>f.id<id||f.id>id+7); },650); },
+  shootKey(){ if(this.state!=='play')return; const r=this.$refs.ar.getBoundingClientRect();
+    this.shoot({clientX:r.left+this.cx,clientY:r.top+this.cy}); },
+  end(){ this.state='over'; window.kgSfx&&kgSfx('reward');
+    clearInterval(this._spawn);clearInterval(this._tick);clearInterval(this._drift);
+    this.targets=[]; },
+}}
+</script>
+</body>
+</html>

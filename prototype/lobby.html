@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Oswald:wght@600&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="assets/app.css">
+<script defer src="assets/sound.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 <body x-data="lobby()" x-init="boot()">
@@ -343,8 +344,8 @@ function lobby(){return{
     t=setInterval(()=>{s+=step;if(s>=target){s=target;clearInterval(t)}this.w[k]=s},22);},
   fmt(n){return (n||0).toLocaleString()},
   claim(q){ if(q.done)return; q.done=true; this.w.P+=q.r; this.toast=q.r;
-    setTimeout(()=>this.toast=null,2200);},
-  startMission(){ this.flash=true; setTimeout(()=>location.href='mission.html',1100);}
+    window.kgSfx&&kgSfx('reward'); setTimeout(()=>this.toast=null,2200);},
+  startMission(){ this.flash=true; window.kgSfx&&kgSfx('enter'); setTimeout(()=>location.href='mission.html',1100);}
 }}
 </script>
 </body>

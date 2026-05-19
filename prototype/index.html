@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Oswald:wght@600&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="assets/app.css">
+<script defer src="assets/sound.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 <body x-data="boot()">
@@ -102,7 +103,7 @@ function boot(){return{
   run(){
     // 캐릭터 미설정이면 첫 진입 시 캐릭터 선택으로
     this.dest = localStorage.getItem('kg_char') ? 'lobby.html' : 'character.html';
-    this.step=1; this.ln=0;
+    this.step=1; this.ln=0; window.kgSfx&&kgSfx('enter');
     const frames=['▓░░░░░','▓▓▓░░░','▓▓▓▓▓░','▓▓▓▓▓▓'];
     setTimeout(()=>this.ln=1,500);
     setTimeout(()=>this.ln=2,1300);

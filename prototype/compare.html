@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시안 비교 — 오늘의 미션 A/B</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Oswald:wght@600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="assets/app.css">
+<script defer src="assets/sound.js"></script>
+</head>
+<body>
+<div class="scene">
+  <svg viewBox="0 0 1440 820" preserveAspectRatio="xMidYMax slice">
+    <g stroke="#5A4FCF" stroke-width="1" opacity=".2"><path d="M720 470 -260 820M720 470 380 820M720 470 720 820M720 470 1060 820M720 470 1700 820"/><path d="M-50 540H1490M-220 680H1660"/></g>
+    <line x1="0" y1="470" x2="1440" y2="470" stroke="#3FD7C9" stroke-width="1.5" opacity=".3"/>
+  </svg>
+</div>
+<div class="fx"></div>
+
+<div class="max-w-5xl mx-auto px-6 py-10">
+  <div class="text-center mb-2">
+    <div class="display text-4xl text-[var(--ink-hi)]">오늘의 미션 — 시안 비교</div>
+    <p class="text-sm text-[var(--ink-low)] mt-2">직접 만져보고 결정하세요. 클릭하면 새 탭 말고 그대로 열립니다 — 상단 비교바로 오갈 수 있어요.</p>
+  </div>
+
+  <div class="grid grid-cols-3 gap-4 mt-8 stagger">
+    <a href="mission.html" class="hud p-6 block">
+      <div class="display text-lg text-[var(--ink-hi)] mb-1">클래식</div>
+      <div class="text-xs text-[var(--ink-low)] mb-3">기준안</div>
+      <p class="text-[13px] text-[var(--ink)] leading-relaxed">카드 클릭 선택 + 시간 막대. 가장 단순·확실. 비교 기준선.</p>
+      <div class="btn-edge mt-4 py-2.5 text-sm grid place-items-center">열기</div>
+    </a>
+
+    <a href="mission-lockon.html" class="hud hud--brand p-6 block">
+      <div class="flex items-center gap-2 mb-1"><div class="display text-lg text-[var(--ink-hi)]">A · 락온 손맛</div><span class="text-[10px] px-2 py-0.5 rounded-full" style="background:rgba(124,125,232,.25);color:#bdbdf5">추천</span></div>
+      <div class="text-xs text-[var(--ink-low)] mb-3">데일리 동선</div>
+      <p class="text-[13px] text-[var(--ink)] leading-relaxed">클릭 한 번 + <b class="c-rev">조준 락온 연출</b>. 시간은 정밀 ±10분 틱(사격 아님). 빠르고 정확 — 매일 반복해도 안 지침.</p>
+      <div class="btn-mega mt-4 py-2.5 text-sm grid place-items-center">열기</div>
+    </a>
+
+    <a href="range-challenge.html" class="hud hud--cyan p-6 block">
+      <div class="display text-lg text-[var(--ink-hi)] mb-1">B · 사격 챌린지</div>
+      <div class="text-xs text-[var(--ink-low)] mb-3">선택형 재미 모드</div>
+      <p class="text-[13px] text-[var(--ink)] leading-relaxed">30초 동안 <b class="c-rev">코드 버그</b>를 조준·발사로 잡는 별도 미니게임. FPS 손맛만 분리 — 데일리 동선은 안 건드림.</p>
+      <div class="btn-edge mt-4 py-2.5 text-sm grid place-items-center" style="border-color:var(--cyan);color:#7ff4e8">열기</div>
+    </a>
+  </div>
+
+  <div class="hud p-6 mt-6">
+    <div class="hud-h mb-3"><span class="bar"></span><span class="display text-sm">내 권고 (결정은 사장님)</span></div>
+    <p class="text-[13px] text-[var(--ink)] leading-relaxed">
+      <b class="text-[var(--ink-hi)]">A를 데일리(오늘의 미션)로, B를 선택형 재미로.</b>
+      매일 쓰는 계획 화면은 빠르고 정확해야 반복 피로가 없습니다 — A는 FPS의 *쾌감*(락온 연출)만 가져오고 *마찰*(조준 정확도 부담)은 뺐습니다.
+      B는 손맛을 진하게 원하는 아이를 위한 별도 30초 모드로, 코스메틱 포인트와 연결됩니다.
+      단, B를 만져보고 "이건 매일 해도 재밌겠다" 확신이 들면 원안(풀 사격장)으로 가도 됩니다.
+    </p>
+  </div>
+
+  <div class="flex justify-center gap-3 mt-8 text-sm">
+    <a href="lobby.html" class="btn-edge px-5 py-2.5">로비</a>
+    <a href="character.html" class="btn-edge px-5 py-2.5">캐릭터</a>
+    <a href="maker.html" class="btn-edge px-5 py-2.5">메이커 광장</a>
+  </div>
+  <p class="text-center text-[11px] text-[var(--ink-low)] mt-6">기획 근거: docs/08 · 비폭력 가드레일 유지(표적=활동/버그, 무기=창작 도구 은유)</p>
+</div>
+</body>
+</html>

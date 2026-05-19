@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A · 락온 미션 선택 — 케빈샘 THE GAME</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Oswald:wght@600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="assets/app.css">
+<script defer src="assets/sound.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+.cmpbar{display:flex;gap:.5rem;align-items:center;padding:.4rem 1rem;background:#0a0b18;border-bottom:1px solid var(--line-soft);font-size:.8rem}
+.cmpbar a{padding:.2rem .6rem;border-radius:5px;color:var(--ink-low)}
+.cmpbar a.on{background:rgba(124,125,232,.2);color:var(--ink-hi);box-shadow:inset 0 0 0 1px rgba(124,125,232,.4)}
+.lockwrap{position:absolute;inset:0;pointer-events:none}
+.rtcorner{position:absolute;width:22px;height:22px;border:3px solid var(--brand-glow);filter:drop-shadow(0 0 6px var(--brand-glow))}
+.c1{left:8px;top:8px;border-right:0;border-bottom:0}.c2{right:8px;top:8px;border-left:0;border-bottom:0}
+.c3{left:8px;bottom:8px;border-right:0;border-top:0}.c4{right:8px;bottom:8px;border-left:0;border-top:0}
+.lockon .rtcorner{animation:snap .42s cubic-bezier(.2,.8,.25,1) both}
+.lockon .c1{animation-name:snap1}.lockon .c2{animation-name:snap2}.lockon .c3{animation-name:snap3}.lockon .c4{animation-name:snap4}
+@keyframes snap1{0%{transform:translate(-26px,-26px);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
+@keyframes snap2{0%{transform:translate(26px,-26px);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
+@keyframes snap3{0%{transform:translate(-26px,26px);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
+@keyframes snap4{0%{transform:translate(26px,26px);opacity:0}60%{opacity:1}100%{transform:none}}
+.lockflash{position:absolute;inset:0;background:radial-gradient(circle,rgba(124,125,232,.5),transparent 60%);animation:lflash .4s ease-out both}
+@keyframes lflash{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.1)}}
+.lockring{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border:2px solid var(--cyan);border-radius:50%;animation:lring .45s ease-out both}
+@keyframes lring{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+.locktag{position:absolute;right:10px;top:10px;font:800 .62rem/1 'Teko','Oswald';letter-spacing:.12em;color:#06231f;background:var(--cyan);padding:3px 7px;border-radius:3px;animation:snap1 .4s both}
+@media (prefers-reduced-motion:reduce){.lockon .rtcorner,.lockflash,.lockring,.locktag{animation:none}}
+</style>
+</head>
+<body x-data="mA()">
+
+<svg class="defs" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
+<symbol id="i-coin" viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="currentColor" opacity=".18"/><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="12" y="15.5" font-size="8" font-weight="800" text-anchor="middle" fill="currentColor">★</text></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4Z"/><path d="M10 21h4"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+<symbol id="i-mn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 12h12"/></symbol>
+<symbol id="i-pl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></symbol>
+<symbol id="m-mine" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3a5 5 0 0 1 7 7l-2-1-3 3-4-4 3-3Z"/><path d="m11 8-8 8 2 2 8-8"/></symbol>
+<symbol id="m-build" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 7a3 3 0 0 1-4 3l-6 6 2 2 6-6a3 3 0 0 1 3-4Z"/><path d="m13 11 5 5 3-3-5-5"/></symbol>
+<symbol id="m-train" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></symbol>
+<symbol id="m-mentor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M4 20a5 5 0 0 1 10 0"/><path d="M16 7h5M16 11h5M18.5 7v4"/></symbol>
+<symbol id="m-team" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="2.4"/><circle cx="16" cy="9" r="2.4"/><path d="M3.5 19a4.5 4.5 0 0 1 9 0M11.5 19a4.5 4.5 0 0 1 9 0"/></symbol>
+<symbol id="m-ai" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="7" width="12" height="10" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M3 11v3M21 11v3"/></symbol>
+</defs></svg>
+
+<div class="scene">
+  <svg viewBox="0 0 1440 820" preserveAspectRatio="xMidYMax slice">
+    <g stroke="#5A4FCF" stroke-width="1" opacity=".2"><path d="M720 470 -260 820M720 470 380 820M720 470 720 820M720 470 1060 820M720 470 1700 820"/><path d="M-50 540H1490M-220 680H1660M-360 780H1800"/></g>
+    <line x1="0" y1="470" x2="1440" y2="470" stroke="#3FD7C9" stroke-width="1.5" opacity=".3"/>
+  </svg>
+  <div class="mote" style="position:absolute;left:30%;bottom:6%;width:4px;height:4px;border-radius:50%;background:#7C7DE8;animation-duration:10s"></div>
+  <div class="mote" style="position:absolute;left:70%;bottom:5%;width:3px;height:3px;border-radius:50%;background:#3FD7C9;animation-duration:13s;animation-delay:2s"></div>
+</div>
+<div class="fx"></div>
+
+<div class="cmpbar">
+  <span class="text-[var(--ink-low)]">시안 비교:</span>
+  <a href="mission.html">클래식</a>
+  <a href="mission-lockon.html" class="on">A · 락온 손맛</a>
+  <a href="range-challenge.html">B · 사격 챌린지</a>
+  <a href="compare.html">↩ 비교 허브</a>
+</div>
+
+<header class="topbar">
+  <div class="flex items-center gap-9">
+    <div class="brandmark"><span class="hex brand" style="width:30px;height:34px;font-size:13px;color:#fff;font-weight:800">◈</span><span class="gm">THE GAME</span></div>
+    <nav class="nav">
+      <a href="lobby.html">로비</a><a href="mission-lockon.html" class="on">오늘의 미션</a><a href="maker.html">메이커 광장</a>
+      <a href="lab.html">나의 연구실</a><a href="lab.html">자산금고</a><a>상점</a>
+    </nav>
+  </div>
+  <div class="flex items-center gap-5">
+    <span class="cur c-act"><svg><use href="#i-coin"/></svg><span class="tnum">12,850</span><small>활동 P</small></span>
+    <span class="cur c-mat"><svg><use href="#i-coin"/></svg><span class="tnum">128,600</span><small>재료 C</small></span>
+    <button class="icobtn"><svg width="17" height="17"><use href="#i-gear"/></svg></button>
+  </div>
+</header>
+
+<div class="grid gap-4 p-4" style="grid-template-columns:1fr 360px;height:calc(100vh - 92px)">
+
+  <main class="flex flex-col gap-4 min-h-0 overflow-auto pr-1 stagger">
+    <div class="hud p-6">
+      <div class="flex items-baseline justify-between mb-1">
+        <div class="display text-xl text-[var(--ink-hi)]">오늘의 미션 — 조준해서 선택</div>
+        <div class="text-xs text-[var(--ink-low)]">활동 카드를 클릭하면 <b class="c-rev">락온</b> · 다시 클릭하면 해제</div>
+      </div>
+      <div class="grid grid-cols-3 gap-3 mt-3">
+        <template x-for="m in tiles" :key="m.id">
+          <button @click="toggle(m)" class="mcard relative p-4 text-left" :class="m.on&&'sel'">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="hex brand" style="width:26px;height:30px;color:#fff"><svg width="14" height="14" style="color:#fff"><use :href="'#'+m.ic"/></svg></span>
+              <span class="text-[var(--ink-hi)] font-bold" x-text="m.t"></span>
+            </div>
+            <div class="text-[11px] text-[var(--ink-low)]" x-text="m.s"></div>
+            <template x-if="m.on">
+              <div class="lockwrap lockon">
+                <span class="rtcorner c1"></span><span class="rtcorner c2"></span>
+                <span class="rtcorner c3"></span><span class="rtcorner c4"></span>
+                <span class="lockring"></span><span class="lockflash"></span>
+                <span class="locktag">LOCK</span>
+              </div>
+            </template>
+          </button>
+        </template>
+      </div>
+    </div>
+
+    <div class="hud p-6">
+      <div class="flex items-center justify-between mb-3">
+        <div class="hud-h"><span class="bar"></span><span class="display text-sm">오늘의 시간 자원</span></div>
+        <div class="flex gap-2 text-xs">
+          <button @click="budget=90"  :class="budget===90?'btn-mega':'btn-edge'"  class="px-3 py-1">취미반 90분</button>
+          <button @click="budget=150" :class="budget===150?'btn-mega':'btn-edge'" class="px-3 py-1">진로반 150분</button>
+        </div>
+      </div>
+      <div class="flex h-7 rounded overflow-hidden mb-3 border border-[var(--line-soft)]">
+        <template x-for="m in selected" :key="m.id">
+          <div class="flex items-center justify-center text-[11px] text-white" :style="`width:${m.min/budget*100}%;background:${m.col}`" x-text="m.min?m.t.slice(0,2)+' '+m.min:''"></div>
+        </template>
+        <div class="flex-1 flex items-center justify-center text-[11px] text-[var(--ink-low)]" x-text="`여유 ${Math.max(0,budget-used)}분`"></div>
+      </div>
+      <div x-show="!selected.length" class="text-[11px] text-[var(--ink-low)]">위에서 활동을 락온하면 시간 배분이 열립니다.</div>
+      <div class="space-y-2">
+        <template x-for="m in selected" :key="m.id">
+          <div class="flex items-center gap-3">
+            <span class="hex brand" style="width:24px;height:28px;color:#fff"><svg width="13" height="13" style="color:#fff"><use :href="'#'+m.ic"/></svg></span>
+            <span class="text-sm text-[var(--ink-hi)] flex-1" x-text="m.t"></span>
+            <button @click="tick(m,-10)" class="icobtn" style="width:30px;height:30px"><svg width="14" height="14"><use href="#i-mn"/></svg></button>
+            <span class="tnum text-[var(--ink-hi)] font-bold w-14 text-center" x-text="m.min+'분'"></span>
+            <button @click="tick(m,10)" class="icobtn" style="width:30px;height:30px"><svg width="14" height="14"><use href="#i-pl"/></svg></button>
+          </div>
+        </template>
+      </div>
+      <div class="mt-3 text-[11px]" :class="used>budget?'c-rev':'text-[var(--ink-low)]'"
+        x-text="used>budget?'시간이 예산을 초과했어요 — 줄여주세요':('배정 '+used+' / '+budget+'분 · 시간은 사격이 아니라 정밀 틱으로')"></div>
+    </div>
+
+    <div class="hud p-6">
+      <div class="hud-h mb-3"><span class="bar"></span><span class="display text-sm">좌석 선택</span></div>
+      <div class="flex flex-wrap gap-2">
+        <template x-for="n in 24" :key="n">
+          <div class="seat" :class="occ.includes(n)?'occ':(mine===n?'mine':'free')" @click="!occ.includes(n)&&(mine=n)" x-text="'PC-'+String(n).padStart(2,'0')"></div>
+        </template>
+      </div>
+    </div>
+  </main>
+
+  <aside class="flex flex-col gap-4 min-h-0 stagger">
+    <div class="hud p-5">
+      <div class="hud-h mb-3"><span class="bar"></span><span class="display text-sm">오늘의 퀘스트</span></div>
+      <div class="flex gap-2 text-lg">☑ ☑ ☐ ☐</div>
+    </div>
+    <div class="hud hud--cyan p-5">
+      <div class="hud-h mb-2"><span class="bar" style="background:#3FD7C9;box-shadow:0 0 7px #3FD7C9"></span><span class="display text-sm">누적 성장</span></div>
+      <div class="text-sm">지난 나 대비 <span class="c-rev font-bold">▲ 이번 달 +12%</span></div>
+      <div class="text-[11px] text-[var(--ink-low)] mt-1">전체 랭킹 없음 — 개인 성장 지표만</div>
+    </div>
+    <div class="hud p-5">
+      <div class="hud-h mb-2"><span class="bar"></span><span class="display text-sm">A안 핵심</span></div>
+      <ul class="text-[12px] text-[var(--ink-low)] space-y-1.5">
+        <li>· 선택 = <b class="text-[var(--ink)]">클릭 한 번 + 락온 손맛</b>(빠름·정확)</li>
+        <li>· 시간 = <b class="text-[var(--ink)]">정밀 틱(±10분)</b>, 사격 아님</li>
+        <li>· 매일 반복해도 안 지치는 데일리 동선</li>
+      </ul>
+    </div>
+    <button class="btn-mega w-full py-4 text-base"
+      :disabled="!selected.length||!mine||used>budget||!used"
+      :style="(!selected.length||!mine||used>budget||!used)&&'opacity:.4;cursor:not-allowed;box-shadow:none'">미션 입장</button>
+    <button class="btn-edge w-full py-3 text-sm">계획 저장</button>
+    <div class="text-[11px] text-[var(--ink-low)] text-center"
+      x-text="(!selected.length||!mine||!used)?'활동 락온 + 시간 배분 + 좌석을 완료하세요':(used>budget?'시간 초과 — 조정 필요':'준비 완료 — 미션 입장 가능')"></div>
+  </aside>
+</div>
+
+<script>
+function mA(){return{
+  budget:90, mine:null, occ:[2,7,11,18],
+  tiles:[
+    {id:1,t:'지식 채굴',s:'학습·레슨',ic:'m-mine',col:'#5A4FCF',on:true,min:30},
+    {id:2,t:'프로젝트 제작',s:'만들기',ic:'m-build',col:'#3FD7C9',on:false,min:0},
+    {id:3,t:'연습 모드',s:'반복 훈련',ic:'m-train',col:'#9B7DFF',on:false,min:0},
+    {id:4,t:'1:1 멘토링',s:'멘토 조언',ic:'m-mentor',col:'#37A6FF',on:false,min:0},
+    {id:5,t:'팀 프로젝트',s:'협업',ic:'m-team',col:'#F4C430',on:false,min:0},
+    {id:6,t:'AI 연구자',s:'AI 활용',ic:'m-ai',col:'#3FE08A',on:false,min:0}],
+  get selected(){return this.tiles.filter(t=>t.on)},
+  get used(){return this.selected.reduce((s,m)=>s+m.min,0)},
+  toggle(m){ m.on=!m.on; if(m.on&&!m.min)m.min=20; if(!m.on)m.min=0; window.kgSfx&&kgSfx(m.on?'lock':'tick'); },
+  tick(m,d){ m.min=Math.max(0,Math.min(this.budget,m.min+d)); }
+}}
+</script>
+</body>
+</html>
