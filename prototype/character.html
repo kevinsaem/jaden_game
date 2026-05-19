@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>캐릭터 선택 — 케빈샘 THE GAME</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Oswald:wght@600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="assets/app.css">
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body x-data="creator()">
+
+<svg class="defs" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
+<symbol id="i-coin" viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="currentColor" opacity=".18"/><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="12" y="15.5" font-size="8" font-weight="800" text-anchor="middle" fill="currentColor">★</text></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></symbol>
+<symbol id="i-shirt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 6l2 3 2-1v12h8V8l2 1 2-3-4-3-3 2-2 0Z"/></symbol>
+<symbol id="i-tool" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 7a4 4 0 0 1-5 4l-5 5 2 2 5-5a4 4 0 0 1 4-5Z"/><path d="m14 10 6 6"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/></symbol>
+</defs></svg>
+
+<div class="scene">
+  <svg viewBox="0 0 1440 820" preserveAspectRatio="xMidYMax slice">
+    <g stroke="#5A4FCF" stroke-width="1" opacity=".2"><path d="M720 470 -260 820M720 470 380 820M720 470 720 820M720 470 1060 820M720 470 1700 820"/><path d="M-50 540H1490M-220 680H1660M-360 780H1800"/></g>
+    <line x1="0" y1="470" x2="1440" y2="470" stroke="#3FD7C9" stroke-width="1.5" opacity=".3"/>
+  </svg>
+  <div class="mote" style="position:absolute;left:28%;bottom:6%;width:4px;height:4px;border-radius:50%;background:#7C7DE8;animation-duration:10s"></div>
+  <div class="mote" style="position:absolute;left:72%;bottom:5%;width:3px;height:3px;border-radius:50%;background:#3FD7C9;animation-duration:13s;animation-delay:2s"></div>
+</div>
+<div class="fx"></div>
+
+<header class="topbar">
+  <div class="flex items-center gap-9">
+    <div class="brandmark"><span class="hex brand" style="width:30px;height:34px;font-size:13px;color:#fff;font-weight:800">◈</span><span class="gm">THE GAME</span></div>
+    <nav class="nav">
+      <a href="lobby.html">로비</a><a href="mission.html">오늘의 미션</a><a href="maker.html">메이커 광장</a>
+      <a href="lab.html">나의 연구실</a><a href="lab.html">자산금고</a><a>상점</a>
+    </nav>
+  </div>
+  <div class="flex items-center gap-5">
+    <span class="cur c-act"><svg><use href="#i-coin"/></svg><span class="tnum">12,850</span><small>활동 P</small></span>
+    <button class="icobtn"><svg width="17" height="17"><use href="#i-gear"/></svg></button>
+  </div>
+</header>
+
+<div class="grid gap-4 p-4" style="grid-template-columns:1fr 360px;height:calc(100vh - 58px)">
+
+  <!-- 좌: 캐릭터 갤러리 -->
+  <main class="hud relative flex flex-col min-h-0">
+    <div class="flex items-baseline justify-between px-6 pt-5 pb-3">
+      <div>
+        <div class="display text-2xl text-[var(--ink-hi)]">캐릭터 선택</div>
+        <div class="text-xs text-[var(--ink-low)]">내 캐릭터를 1명 고르세요 · 옷·무기·스킨은 상점에서 포인트로 성장</div>
+      </div>
+      <div class="text-xs text-[var(--ink-low)]" x-text="roster.length + '종'"></div>
+    </div>
+    <div class="flex-1 overflow-auto px-6 pb-6">
+      <div class="grid gap-3" style="grid-template-columns:repeat(5,1fr)">
+        <template x-for="p in roster" :key="p.id">
+          <button @click="pick(p)" class="mcard p-0" :class="sel.id===p.id&&'sel'" style="overflow:hidden">
+            <div x-html="portrait(p)" class="block"></div>
+            <div class="px-2 py-2 text-center">
+              <div class="text-sm font-bold text-[var(--ink-hi)]" x-text="p.name"></div>
+              <div class="text-[11px] text-[var(--ink-low)]" x-text="p.tag"></div>
+            </div>
+            <span class="seal"><svg width="12" height="12"><use href="#i-check"/></svg></span>
+          </button>
+        </template>
+      </div>
+    </div>
+    <div class="text-center text-[11px] text-[var(--ink-low)] pb-3">시안: 파라메트릭 SVG 포트레이트 · 실제 일러스트 풀세트는 계획서 §9.2 S0 외주</div>
+  </main>
+
+  <!-- 우: 선택 캐릭터 + 닉네임 + 성장 안내 -->
+  <aside class="flex flex-col gap-4 min-h-0 overflow-auto pr-1 stagger">
+    <div class="hud hud--brand p-5">
+      <div class="rounded-xl overflow-hidden mb-3" style="border:1px solid var(--line-soft)" x-html="portrait(sel,1)"></div>
+      <div class="display text-2xl text-[var(--ink-hi)] text-center" x-text="sel.name"></div>
+      <div class="text-xs c-rev text-center mb-3" x-text="sel.tag"></div>
+      <label class="block text-xs text-[var(--ink-low)] mb-1.5">닉네임</label>
+      <input x-model="nick" maxlength="10" placeholder="연구원 이름"
+        class="w-full px-3 py-2.5 bg-[#0d0f22] text-[var(--ink-hi)] outline-none focus:ring-1 focus:ring-[var(--brand-glow)]"
+        style="border:1px solid var(--line-soft);border-radius:6px">
+      <div class="text-[11px] text-[var(--ink-low)] mt-2">실명은 쓰지 마세요 — 외부엔 닉네임만 보입니다 (§7.8).</div>
+    </div>
+
+    <div class="hud hud--gold p-5">
+      <div class="hud-h mb-3"><span class="bar" style="background:#F4C430;box-shadow:0 0 7px #F4C430"></span><span class="display text-sm">상점에서 성장</span></div>
+      <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+        <div class="py-3 rounded" style="border:1px solid var(--line-soft)"><svg width="20" height="20" class="c-rev mx-auto mb-1"><use href="#i-shirt"/></svg>의상</div>
+        <div class="py-3 rounded" style="border:1px solid var(--line-soft)"><svg width="20" height="20" class="c-rev mx-auto mb-1"><use href="#i-tool"/></svg>무기·장비</div>
+        <div class="py-3 rounded" style="border:1px solid var(--line-soft)"><svg width="20" height="20" class="c-rev mx-auto mb-1"><use href="#i-spark"/></svg>스킨·이펙트</div>
+      </div>
+      <div class="text-[11px] text-[var(--ink-low)] mt-3">활동·창작 수익 <b class="c-act">포인트</b>로 상점에서 구매·강화. "무기"는 전투가 아니라 <b class="text-[var(--ink)]">창작 도구·가젯</b> 은유(교육용). 환전 가능 적립금은 사용하지 않음.</div>
+    </div>
+
+    <div class="hud hud--cyan p-5">
+      <div class="hud-h mb-2"><span class="bar" style="background:#3FD7C9;box-shadow:0 0 7px #3FD7C9"></span><span class="display text-sm">성향은 자동</span></div>
+      <div class="text-[11px] text-[var(--ink-low)]">타격대·척후대·전략가·감시자는 <b class="text-[var(--ink)]">네 활동으로 자라며 시즌마다 바뀐다.</b> 지금은 룩만 고르고, 능력치(사고·창의·실행·표현·경제감각)는 학습으로 성장.</div>
+    </div>
+
+    <div class="flex gap-3 pb-2">
+      <a href="lobby.html" class="btn-edge px-5 py-3.5 text-sm grid place-items-center">취소</a>
+      <button @click="save()" class="btn-mega flex-1 py-3.5 text-base flex items-center justify-center gap-2">
+        <svg width="16" height="16"><use href="#i-check"/></svg> 이 캐릭터로 시작</button>
+    </div>
+  </aside>
+</div>
+
+<script>
+const KG_TH={
+  '보라':{s:'#7C7DE8',j:'#26285a',bg:'rgba(124,125,232,.22)'},
+  '청록':{s:'#3FD7C9',j:'#163a3a',bg:'rgba(63,215,201,.20)'},
+  '골드':{s:'#F4C430',j:'#3a3216',bg:'rgba(244,196,48,.18)'},
+  '로즈':{s:'#FF7DA0',j:'#3a1f2b',bg:'rgba(255,124,160,.18)'},
+  '블루':{s:'#5AA8FF',j:'#16263a',bg:'rgba(90,168,255,.20)'},
+  '그린':{s:'#5FE08A',j:'#163a26',bg:'rgba(95,224,138,.18)'}};
+const KG_SK={'라이트':'#f0c9a8','미디엄':'#d8a87f','딥':'#a9744e'};
+const KG_HC={'흑':'#221f33','갈':'#4b3a2a','백금':'#d6d3e8','네온':'#8a7bf0','핑크':'#ef8fb4','라임':'#bfe35f'};
+const KG_ROSTER=[
+  {id:1,name:'제로',tag:'정밀·집중',theme:'청록',skin:'라이트',hair:'언더컷',hairCol:'흑',acc:'바이저',eyes:'b'},
+  {id:2,name:'노바',tag:'에너지·돌파',theme:'보라',skin:'미디엄',hair:'번',hairCol:'네온',acc:'이어폰',eyes:'a'},
+  {id:3,name:'블레이즈',tag:'대담·추진',theme:'골드',skin:'딥',hair:'모호크',hairCol:'라임',acc:'없음',eyes:'b'},
+  {id:4,name:'루나',tag:'탐구·관찰',theme:'로즈',skin:'라이트',hair:'롱',hairCol:'핑크',acc:'안경',eyes:'a'},
+  {id:5,name:'코드',tag:'설계·전략',theme:'블루',skin:'미디엄',hair:'숏',hairCol:'흑',acc:'마스크',eyes:'b'},
+  {id:6,name:'핀',tag:'꾸준·완성',theme:'그린',skin:'딥',hair:'캡',hairCol:'갈',acc:'이어폰',eyes:'a'},
+  {id:7,name:'아씨',tag:'침착·통찰',theme:'보라',skin:'딥',hair:'롱',hairCol:'흑',acc:'바이저',eyes:'b'},
+  {id:8,name:'레이',tag:'창의·표현',theme:'골드',skin:'라이트',hair:'언더컷',hairCol:'백금',acc:'안경',eyes:'a'},
+  {id:9,name:'모모',tag:'기획·조율',theme:'청록',skin:'미디엄',hair:'번',hairCol:'핑크',acc:'마스크',eyes:'a'},
+  {id:10,name:'키트',tag:'도전·실험',theme:'로즈',skin:'딥',hair:'모호크',hairCol:'네온',acc:'이어폰',eyes:'b'}];
+
+function kgPortrait(p,big){
+  const t=KG_TH[p.theme], sk=KG_SK[p.skin], hc=KG_HC[p.hairCol];
+  const eyes = p.eyes==='b'
+    ? `<path d="M52 78l11 3M89 81l11-3" stroke="#2a2438" stroke-width="3" stroke-linecap="round"/><path d="M55 86h9M84 86h9" stroke="#1a1626" stroke-width="4" stroke-linecap="round"/>`
+    : `<circle cx="60" cy="85" r="4.4" fill="#1a1626"/><circle cx="88" cy="85" r="4.4" fill="#1a1626"/><circle cx="61.5" cy="83.5" r="1.4" fill="#fff"/><circle cx="89.5" cy="83.5" r="1.4" fill="#fff"/><path d="M52 76q8-5 16 0M80 76q8-5 16 0" stroke="#2a2438" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  const hairBack = (p.hair==='롱')?`<path d="M40 60c-4 40 4 70 8 84h44c4-14 12-44 8-84Z" fill="${hc}" opacity=".9"/>`:
+                   (p.hair==='번')?`<circle cx="74" cy="32" r="11" fill="${hc}"/>`:'';
+  const HAIR={
+   '숏':`<path d="M40 70c-4-34 16-54 34-54s38 20 34 54c-6-14-10-20-14-30-10 12-30 16-46 12-4 6-6 12-8 18Z" fill="${hc}"/>`,
+   '롱':`<path d="M40 70c-4-34 16-54 34-54s38 20 34 54c-4-12-8-18-12-26-12 12-34 14-50 10Z" fill="${hc}"/>`,
+   '번':`<path d="M42 66c-2-30 16-48 32-48s34 18 32 48c-6-12-10-16-14-24-10 10-28 14-42 10-4 4-6 8-8 14Z" fill="${hc}"/>`,
+   '언더컷':`<path d="M44 60c0-30 14-46 30-46s32 16 32 44c-6-12-26-18-44-14 0 0-12 4-18 16Z" fill="${hc}"/><path d="M44 60q4 14 6 22" stroke="${hc}" stroke-width="5" fill="none" opacity=".5"/>`,
+   '캡':`<path d="M40 58c2-22 18-34 34-34s32 12 34 34l-68 0Z" fill="${t.j}"/><path d="M38 58h44l-6 8H40Z" fill="${t.j}"/><path d="M40 58h68" stroke="${t.s}" stroke-width="2"/>`,
+   '모호크':`<path d="M44 64c0-26 14-42 30-42s32 16 32 42c-6-8-14-12-22-12V18h-8v34c-12 0-24 4-32 12Z" fill="${hc}"/><path d="M70 14h8v40h-8Z" fill="${hc}"/>`
+  };
+  const ACC={
+   '바이저':`<rect x="46" y="78" width="56" height="15" rx="7" fill="${t.s}" opacity=".85"/><rect x="46" y="78" width="56" height="15" rx="7" fill="none" stroke="#fff" stroke-width="1" opacity=".5"/>`,
+   '안경':`<circle cx="60" cy="85" r="9" fill="none" stroke="#0c0d1a" stroke-width="2.4"/><circle cx="88" cy="85" r="9" fill="none" stroke="#0c0d1a" stroke-width="2.4"/><path d="M69 85h10M38 82l8 2M110 82l-8 2" stroke="#0c0d1a" stroke-width="2.4"/>`,
+   '마스크':`<path d="M48 92c8 14 38 14 52 0l-2 16c-12 10-36 10-48 0Z" fill="${t.j}" stroke="${t.s}" stroke-width="1.5"/><path d="M58 100h32" stroke="${t.s}" stroke-width="2" opacity=".6"/>`,
+   '이어폰':`<rect x="34" y="78" width="9" height="18" rx="4" fill="#15172f" stroke="${t.s}" stroke-width="1.5"/><rect x="105" y="78" width="9" height="18" rx="4" fill="#15172f" stroke="${t.s}" stroke-width="1.5"/><path d="M38 78c0-22 72-22 72 0" fill="none" stroke="#15172f" stroke-width="4"/>`,
+   '없음':''
+  };
+  return `<svg viewBox="0 0 148 168" style="width:100%;display:block">
+   <rect width="148" height="168" rx="${big?14:10}" fill="${t.bg}"/>
+   <path d="M74 18 128 49v62L74 142 20 111V49Z" fill="none" stroke="#fff" stroke-width="2" opacity=".05"/>
+   ${hairBack}
+   <path d="M30 168c2-30 18-46 44-46s42 16 44 46Z" fill="${t.j}"/>
+   <path d="M52 130c8 8 36 8 44 0" stroke="${t.s}" stroke-width="2.5" fill="none" opacity=".8"/>
+   <circle cx="74" cy="150" r="3.5" fill="${t.s}"/>
+   <rect x="64" y="110" width="20" height="22" rx="6" fill="${sk}"/>
+   <ellipse cx="44" cy="86" rx="6" ry="9" fill="${sk}"/><ellipse cx="104" cy="86" rx="6" ry="9" fill="${sk}"/>
+   <path d="M44 84c0-30 12-50 30-50s30 20 30 50c0 28-14 46-30 46s-30-18-30-46Z" fill="${sk}"/>
+   ${HAIR[p.hair]||HAIR['숏']}
+   ${p.acc!=='바이저'&&p.acc!=='안경'?'<path d="M52 76q8-5 16 0M80 76q8-5 16 0" stroke="#2a2438" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/>':''}
+   ${p.acc==='바이저'?'':eyes}
+   <path d="M72 92c0 5 4 7 4 7s-4 3-6 2" stroke="#b07a55" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>
+   <path d="M64 108q10 7 20 0" stroke="#a85f48" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+   ${ACC[p.acc]||''}
+  </svg>`;
+}
+
+function creator(){return{
+  roster:KG_ROSTER, portrait:kgPortrait,
+  sel: KG_ROSTER[0], nick:'김게임',
+  init(){ const c=JSON.parse(localStorage.getItem('kg_char')||'null');
+    if(c){ this.sel = KG_ROSTER.find(r=>r.id===c.preset)||KG_ROSTER[0]; this.nick=c.nick||'김게임'; } },
+  pick(p){ this.sel=p; },
+  save(){ localStorage.setItem('kg_char',JSON.stringify({preset:this.sel.id,nick:this.nick})); location.href='lobby.html'; }
+}}
+</script>
+</body>
+</html>
