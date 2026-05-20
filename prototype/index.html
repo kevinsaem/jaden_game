@@ -8,6 +8,36 @@
 <link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Oswald:wght@600&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="assets/app.css">
+<style>
+/* 배경 9명 에이전트 라인업 (발로란트 셀렉트 분위기) */
+.hero-lineup{
+  position:fixed; left:50%; bottom:0; transform:translateX(-50%);
+  display:flex; align-items:flex-end; justify-content:center;
+  width:128%; max-width:1900px;
+  pointer-events:none; z-index:-1;
+  opacity:.34;
+  filter:blur(.5px) saturate(.78);
+  mask-image:linear-gradient(to top, #000 55%, transparent 100%),
+             linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  mask-composite:intersect;
+  -webkit-mask-image:linear-gradient(to top, #000 55%, transparent 100%),
+                     linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-composite:source-in;
+}
+.hero-lineup img{
+  flex:1 1 0; min-width:0;
+  height:78vh;
+  object-fit:contain; object-position:bottom;
+  margin:0 -14px;
+  filter:drop-shadow(0 0 18px rgba(124,125,232,.35));
+}
+.hero-lineup img:nth-child(odd){ transform:translateY(-12px); }
+.hero-lineup img:nth-child(even){ transform:translateY(0); }
+@media (max-width:900px){
+  .hero-lineup{ width:160%; opacity:.22 }
+  .hero-lineup img{ height:62vh }
+}
+</style>
 <script defer src="assets/sound.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
@@ -56,8 +86,18 @@
 </div>
 <div class="fx"></div>
 
-<!-- 배경 히어로 실루엣 -->
-<svg viewBox="0 0 300 420" style="position:fixed;right:7%;bottom:0;height:84vh;opacity:.16;filter:blur(1px)"><use href="#hero"/></svg>
+<!-- 배경 9명 에이전트 라인업 (캐릭터 시안 흐릿하게 깔린 발로란트 셀렉트 톤) -->
+<div class="hero-lineup" aria-hidden="true">
+  <img src="assets/characters/01-mina/full.png" alt="">
+  <img src="assets/characters/02-nova/full.png" alt="">
+  <img src="assets/characters/03-luna/full.png" alt="">
+  <img src="assets/characters/04-code/full.png" alt="">
+  <img src="assets/characters/05-ray/full.png" alt="">
+  <img src="assets/characters/06-fin/full.png" alt="">
+  <img src="assets/characters/07-blaze/full.png" alt="">
+  <img src="assets/characters/08-acy/full.png" alt="">
+  <img src="assets/characters/09-momo/full.png" alt="">
+</div>
 
 <main class="min-h-screen grid place-items-center px-4">
 
