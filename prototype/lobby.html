@@ -276,24 +276,38 @@
 </div>
 
 <script>
-const KG_TH={'보라':{s:'#7C7DE8',j:'#26285a',bg:'rgba(124,125,232,.22)'},'청록':{s:'#3FD7C9',j:'#163a3a',bg:'rgba(63,215,201,.20)'},'골드':{s:'#F4C430',j:'#3a3216',bg:'rgba(244,196,48,.18)'},'로즈':{s:'#FF7DA0',j:'#3a1f2b',bg:'rgba(255,124,160,.18)'},'블루':{s:'#5AA8FF',j:'#16263a',bg:'rgba(90,168,255,.20)'},'그린':{s:'#5FE08A',j:'#163a26',bg:'rgba(95,224,138,.18)'}};
+const KG_TH={'보라':{s:'#7C7DE8',j:'#26285a',bg:'rgba(124,125,232,.22)'},'청록':{s:'#3FD7C9',j:'#163a3a',bg:'rgba(63,215,201,.20)'},'골드':{s:'#F4C430',j:'#3a3216',bg:'rgba(244,196,48,.18)'},'로즈':{s:'#FF7DA0',j:'#3a1f2b',bg:'rgba(255,124,160,.18)'},'블루':{s:'#5AA8FF',j:'#16263a',bg:'rgba(90,168,255,.20)'},'그린':{s:'#5FE08A',j:'#163a26',bg:'rgba(95,224,138,.18)'},'주황':{s:'#FF9E3D',j:'#3a2516',bg:'rgba(255,158,61,.20)'},'라벤더':{s:'#B19BFF',j:'#262040',bg:'rgba(177,155,255,.18)'},'민트':{s:'#3FE0B8',j:'#163a30',bg:'rgba(63,224,184,.20)'}};
 const KG_SK={'라이트':'#f0c9a8','미디엄':'#d8a87f','딥':'#a9744e'};
 const KG_HC={'흑':'#221f33','갈':'#4b3a2a','백금':'#d6d3e8','네온':'#8a7bf0','핑크':'#ef8fb4','라임':'#bfe35f'};
-// 6명 로스터(character.html과 동기화). 1번 미나는 시안 이미지 자동 사용.
+// 9명 로스터(character.html과 동기화). 모두 시안 PNG 자동 사용.
 const KG_ROSTER=[
   {id:1,name:'미나',en:'MINA',tag:'정밀·집중',theme:'청록',role:'척후대',
    img:'assets/characters/01-mina/portrait.png', full:'assets/characters/01-mina/full.png',
    skin:'미디엄',hair:'언더컷',hairCol:'흑',acc:'바이저',eyes:'b'},
   {id:2,name:'노바',en:'NOVA',tag:'에너지·돌파',theme:'보라',role:'타격대',
+   img:'assets/characters/02-nova/portrait.png', full:'assets/characters/02-nova/full.png',
    skin:'미디엄',hair:'번',hairCol:'네온',acc:'이어폰',eyes:'a'},
   {id:3,name:'루나',en:'LUNA',tag:'탐구·관찰',theme:'로즈',role:'감시자',
+   img:'assets/characters/03-luna/portrait.png', full:'assets/characters/03-luna/full.png',
    skin:'라이트',hair:'롱',hairCol:'핑크',acc:'안경',eyes:'a'},
   {id:4,name:'코드',en:'CODE',tag:'설계·전략',theme:'블루',role:'전략가',
+   img:'assets/characters/04-code/portrait.png', full:'assets/characters/04-code/full.png',
    skin:'미디엄',hair:'숏',hairCol:'흑',acc:'마스크',eyes:'b'},
   {id:5,name:'레이',en:'RAY',tag:'창의·표현',theme:'골드',role:'척후대',
+   img:'assets/characters/05-ray/portrait.png', full:'assets/characters/05-ray/full.png',
    skin:'라이트',hair:'언더컷',hairCol:'백금',acc:'안경',eyes:'a'},
   {id:6,name:'핀',en:'FIN',tag:'꾸준·완성',theme:'그린',role:'감시자',
-   skin:'딥',hair:'캡',hairCol:'갈',acc:'이어폰',eyes:'a'}];
+   img:'assets/characters/06-fin/portrait.png', full:'assets/characters/06-fin/full.png',
+   skin:'딥',hair:'캡',hairCol:'갈',acc:'이어폰',eyes:'a'},
+  {id:7,name:'블레이즈',en:'BLAZE',tag:'대담·추진',theme:'주황',role:'타격대',
+   img:'assets/characters/07-blaze/portrait.png', full:'assets/characters/07-blaze/full.png',
+   skin:'딥',hair:'모호크',hairCol:'라임',acc:'없음',eyes:'b'},
+  {id:8,name:'아씨',en:'ACY',tag:'침착·통찰',theme:'라벤더',role:'전략가',
+   img:'assets/characters/08-acy/portrait.png', full:'assets/characters/08-acy/full.png',
+   skin:'딥',hair:'롱',hairCol:'흑',acc:'바이저',eyes:'b'},
+  {id:9,name:'모모',en:'MOMO',tag:'기획·조율',theme:'민트',role:'척후대',
+   img:'assets/characters/09-momo/portrait.png', full:'assets/characters/09-momo/full.png',
+   skin:'미디엄',hair:'번',hairCol:'핑크',acc:'마스크',eyes:'a'}];
 function kgPortrait(p,big){
   if(big&&p.full)return '<img src="'+p.full+'" alt="'+p.name+'" style="width:100%;display:block">';
   if(p.img)return '<img src="'+p.img+'" alt="'+p.name+'" style="width:100%;display:block;border-radius:8px">';

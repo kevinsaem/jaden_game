@@ -6,12 +6,15 @@
 ## 폴더 구조 (id-영문이름)
 
 ```
-01-mina/     full.png   portrait.png   ← 시안 1종 적용됨(2026-05-20)
-02-nova/     full.png   portrait.png
-03-luna/     full.png   portrait.png
-04-code/     full.png   portrait.png
-05-ray/      full.png   portrait.png
-06-fin/      full.png   portrait.png
+01-mina/     full.png   portrait.png   ← 시안 적용(2026-05-20)
+02-nova/     full.png   portrait.png   ← 시안 적용
+03-luna/     full.png   portrait.png   ← 시안 적용
+04-code/     full.png   portrait.png   ← 시안 적용
+05-ray/      full.png   portrait.png   ← 시안 적용
+06-fin/      full.png   portrait.png   ← 시안 적용
+07-blaze/    full.png   portrait.png   ← 시안 적용
+08-acy/      full.png   portrait.png   ← 시안 적용
+09-momo/     full.png   portrait.png   ← 시안 적용
 ```
 
 - `full.png`  : 전신/3-4신, 투명 PNG, 1200×1600+ — 로비 중앙용
@@ -20,7 +23,7 @@
 
 ## 매핑 (id → 캐릭터)
 
-1 미나 · 2 노바 · 3 루나 · 4 코드 · 5 레이 · 6 핀 (2026-05-20: 10종 → 6종 축소)
+1 미나 · 2 노바 · 3 루나 · 4 코드 · 5 레이 · 6 핀 · 7 블레이즈 · 8 아씨 · 9 모모 (2026-05-20: 9종 확정)
 
 ## 연결 방법
 

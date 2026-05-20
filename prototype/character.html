@@ -71,7 +71,7 @@
         </template>
       </div>
     </div>
-    <div class="text-center text-[11px] text-[var(--ink-low)] pb-3">6명 로스터 · 1번 미나 시안 외 5명은 SVG 폴백(아트 납품 시 자동 교체)</div>
+    <div class="text-center text-[11px] text-[var(--ink-low)] pb-3">9명 로스터 · 일러스트 시안 전 캐릭터 적용 (3×3 갤러리)</div>
   </main>
 
   <!-- 우: 선택 캐릭터 + 닉네임 + 성장 안내 -->
@@ -151,10 +151,13 @@ const KG_TH={
   '골드':{s:'#F4C430',j:'#3a3216',bg:'rgba(244,196,48,.18)'},
   '로즈':{s:'#FF7DA0',j:'#3a1f2b',bg:'rgba(255,124,160,.18)'},
   '블루':{s:'#5AA8FF',j:'#16263a',bg:'rgba(90,168,255,.20)'},
-  '그린':{s:'#5FE08A',j:'#163a26',bg:'rgba(95,224,138,.18)'}};
+  '그린':{s:'#5FE08A',j:'#163a26',bg:'rgba(95,224,138,.18)'},
+  '주황':{s:'#FF9E3D',j:'#3a2516',bg:'rgba(255,158,61,.20)'},
+  '라벤더':{s:'#B19BFF',j:'#262040',bg:'rgba(177,155,255,.18)'},
+  '민트':{s:'#3FE0B8',j:'#163a30',bg:'rgba(63,224,184,.20)'}};
 const KG_SK={'라이트':'#f0c9a8','미디엄':'#d8a87f','딥':'#a9744e'};
 const KG_HC={'흑':'#221f33','갈':'#4b3a2a','백금':'#d6d3e8','네온':'#8a7bf0','핑크':'#ef8fb4','라임':'#bfe35f'};
-// 6명 로스터. id 1 미나는 실 일러스트 시안 연결(img/full), 나머지 5명은 SVG 폴백.
+// 9명 로스터. 모두 실 일러스트 시안 적용됨(prototype/assets/characters/<NN-en>/).
 // 능력치 5종(사고/창의/실행/표현/경제감각)·합계 33점 균형. 시그니처는 학습 플랫폼 맥락 보너스.
 const KG_ROSTER=[
   {id:1,name:'미나',en:'MINA',tag:'정밀·집중',theme:'청록',role:'척후대',
@@ -164,30 +167,53 @@ const KG_ROSTER=[
    signature:{name:'락온 스캐너',desc:'미션 핵심 단서를 1회 자동 표시(주 1회)'},
    startSkin:{name:'다이브 슈트(시그니처)',color:'#3FD7C9'}},
   {id:2,name:'노바',en:'NOVA',tag:'에너지·돌파',theme:'보라',role:'타격대',
+   img:'assets/characters/02-nova/portrait.png', full:'assets/characters/02-nova/full.png',
    skin:'미디엄',hair:'번',hairCol:'네온',acc:'이어폰',eyes:'a',
    stats:{think:5,create:7,exec:8,express:8,money:5},
    signature:{name:'부스트 러시',desc:'오늘의 미션 타이머 +20% 추가 시간'},
    startSkin:{name:'네온 재킷',color:'#7C7DE8'}},
   {id:3,name:'루나',en:'LUNA',tag:'탐구·관찰',theme:'로즈',role:'감시자',
+   img:'assets/characters/03-luna/portrait.png', full:'assets/characters/03-luna/full.png',
    skin:'라이트',hair:'롱',hairCol:'핑크',acc:'안경',eyes:'a',
    stats:{think:9,create:7,exec:5,express:6,money:6},
    signature:{name:'인사이트 렌즈',desc:'연구노트 자동 요약 1회/주'},
    startSkin:{name:'옵서버 후드',color:'#FF7DA0'}},
   {id:4,name:'코드',en:'CODE',tag:'설계·전략',theme:'블루',role:'전략가',
+   img:'assets/characters/04-code/portrait.png', full:'assets/characters/04-code/full.png',
    skin:'미디엄',hair:'숏',hairCol:'흑',acc:'마스크',eyes:'b',
    stats:{think:9,create:5,exec:7,express:4,money:8},
    signature:{name:'블루프린트',desc:'주간 학습 계획 자동 제안(AI 강화)'},
    startSkin:{name:'아키텍트 슈트',color:'#5AA8FF'}},
   {id:5,name:'레이',en:'RAY',tag:'창의·표현',theme:'골드',role:'척후대',
+   img:'assets/characters/05-ray/portrait.png', full:'assets/characters/05-ray/full.png',
    skin:'라이트',hair:'언더컷',hairCol:'백금',acc:'안경',eyes:'a',
    stats:{think:5,create:9,exec:5,express:9,money:5},
    signature:{name:'스포트라이트',desc:'메이커 광장 노출 부스트(작품 1회)'},
    startSkin:{name:'비전 셔츠',color:'#F4C430'}},
   {id:6,name:'핀',en:'FIN',tag:'꾸준·완성',theme:'그린',role:'감시자',
+   img:'assets/characters/06-fin/portrait.png', full:'assets/characters/06-fin/full.png',
    skin:'딥',hair:'캡',hairCol:'갈',acc:'이어폰',eyes:'a',
    stats:{think:6,create:5,exec:8,express:6,money:8},
    signature:{name:'메트로놈',desc:'연속출석 보호권 1장(주 1회)'},
-   startSkin:{name:'트래커 캡',color:'#5FE08A'}}];
+   startSkin:{name:'트래커 캡',color:'#5FE08A'}},
+  {id:7,name:'블레이즈',en:'BLAZE',tag:'대담·추진',theme:'주황',role:'타격대',
+   img:'assets/characters/07-blaze/portrait.png', full:'assets/characters/07-blaze/full.png',
+   skin:'딥',hair:'모호크',hairCol:'라임',acc:'없음',eyes:'b',
+   stats:{think:5,create:6,exec:9,express:7,money:6},
+   signature:{name:'점프 부스터',desc:'새 챕터 시작 시 첫 미션 자동 클리어 가산'},
+   startSkin:{name:'블레이즈 베스트',color:'#FF9E3D'}},
+  {id:8,name:'아씨',en:'ACY',tag:'침착·통찰',theme:'라벤더',role:'전략가',
+   img:'assets/characters/08-acy/portrait.png', full:'assets/characters/08-acy/full.png',
+   skin:'딥',hair:'롱',hairCol:'흑',acc:'바이저',eyes:'b',
+   stats:{think:9,create:6,exec:6,express:5,money:7},
+   signature:{name:'데이터 큐브',desc:'주간 학습 인사이트 리포트 자동 생성'},
+   startSkin:{name:'세이지 클로크',color:'#B19BFF'}},
+  {id:9,name:'모모',en:'MOMO',tag:'기획·조율',theme:'민트',role:'척후대',
+   img:'assets/characters/09-momo/portrait.png', full:'assets/characters/09-momo/full.png',
+   skin:'미디엄',hair:'번',hairCol:'핑크',acc:'마스크',eyes:'a',
+   stats:{think:6,create:7,exec:6,express:8,money:6},
+   signature:{name:'팀 코디네이터',desc:'스터디 그룹 매칭 가산점·우선 매칭'},
+   startSkin:{name:'코디 재킷',color:'#3FE0B8'}}];
 const KG_STAT_ROWS=[
   {key:'think',label:'사고'},
   {key:'create',label:'창의'},
