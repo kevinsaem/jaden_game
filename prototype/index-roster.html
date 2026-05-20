@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>케빈샘 THE GAME — 시안 C · 에이전트 셀렉트</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Oswald:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0d14; --bg-2:#0f131c;
+  --line:rgba(255,255,255,.09); --line-2:rgba(255,255,255,.16);
+  --ink-hi:#F5F7FA; --ink:#B0B6C5; --ink-low:#6E7385;
+  --cyan:#3FD7C9; --cyan-soft:#9BE8E0;
+  --gold:#F4C430;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:'Pretendard',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+.display{font-family:'Teko','Oswald',sans-serif;letter-spacing:.06em;text-transform:uppercase;line-height:.9}
+.tnum{font-variant-numeric:tabular-nums}
+a,button{font-family:inherit; color:inherit; text-decoration:none}
+
+/* 페이지 그리드: 상단·무대·하단 띠 */
+.page{
+  position:fixed; inset:0;
+  display:grid; grid-template-rows: auto 1fr auto;
+  background:
+    radial-gradient(900px 500px at 50% 38%, rgba(63,215,201,.07), transparent 60%),
+    radial-gradient(700px 400px at 50% 110%, rgba(244,196,48,.04), transparent 60%),
+    var(--bg);
+}
+
+/* 상단 */
+.top{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:20px 36px;
+}
+.top .brand{display:flex; align-items:center; gap:12px}
+.top .mark{width:36px;height:40px; display:grid; place-items:center;
+  background:linear-gradient(135deg,#13161f,#0a0d14);
+  border:1px solid var(--line-2); color:var(--cyan);
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  font-weight:800; font-size:14px;
+}
+.top .name b{font-size:14px; letter-spacing:.06em; color:var(--ink-hi); display:block}
+.top .name span{font-size:10px; letter-spacing:.42em; color:var(--ink-low)}
+.top .crumb{display:flex; align-items:center; gap:12px; font-size:11px; letter-spacing:.32em; color:var(--ink-low)}
+.top .crumb .now{color:var(--cyan)}
+.top .meta{display:flex; gap:18px; font-size:11px; letter-spacing:.28em; color:var(--ink-low)}
+
+/* 무대 */
+.stage{
+  position:relative;
+  display:grid; place-items:center;
+  padding:8px 32px 16px;
+  min-height:0;
+}
+
+/* 가운데 엠블럼 + 슬로건 */
+.core{
+  position:relative; z-index:5;
+  text-align:center;
+  pointer-events:none;
+}
+.core .emblem{
+  width:144px; height:160px; margin:0 auto 18px;
+  position:relative;
+  display:grid; place-items:center;
+}
+.core .emblem::before, .core .emblem::after{
+  content:""; position:absolute; inset:0;
+  border:1px solid var(--line-2);
+  clip-path:polygon(50% 0,100% 28%,100% 72%,50% 100%,0 72%,0 28%);
+}
+.core .emblem::after{
+  inset:10px; border-color:var(--cyan); opacity:.45;
+}
+.core .emblem .glyph{font-size:42px; color:var(--cyan); position:relative; z-index:2}
+.core .kicker{font-size:11px; letter-spacing:.5em; color:var(--cyan); margin-bottom:14px}
+.core h1{font-size:54px; color:var(--ink-hi); line-height:.92}
+.core h1 .accent{color:var(--cyan)}
+.core .sub{margin-top:14px; font-size:15px; color:var(--ink); max-width:540px; margin-left:auto; margin-right:auto; line-height:1.55}
+
+/* 좌·우 캐릭터 호 도열 */
+.arc{
+  position:absolute; top:0; bottom:120px;
+  display:flex; align-items:flex-end;
+  pointer-events:none; z-index:2;
+}
+.arc.left{ left:0; }
+.arc.right{ right:0; }
+.arc .slot{
+  position:relative;
+  pointer-events:auto; cursor:pointer;
+  filter:saturate(.75) brightness(.92);
+  transition:filter .2s, transform .2s;
+}
+.arc .slot img{
+  height:62vh; width:auto;
+  object-fit:contain; object-position:bottom;
+  display:block;
+}
+.arc .slot .tag{
+  position:absolute; left:50%; bottom:6%;
+  transform:translateX(-50%);
+  padding:5px 11px;
+  background:rgba(10,13,20,.85); border:1px solid var(--line-2);
+  font-size:10px; letter-spacing:.28em; color:var(--ink);
+  white-space:nowrap;
+  opacity:0; transition:opacity .2s, transform .2s;
+  pointer-events:none;
+}
+.arc .slot:hover{ filter:saturate(1) brightness(1.05); transform:translateY(-8px); z-index:10; }
+.arc .slot:hover .tag{ opacity:1; transform:translate(-50%, -8px); color:var(--cyan); border-color:var(--cyan); }
+
+/* 좌측 4명 위치 — 호의 왼쪽 절반 */
+.arc.left .slot:nth-child(1){ margin-left:-2vw; transform:translateY(8px); }
+.arc.left .slot:nth-child(2){ margin-left:-7vw; transform:translateY(-10px); }
+.arc.left .slot:nth-child(3){ margin-left:-7vw; transform:translateY(-26px); }
+.arc.left .slot:nth-child(4){ margin-left:-7vw; transform:translateY(-30px); }
+/* 우측 5명 위치 */
+.arc.right .slot:nth-child(1){ margin-right:-7vw; transform:translateY(-30px); }
+.arc.right .slot:nth-child(2){ margin-right:-7vw; transform:translateY(-26px); }
+.arc.right .slot:nth-child(3){ margin-right:-7vw; transform:translateY(-10px); }
+.arc.right .slot:nth-child(4){ margin-right:-7vw; transform:translateY(8px); }
+.arc.right .slot:nth-child(5){ margin-right:-2vw; transform:translateY(20px); }
+.arc.left .slot:hover, .arc.right .slot:hover{ transform:translateY(-22px) !important; }
+
+/* 하단 ENTER 띠 */
+.enter{
+  display:flex; align-items:center; gap:18px;
+  padding:18px 32px;
+  background:linear-gradient(180deg, rgba(10,13,20,.5), rgba(10,13,20,.95));
+  border-top:1px solid var(--line);
+  backdrop-filter:blur(8px);
+  z-index:6; position:relative;
+}
+.enter .ribbon{
+  display:flex; align-items:baseline; gap:14px; padding-right:18px;
+  border-right:1px solid var(--line);
+}
+.enter .ribbon b{font-family:'Teko',sans-serif; font-size:26px; color:var(--ink-hi); letter-spacing:.04em}
+.enter .ribbon span{font-size:10px; letter-spacing:.42em; color:var(--ink-low)}
+.enter .fields{display:flex; gap:14px; align-items:center; flex:1}
+.enter .fields .f{display:flex; flex-direction:column; gap:4px}
+.enter .fields .f label{font-size:10px; letter-spacing:.32em; color:var(--ink-low)}
+.enter .fields .f input{
+  background:rgba(255,255,255,.04); color:var(--ink-hi);
+  border:1px solid var(--line-2); border-radius:3px;
+  padding:9px 13px; font-size:14px; outline:none; font-family:inherit;
+  width:200px;
+}
+.enter .fields .f input.code{letter-spacing:.5em; text-align:center; width:130px}
+.enter .fields .f input:focus{border-color:var(--cyan)}
+.enter .cta{
+  margin-left:auto;
+  padding:14px 32px;
+  background:var(--cyan); color:#062320;
+  border:none; border-radius:3px;
+  font-size:14px; font-weight:700; letter-spacing:.22em;
+  cursor:pointer; display:flex; align-items:center; gap:10px;
+  transition:background .15s, transform .1s;
+}
+.enter .cta:hover{background:var(--cyan-soft); transform:translateY(-1px)}
+.enter .help{font-size:11px; color:var(--ink-low); border-left:1px solid var(--line); padding-left:18px}
+.enter .help a{color:var(--ink); border-bottom:1px dotted var(--line-2)}
+.enter .help a:hover{color:var(--cyan); border-bottom-color:var(--cyan)}
+
+/* 모서리 데코 */
+.deco{position:absolute; color:var(--cyan); opacity:.4; font-family:'Teko',sans-serif; font-size:11px; letter-spacing:.5em; z-index:1}
+.deco.tl{top:64px; left:36px}
+.deco.tr{top:64px; right:36px}
+
+@media (max-width:1100px){
+  .core h1{font-size:40px}
+  .arc .slot img{height:50vh}
+  .enter .fields .f input{width:150px}
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- 상단 -->
+  <header class="top">
+    <div class="brand">
+      <span class="mark">◈</span>
+      <div class="name"><b>KEVINSAEM · THE GAME</b><span>AI ACADEMY</span></div>
+    </div>
+    <div class="crumb">
+      <span>SELECT</span>
+      <span>·</span>
+      <span class="now">AGENT</span>
+      <span>·</span>
+      <span>ENTER</span>
+    </div>
+    <div class="meta">SEASON 1 · 2026</div>
+  </header>
+
+  <!-- 무대 -->
+  <main class="stage">
+    <span class="deco tl">// LOBBY-INIT</span>
+    <span class="deco tr">VER · C // ROSTER</span>
+
+    <!-- 좌측 호 (4명) -->
+    <div class="arc left" aria-hidden="true">
+      <div class="slot"><img src="assets/characters/01-mina/full.png" alt=""><span class="tag">MINA · 정밀·집중</span></div>
+      <div class="slot"><img src="assets/characters/02-nova/full.png" alt=""><span class="tag">NOVA · 에너지·돌파</span></div>
+      <div class="slot"><img src="assets/characters/03-luna/full.png" alt=""><span class="tag">LUNA · 탐구·관찰</span></div>
+      <div class="slot"><img src="assets/characters/04-code/full.png" alt=""><span class="tag">CODE · 설계·전략</span></div>
+    </div>
+
+    <!-- 우측 호 (5명) -->
+    <div class="arc right" aria-hidden="true">
+      <div class="slot"><img src="assets/characters/05-ray/full.png" alt=""><span class="tag">RAY · 창의·표현</span></div>
+      <div class="slot"><img src="assets/characters/06-fin/full.png" alt=""><span class="tag">FIN · 꾸준·완성</span></div>
+      <div class="slot"><img src="assets/characters/07-blaze/full.png" alt=""><span class="tag">BLAZE · 대담·추진</span></div>
+      <div class="slot"><img src="assets/characters/08-acy/full.png" alt=""><span class="tag">ACY · 침착·통찰</span></div>
+      <div class="slot"><img src="assets/characters/09-momo/full.png" alt=""><span class="tag">MOMO · 기획·조율</span></div>
+    </div>
+
+    <!-- 가운데 엠블럼 -->
+    <div class="core">
+      <div class="emblem"><span class="glyph">◈</span></div>
+      <div class="kicker">SELECT YOUR AGENT</div>
+      <h1>너의 <span class="accent">9개월</span> 코딩 미션</h1>
+      <p class="sub">9명의 연구원 중 한 명을 골라 시즌을 시작합니다. 능력치·시그니처·시작 스킨이 모두 다릅니다.</p>
+    </div>
+  </main>
+
+  <!-- 하단 ENTER 띠 -->
+  <footer class="enter">
+    <div class="ribbon"><b>ENTER</b><span>THE GAME</span></div>
+    <div class="fields">
+      <div class="f"><label>RESEARCHER</label><input type="text" value="김게임"></div>
+      <div class="f"><label>ACCESS CODE</label><input type="password" class="code" value="••••" maxlength="4"></div>
+    </div>
+    <button class="cta" onclick="location.href='index.html'">CONNECT
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </button>
+    <div class="help">처음이세요?<br><a href="#">학원 소개 →</a></div>
+  </footer>
+
+</div>
+
+</body>
+</html>
