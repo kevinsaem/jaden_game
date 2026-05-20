@@ -58,12 +58,12 @@
       <div class="text-xs text-[var(--ink-low)]" x-text="roster.length + '종'"></div>
     </div>
     <div class="flex-1 overflow-auto px-6 pb-6">
-      <div class="grid gap-3" style="grid-template-columns:repeat(5,1fr)">
+      <div class="grid gap-3" style="grid-template-columns:repeat(3,1fr)">
         <template x-for="p in roster" :key="p.id">
           <button @click="pick(p)" class="mcard p-0" :class="sel.id===p.id&&'sel'" style="overflow:hidden">
             <div x-html="portrait(p)" class="block"></div>
             <div class="px-2 py-2 text-center">
-              <div class="text-sm font-bold text-[var(--ink-hi)]" x-text="p.name"></div>
+              <div class="text-sm font-bold text-[var(--ink-hi)]"><span x-text="p.name"></span> <span class="text-[11px] text-[var(--ink-low)]" x-text="'· ' + p.role"></span></div>
               <div class="text-[11px] text-[var(--ink-low)]" x-text="p.tag"></div>
             </div>
             <span class="seal"><svg width="12" height="12"><use href="#i-check"/></svg></span>
@@ -71,15 +71,26 @@
         </template>
       </div>
     </div>
-    <div class="text-center text-[11px] text-[var(--ink-low)] pb-3">시안: 파라메트릭 SVG 포트레이트 · 실제 일러스트 풀세트는 계획서 §9.2 S0 외주</div>
+    <div class="text-center text-[11px] text-[var(--ink-low)] pb-3">6명 로스터 · 1번 미나 시안 외 5명은 SVG 폴백(아트 납품 시 자동 교체)</div>
   </main>
 
   <!-- 우: 선택 캐릭터 + 닉네임 + 성장 안내 -->
   <aside class="flex flex-col gap-4 min-h-0 overflow-auto pr-1 stagger">
     <div class="hud hud--brand p-5">
-      <div class="rounded-xl overflow-hidden mb-3" style="border:1px solid var(--line-soft)" x-html="portrait(sel,1)"></div>
-      <div class="display text-2xl text-[var(--ink-hi)] text-center" x-text="sel.name"></div>
-      <div class="text-xs c-rev text-center mb-3" x-text="sel.tag"></div>
+      <div class="rounded-xl overflow-hidden mb-3 relative" style="border:1px solid var(--line-soft)">
+        <div x-html="portrait(sel,1)"></div>
+        <!-- 권총형 가젯 가림 오버레이(시안 1번 미나 한정, 'DEV KIT' 홀로 디바이스 은유로 교체) -->
+        <div x-show="sel.id===1 && sel.full" class="devkit-overlay" aria-hidden="true">
+          <svg viewBox="0 0 60 60" width="60" height="60">
+            <rect x="6" y="14" width="48" height="32" rx="6" fill="#0c1426" stroke="#3FD7C9" stroke-width="2"/>
+            <path d="M16 26l-4 4 4 4M44 26l4 4-4 4M28 36l4-12" stroke="#3FD7C9" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="30" cy="10" r="2" fill="#3FD7C9"/>
+          </svg>
+          <span class="devkit-tag">DEV KIT</span>
+        </div>
+      </div>
+      <div class="display text-2xl text-[var(--ink-hi)] text-center"><span x-text="sel.name"></span> <span class="text-base c-rev" x-text="sel.en ? '· ' + sel.en : ''"></span></div>
+      <div class="text-xs c-rev text-center mb-3"><span x-text="sel.tag"></span> · <span x-text="sel.role"></span></div>
       <label class="block text-xs text-[var(--ink-low)] mb-1.5">닉네임</label>
       <input x-model="nick" maxlength="10" placeholder="연구원 이름"
         class="w-full px-3 py-2.5 bg-[#0d0f22] text-[var(--ink-hi)] outline-none focus:ring-1 focus:ring-[var(--brand-glow)]"
@@ -87,19 +98,42 @@
       <div class="text-[11px] text-[var(--ink-low)] mt-2">실명은 쓰지 마세요 — 외부엔 닉네임만 보입니다 (§7.8).</div>
     </div>
 
+    <!-- 고유 능력 / 능력치 / 시작 스킨 -->
+    <div class="hud hud--cyan p-5">
+      <div class="hud-h mb-3"><span class="bar" style="background:#3FD7C9;box-shadow:0 0 7px #3FD7C9"></span><span class="display text-sm">고유 능력 · 시작 능력치</span></div>
+      <div class="mb-3 p-3 rounded" style="border:1px solid var(--line-soft);background:rgba(63,215,201,.06)">
+        <div class="text-[11px] text-[var(--ink-low)] mb-0.5">시그니처</div>
+        <div class="text-sm font-bold text-[var(--ink-hi)]" x-text="sel.signature.name"></div>
+        <div class="text-[11px] text-[var(--ink-low)] mt-1" x-text="sel.signature.desc"></div>
+      </div>
+      <div class="grid gap-1.5">
+        <template x-for="s in statRows" :key="s.key">
+          <div class="flex items-center gap-2 text-[11px]">
+            <span class="w-14 text-[var(--ink-low)]" x-text="s.label"></span>
+            <div class="flex-1 h-1.5 rounded" style="background:#0d0f22;overflow:hidden">
+              <div class="h-full rounded" :style="'width:'+(sel.stats[s.key]*10)+'%;background:linear-gradient(90deg,#3FD7C9,#7C7DE8)'"></div>
+            </div>
+            <span class="tnum text-[var(--ink-hi)] w-5 text-right" x-text="sel.stats[s.key]"></span>
+          </div>
+        </template>
+      </div>
+      <div class="mt-3 p-2 rounded flex items-center gap-2" style="border:1px solid var(--line-soft)">
+        <span class="w-7 h-7 rounded-full grid place-items-center" :style="'background:'+sel.startSkin.color+'33;border:1px solid '+sel.startSkin.color"><svg width="14" height="14" class="c-rev"><use href="#i-shirt"/></svg></span>
+        <div class="flex-1">
+          <div class="text-[11px] text-[var(--ink-low)]">시작 스킨</div>
+          <div class="text-xs text-[var(--ink-hi)]" x-text="sel.startSkin.name"></div>
+        </div>
+      </div>
+    </div>
+
     <div class="hud hud--gold p-5">
       <div class="hud-h mb-3"><span class="bar" style="background:#F4C430;box-shadow:0 0 7px #F4C430"></span><span class="display text-sm">상점에서 성장</span></div>
       <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
         <div class="py-3 rounded" style="border:1px solid var(--line-soft)"><svg width="20" height="20" class="c-rev mx-auto mb-1"><use href="#i-shirt"/></svg>의상</div>
-        <div class="py-3 rounded" style="border:1px solid var(--line-soft)"><svg width="20" height="20" class="c-rev mx-auto mb-1"><use href="#i-tool"/></svg>무기·장비</div>
+        <div class="py-3 rounded" style="border:1px solid var(--line-soft)"><svg width="20" height="20" class="c-rev mx-auto mb-1"><use href="#i-tool"/></svg>코딩 가젯</div>
         <div class="py-3 rounded" style="border:1px solid var(--line-soft)"><svg width="20" height="20" class="c-rev mx-auto mb-1"><use href="#i-spark"/></svg>스킨·이펙트</div>
       </div>
       <div class="text-[11px] text-[var(--ink-low)] mt-3">활동·창작 수익 <b class="c-act">포인트</b>로 상점에서 구매·강화. "무기"는 전투가 아니라 <b class="text-[var(--ink)]">창작 도구·가젯</b> 은유(교육용). 환전 가능 적립금은 사용하지 않음.</div>
-    </div>
-
-    <div class="hud hud--cyan p-5">
-      <div class="hud-h mb-2"><span class="bar" style="background:#3FD7C9;box-shadow:0 0 7px #3FD7C9"></span><span class="display text-sm">성향은 자동</span></div>
-      <div class="text-[11px] text-[var(--ink-low)]">타격대·척후대·전략가·감시자는 <b class="text-[var(--ink)]">네 활동으로 자라며 시즌마다 바뀐다.</b> 지금은 룩만 고르고, 능력치(사고·창의·실행·표현·경제감각)는 학습으로 성장.</div>
     </div>
 
     <div class="flex gap-3 pb-2">
@@ -120,17 +154,46 @@ const KG_TH={
   '그린':{s:'#5FE08A',j:'#163a26',bg:'rgba(95,224,138,.18)'}};
 const KG_SK={'라이트':'#f0c9a8','미디엄':'#d8a87f','딥':'#a9744e'};
 const KG_HC={'흑':'#221f33','갈':'#4b3a2a','백금':'#d6d3e8','네온':'#8a7bf0','핑크':'#ef8fb4','라임':'#bfe35f'};
+// 6명 로스터. id 1 미나는 실 일러스트 시안 연결(img/full), 나머지 5명은 SVG 폴백.
+// 능력치 5종(사고/창의/실행/표현/경제감각)·합계 33점 균형. 시그니처는 학습 플랫폼 맥락 보너스.
 const KG_ROSTER=[
-  {id:1,name:'제로',tag:'정밀·집중',theme:'청록',skin:'라이트',hair:'언더컷',hairCol:'흑',acc:'바이저',eyes:'b'},
-  {id:2,name:'노바',tag:'에너지·돌파',theme:'보라',skin:'미디엄',hair:'번',hairCol:'네온',acc:'이어폰',eyes:'a'},
-  {id:3,name:'블레이즈',tag:'대담·추진',theme:'골드',skin:'딥',hair:'모호크',hairCol:'라임',acc:'없음',eyes:'b'},
-  {id:4,name:'루나',tag:'탐구·관찰',theme:'로즈',skin:'라이트',hair:'롱',hairCol:'핑크',acc:'안경',eyes:'a'},
-  {id:5,name:'코드',tag:'설계·전략',theme:'블루',skin:'미디엄',hair:'숏',hairCol:'흑',acc:'마스크',eyes:'b'},
-  {id:6,name:'핀',tag:'꾸준·완성',theme:'그린',skin:'딥',hair:'캡',hairCol:'갈',acc:'이어폰',eyes:'a'},
-  {id:7,name:'아씨',tag:'침착·통찰',theme:'보라',skin:'딥',hair:'롱',hairCol:'흑',acc:'바이저',eyes:'b'},
-  {id:8,name:'레이',tag:'창의·표현',theme:'골드',skin:'라이트',hair:'언더컷',hairCol:'백금',acc:'안경',eyes:'a'},
-  {id:9,name:'모모',tag:'기획·조율',theme:'청록',skin:'미디엄',hair:'번',hairCol:'핑크',acc:'마스크',eyes:'a'},
-  {id:10,name:'키트',tag:'도전·실험',theme:'로즈',skin:'딥',hair:'모호크',hairCol:'네온',acc:'이어폰',eyes:'b'}];
+  {id:1,name:'미나',en:'MINA',tag:'정밀·집중',theme:'청록',role:'척후대',
+   img:'assets/characters/01-mina/portrait.png', full:'assets/characters/01-mina/full.png',
+   skin:'미디엄',hair:'언더컷',hairCol:'흑',acc:'바이저',eyes:'b',
+   stats:{think:7,create:6,exec:9,express:5,money:6},
+   signature:{name:'락온 스캐너',desc:'미션 핵심 단서를 1회 자동 표시(주 1회)'},
+   startSkin:{name:'다이브 슈트(시그니처)',color:'#3FD7C9'}},
+  {id:2,name:'노바',en:'NOVA',tag:'에너지·돌파',theme:'보라',role:'타격대',
+   skin:'미디엄',hair:'번',hairCol:'네온',acc:'이어폰',eyes:'a',
+   stats:{think:5,create:7,exec:8,express:8,money:5},
+   signature:{name:'부스트 러시',desc:'오늘의 미션 타이머 +20% 추가 시간'},
+   startSkin:{name:'네온 재킷',color:'#7C7DE8'}},
+  {id:3,name:'루나',en:'LUNA',tag:'탐구·관찰',theme:'로즈',role:'감시자',
+   skin:'라이트',hair:'롱',hairCol:'핑크',acc:'안경',eyes:'a',
+   stats:{think:9,create:7,exec:5,express:6,money:6},
+   signature:{name:'인사이트 렌즈',desc:'연구노트 자동 요약 1회/주'},
+   startSkin:{name:'옵서버 후드',color:'#FF7DA0'}},
+  {id:4,name:'코드',en:'CODE',tag:'설계·전략',theme:'블루',role:'전략가',
+   skin:'미디엄',hair:'숏',hairCol:'흑',acc:'마스크',eyes:'b',
+   stats:{think:9,create:5,exec:7,express:4,money:8},
+   signature:{name:'블루프린트',desc:'주간 학습 계획 자동 제안(AI 강화)'},
+   startSkin:{name:'아키텍트 슈트',color:'#5AA8FF'}},
+  {id:5,name:'레이',en:'RAY',tag:'창의·표현',theme:'골드',role:'척후대',
+   skin:'라이트',hair:'언더컷',hairCol:'백금',acc:'안경',eyes:'a',
+   stats:{think:5,create:9,exec:5,express:9,money:5},
+   signature:{name:'스포트라이트',desc:'메이커 광장 노출 부스트(작품 1회)'},
+   startSkin:{name:'비전 셔츠',color:'#F4C430'}},
+  {id:6,name:'핀',en:'FIN',tag:'꾸준·완성',theme:'그린',role:'감시자',
+   skin:'딥',hair:'캡',hairCol:'갈',acc:'이어폰',eyes:'a',
+   stats:{think:6,create:5,exec:8,express:6,money:8},
+   signature:{name:'메트로놈',desc:'연속출석 보호권 1장(주 1회)'},
+   startSkin:{name:'트래커 캡',color:'#5FE08A'}}];
+const KG_STAT_ROWS=[
+  {key:'think',label:'사고'},
+  {key:'create',label:'창의'},
+  {key:'exec',label:'실행'},
+  {key:'express',label:'표현'},
+  {key:'money',label:'경제감각'}];
 
 function kgPortrait(p,big){
   if(big&&p.full)return '<img src="'+p.full+'" alt="'+p.name+'" style="width:100%;display:block">';
@@ -176,12 +239,19 @@ function kgPortrait(p,big){
 }
 
 function creator(){return{
-  roster:KG_ROSTER, portrait:kgPortrait,
+  roster:KG_ROSTER, portrait:kgPortrait, statRows:KG_STAT_ROWS,
   sel: KG_ROSTER[0], nick:'김게임',
   init(){ let c=null; try{ c=JSON.parse(localStorage.getItem('kg_char')||'null'); }catch(e){ c=null; }
     if(c){ this.sel = KG_ROSTER.find(r=>r.id===c.preset)||KG_ROSTER[0]; this.nick=c.nick||'김게임'; } },
   pick(p){ this.sel=p; },
-  save(){ localStorage.setItem('kg_char',JSON.stringify({preset:this.sel.id,nick:this.nick})); location.href='lobby.html'; }
+  save(){
+    localStorage.setItem('kg_char',JSON.stringify({
+      preset:this.sel.id, nick:this.nick,
+      name:this.sel.name, role:this.sel.role,
+      stats:this.sel.stats, signature:this.sel.signature, startSkin:this.sel.startSkin
+    }));
+    location.href='lobby.html';
+  }
 }}
 </script>
 </body>

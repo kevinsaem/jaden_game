@@ -169,8 +169,17 @@
     <div class="flex-1 hero-wrap">
       <div class="hero-aura" :style="`background:radial-gradient(circle,${c.th.s}66,transparent 65%)`"></div>
       <div class="tier-ring" :style="`background:radial-gradient(ellipse at center,${c.th.s}4d,transparent 70%)`"></div>
-      <a href="character.html" class="hero block" style="width:min(280px,68%);cursor:pointer" title="클릭하면 캐릭터를 바꿀 수 있어요">
+      <a href="character.html" class="hero block relative" style="width:min(280px,68%);cursor:pointer" title="클릭하면 캐릭터를 바꿀 수 있어요">
         <div x-html="kgPortrait(c.sel,1)"></div>
+        <!-- 1번 미나 시안의 허리 가젯 가림(docs/07 비폭력 가이드 준수) -->
+        <div x-show="c.sel.id===1 && c.sel.full" class="devkit-overlay" aria-hidden="true">
+          <svg viewBox="0 0 60 60" width="60" height="60">
+            <rect x="6" y="14" width="48" height="32" rx="6" fill="#0c1426" stroke="#3FD7C9" stroke-width="2"/>
+            <path d="M16 26l-4 4 4 4M44 26l4 4-4 4M28 36l4-12" stroke="#3FD7C9" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="30" cy="10" r="2" fill="#3FD7C9"/>
+          </svg>
+          <span class="devkit-tag">DEV KIT</span>
+        </div>
       </a>
       <svg class="drone" viewBox="0 0 80 70">
         <ellipse cx="40" cy="62" rx="20" ry="4" fill="#000" opacity=".35"/>
@@ -270,17 +279,21 @@
 const KG_TH={'보라':{s:'#7C7DE8',j:'#26285a',bg:'rgba(124,125,232,.22)'},'청록':{s:'#3FD7C9',j:'#163a3a',bg:'rgba(63,215,201,.20)'},'골드':{s:'#F4C430',j:'#3a3216',bg:'rgba(244,196,48,.18)'},'로즈':{s:'#FF7DA0',j:'#3a1f2b',bg:'rgba(255,124,160,.18)'},'블루':{s:'#5AA8FF',j:'#16263a',bg:'rgba(90,168,255,.20)'},'그린':{s:'#5FE08A',j:'#163a26',bg:'rgba(95,224,138,.18)'}};
 const KG_SK={'라이트':'#f0c9a8','미디엄':'#d8a87f','딥':'#a9744e'};
 const KG_HC={'흑':'#221f33','갈':'#4b3a2a','백금':'#d6d3e8','네온':'#8a7bf0','핑크':'#ef8fb4','라임':'#bfe35f'};
+// 6명 로스터(character.html과 동기화). 1번 미나는 시안 이미지 자동 사용.
 const KG_ROSTER=[
-  {id:1,name:'제로',tag:'정밀·집중',theme:'청록',skin:'라이트',hair:'언더컷',hairCol:'흑',acc:'바이저',eyes:'b'},
-  {id:2,name:'노바',tag:'에너지·돌파',theme:'보라',skin:'미디엄',hair:'번',hairCol:'네온',acc:'이어폰',eyes:'a'},
-  {id:3,name:'블레이즈',tag:'대담·추진',theme:'골드',skin:'딥',hair:'모호크',hairCol:'라임',acc:'없음',eyes:'b'},
-  {id:4,name:'루나',tag:'탐구·관찰',theme:'로즈',skin:'라이트',hair:'롱',hairCol:'핑크',acc:'안경',eyes:'a'},
-  {id:5,name:'코드',tag:'설계·전략',theme:'블루',skin:'미디엄',hair:'숏',hairCol:'흑',acc:'마스크',eyes:'b'},
-  {id:6,name:'핀',tag:'꾸준·완성',theme:'그린',skin:'딥',hair:'캡',hairCol:'갈',acc:'이어폰',eyes:'a'},
-  {id:7,name:'아씨',tag:'침착·통찰',theme:'보라',skin:'딥',hair:'롱',hairCol:'흑',acc:'바이저',eyes:'b'},
-  {id:8,name:'레이',tag:'창의·표현',theme:'골드',skin:'라이트',hair:'언더컷',hairCol:'백금',acc:'안경',eyes:'a'},
-  {id:9,name:'모모',tag:'기획·조율',theme:'청록',skin:'미디엄',hair:'번',hairCol:'핑크',acc:'마스크',eyes:'a'},
-  {id:10,name:'키트',tag:'도전·실험',theme:'로즈',skin:'딥',hair:'모호크',hairCol:'네온',acc:'이어폰',eyes:'b'}];
+  {id:1,name:'미나',en:'MINA',tag:'정밀·집중',theme:'청록',role:'척후대',
+   img:'assets/characters/01-mina/portrait.png', full:'assets/characters/01-mina/full.png',
+   skin:'미디엄',hair:'언더컷',hairCol:'흑',acc:'바이저',eyes:'b'},
+  {id:2,name:'노바',en:'NOVA',tag:'에너지·돌파',theme:'보라',role:'타격대',
+   skin:'미디엄',hair:'번',hairCol:'네온',acc:'이어폰',eyes:'a'},
+  {id:3,name:'루나',en:'LUNA',tag:'탐구·관찰',theme:'로즈',role:'감시자',
+   skin:'라이트',hair:'롱',hairCol:'핑크',acc:'안경',eyes:'a'},
+  {id:4,name:'코드',en:'CODE',tag:'설계·전략',theme:'블루',role:'전략가',
+   skin:'미디엄',hair:'숏',hairCol:'흑',acc:'마스크',eyes:'b'},
+  {id:5,name:'레이',en:'RAY',tag:'창의·표현',theme:'골드',role:'척후대',
+   skin:'라이트',hair:'언더컷',hairCol:'백금',acc:'안경',eyes:'a'},
+  {id:6,name:'핀',en:'FIN',tag:'꾸준·완성',theme:'그린',role:'감시자',
+   skin:'딥',hair:'캡',hairCol:'갈',acc:'이어폰',eyes:'a'}];
 function kgPortrait(p,big){
   if(big&&p.full)return '<img src="'+p.full+'" alt="'+p.name+'" style="width:100%;display:block">';
   if(p.img)return '<img src="'+p.img+'" alt="'+p.name+'" style="width:100%;display:block;border-radius:8px">';

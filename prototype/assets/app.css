@@ -245,3 +245,19 @@ body{font-size:17px}
 @media (max-width:1100px){
   .nav{display:none}
 }
+
+/* ---------- 캐릭터 시안(미나) 허리 가젯 가림 — 'DEV KIT' 홀로 디바이스 은유 ----------
+   docs/07 비폭력·총기 금지 가이드 준수를 위한 임시 오버레이. 전신 컷 큰 사이즈에만 표시. */
+.devkit-overlay{
+  position:absolute; left:24%; top:43%;
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+  pointer-events:none;
+  filter:drop-shadow(0 0 8px rgba(63,215,201,.55));
+}
+.devkit-overlay svg{ display:block }
+.devkit-tag{
+  font-family:'Teko','Oswald',sans-serif; letter-spacing:.12em;
+  font-size:11px; font-weight:700; color:#3FD7C9;
+  padding:1px 6px; border:1px solid #3FD7C9; border-radius:3px;
+  background:rgba(7,7,17,.7);
+}
