@@ -34,7 +34,8 @@ a,button{font-family:inherit; color:inherit; text-decoration:none}
 /* ============ 상단 ============ */
 .top{
   display:flex; align-items:center; justify-content:space-between;
-  padding:22px 40px;
+  padding:24px clamp(40px, 4vw, 72px);
+  max-width:1600px; margin:0 auto; width:100%;
   z-index:30; position:relative;
 }
 .top .brand{display:flex; align-items:center; gap:12px}
@@ -65,15 +66,15 @@ a,button{font-family:inherit; color:inherit; text-decoration:none}
 
 /* 가운데 엠블럼 + 슬로건 */
 .core{
-  position:absolute; top:50%; left:50%;
-  transform:translate(-50%, -56%);
+  position:absolute; top:42%; left:50%;
+  transform:translate(-50%, -50%);
   text-align:center;
   z-index:5;
   pointer-events:none;
-  width:680px; max-width:84vw;
+  width:600px; max-width:64vw;
 }
 .core .emblem{
-  width:128px; height:142px; margin:0 auto 22px;
+  width:108px; height:120px; margin:0 auto 20px;
   position:relative;
   display:grid; place-items:center;
 }
@@ -93,7 +94,7 @@ a,button{font-family:inherit; color:inherit; text-decoration:none}
   0%,100%{ opacity:0; transform:scale(1) }
   50%{ opacity:.55; transform:scale(1.04) }
 }
-.core .emblem .glyph{font-size:44px; color:var(--cyan); position:relative; z-index:3; text-shadow:0 0 24px rgba(63,215,201,.5)}
+.core .emblem .glyph{font-size:38px; color:var(--cyan); position:relative; z-index:3; text-shadow:0 0 24px rgba(63,215,201,.5)}
 .core .emblem .tick{
   position:absolute; width:8px; height:1px; background:var(--cyan); opacity:.7;
 }
@@ -104,28 +105,28 @@ a,button{font-family:inherit; color:inherit; text-decoration:none}
 
 .core .kicker{
   font-family:'Teko',sans-serif;
-  font-size:14px; letter-spacing:.6em; color:var(--cyan); margin-bottom:18px;
+  font-size:13px; letter-spacing:.6em; color:var(--cyan); margin-bottom:16px;
   display:inline-flex; align-items:center; gap:14px;
 }
 .core .kicker::before, .core .kicker::after{
-  content:""; width:36px; height:1px; background:var(--cyan); opacity:.5;
+  content:""; width:32px; height:1px; background:var(--cyan); opacity:.5;
 }
 .core h1{
   font-family:'Teko','Oswald',sans-serif;
-  font-size:62px; color:var(--ink-hi); line-height:.96;
+  font-size:clamp(38px, 4.2vw, 54px); color:var(--ink-hi); line-height:.98;
   letter-spacing:.02em;
 }
 .core h1 .accent{color:var(--cyan); text-shadow:0 0 32px rgba(63,215,201,.35)}
-.core h1 .small{font-size:.5em; letter-spacing:.16em; color:var(--ink-low); display:block; margin-top:6px; font-weight:500}
+.core h1 .small{font-size:.42em; letter-spacing:.18em; color:var(--ink-low); display:block; margin-top:10px; font-weight:500}
 .core .sub{
-  margin-top:18px; font-size:15px; color:var(--ink);
-  max-width:580px; margin-left:auto; margin-right:auto; line-height:1.65;
+  margin-top:18px; font-size:14px; color:var(--ink);
+  max-width:520px; margin-left:auto; margin-right:auto; line-height:1.65;
 }
 .core .sub b{color:var(--ink-hi); font-weight:600}
 
 /* 좌·우 캐릭터 호 도열 */
 .arc{
-  position:absolute; top:7%; bottom:24vh;
+  position:absolute; top:10%; bottom:30vh;
   display:flex; align-items:flex-end;
   pointer-events:none; z-index:2;
 }
@@ -138,7 +139,7 @@ a,button{font-family:inherit; color:inherit; text-decoration:none}
   transition:filter .25s, transform .25s;
 }
 .arc .slot img{
-  height:60vh; max-height:580px; width:auto;
+  height:46vh; max-height:480px; width:auto;
   object-fit:contain; object-position:bottom;
   display:block;
 }
@@ -156,25 +157,29 @@ a,button{font-family:inherit; color:inherit; text-decoration:none}
 .arc .slot:hover{ filter:saturate(1.05) brightness(1.06); transform:translateY(-14px); z-index:10; }
 .arc .slot:hover .tag{ opacity:1; transform:translate(-50%, -10px); }
 
-/* 좌측 4명 호 도열 — 안쪽으로 갈수록 위로 */
-.arc.left .slot:nth-child(1){ margin-left:-3vw; transform:translateY(20px); }
-.arc.left .slot:nth-child(2){ margin-left:-7.5vw; transform:translateY(-4px); }
-.arc.left .slot:nth-child(3){ margin-left:-7.5vw; transform:translateY(-22px); }
-.arc.left .slot:nth-child(4){ margin-left:-7.5vw; transform:translateY(-30px); }
+/* 좌측 4명 호 도열 — 안쪽으로 갈수록 위로 (음수 마진 줄여 화면 여백 확보) */
+.arc.left{ padding-left:clamp(16px, 2vw, 36px); }
+.arc.left .slot:nth-child(1){ transform:translateY(20px); }
+.arc.left .slot:nth-child(2){ margin-left:-4vw; transform:translateY(-4px); }
+.arc.left .slot:nth-child(3){ margin-left:-4vw; transform:translateY(-20px); }
+.arc.left .slot:nth-child(4){ margin-left:-4vw; transform:translateY(-28px); }
 /* 우측 5명 호 */
-.arc.right .slot:nth-child(1){ margin-right:-7.5vw; transform:translateY(-30px); }
-.arc.right .slot:nth-child(2){ margin-right:-7.5vw; transform:translateY(-22px); }
-.arc.right .slot:nth-child(3){ margin-right:-7.5vw; transform:translateY(-4px); }
-.arc.right .slot:nth-child(4){ margin-right:-7.5vw; transform:translateY(20px); }
-.arc.right .slot:nth-child(5){ margin-right:-3vw; transform:translateY(34px); }
-.arc.left .slot:hover, .arc.right .slot:hover{ transform:translateY(-28px) !important; }
+.arc.right{ padding-right:clamp(16px, 2vw, 36px); }
+.arc.right .slot:nth-child(1){ margin-right:-4vw; transform:translateY(-28px); }
+.arc.right .slot:nth-child(2){ margin-right:-4vw; transform:translateY(-20px); }
+.arc.right .slot:nth-child(3){ margin-right:-4vw; transform:translateY(-4px); }
+.arc.right .slot:nth-child(4){ margin-right:-4vw; transform:translateY(20px); }
+.arc.right .slot:nth-child(5){ transform:translateY(32px); }
+.arc.left .slot:hover, .arc.right .slot:hover{ transform:translateY(-26px) !important; }
 
-/* ============ 하단 좌·우 카드 ============ */
+/* ============ 하단 좌·우 카드 도크 ============ */
 .dock{
-  position:absolute; left:0; right:0; bottom:0;
-  display:grid; grid-template-columns: minmax(420px, 1.05fr) minmax(360px, .95fr);
-  gap:24px;
-  padding:0 32px 28px;
+  position:absolute; left:50%; bottom:32px;
+  transform:translateX(-50%);
+  width:100%; max-width:1400px;
+  display:grid; grid-template-columns: minmax(380px, 1fr) minmax(320px, .82fr);
+  gap:28px;
+  padding:0 clamp(40px, 4vw, 80px);
   align-items:end;
   z-index:20;
 }
@@ -182,7 +187,7 @@ a,button{font-family:inherit; color:inherit; text-decoration:none}
 /* 좌측 — 로그인 카드 (강조) */
 .login{
   position:relative;
-  padding:24px 26px 22px;
+  padding:22px 24px 20px;
   background:
     linear-gradient(165deg, rgba(20,30,38,.96), rgba(10,15,22,.98));
   border:1px solid rgba(63,215,201,.42);
@@ -206,11 +211,11 @@ a,button{font-family:inherit; color:inherit; text-decoration:none}
   border-bottom:2px solid var(--cyan); border-right:2px solid var(--cyan);
 }
 .login .head{
-  display:flex; align-items:baseline; gap:14px; margin-bottom:18px;
-  padding-bottom:14px; border-bottom:1px solid var(--line);
+  display:flex; align-items:baseline; gap:12px; margin-bottom:16px;
+  padding-bottom:12px; border-bottom:1px solid var(--line);
 }
 .login .head b{
-  font-family:'Teko',sans-serif; font-size:30px; color:var(--ink-hi); letter-spacing:.06em;
+  font-family:'Teko',sans-serif; font-size:26px; color:var(--ink-hi); letter-spacing:.06em;
 }
 .login .head .badge{
   display:inline-flex; align-items:center; gap:6px;
@@ -223,17 +228,17 @@ a,button{font-family:inherit; color:inherit; text-decoration:none}
   margin-left:auto; font-size:11px; color:var(--ink-low);
 }
 .login .fields{
-  display:grid; grid-template-columns: 1fr 1fr; gap:14px; margin-bottom:18px;
+  display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:14px;
 }
 .login .f label{
   display:block; font-size:10px; letter-spacing:.34em;
   color:var(--ink-low); margin-bottom:6px;
 }
 .login .f input{
-  width:100%; padding:13px 15px;
+  width:100%; padding:11px 14px;
   background:rgba(7,9,14,.85); color:var(--ink-hi);
   border:1px solid var(--line-2); border-radius:3px;
-  font-size:15px; outline:none; font-family:inherit;
+  font-size:14px; outline:none; font-family:inherit;
   transition:border-color .15s, box-shadow .15s;
 }
 .login .f input:focus{
@@ -244,11 +249,11 @@ a,button{font-family:inherit; color:inherit; text-decoration:none}
 .login .cta-row{display:flex; gap:10px; align-items:stretch}
 .login .cta{
   flex:1;
-  display:flex; align-items:center; justify-content:center; gap:12px;
-  padding:16px 22px;
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  padding:14px 20px;
   background:var(--cyan); color:#062320;
   border:none; border-radius:3px;
-  font-size:14px; font-weight:800; letter-spacing:.26em;
+  font-size:13px; font-weight:800; letter-spacing:.26em;
   cursor:pointer;
   position:relative; overflow:hidden;
   transition:transform .12s, box-shadow .15s;
@@ -268,16 +273,17 @@ a,button{font-family:inherit; color:inherit; text-decoration:none}
 }
 .login .cta:hover::after{transform:translateX(100%)}
 .login .ghost{
-  padding:16px 18px;
+  padding:14px 16px;
   background:transparent; color:var(--ink);
   border:1px solid var(--line-2); border-radius:3px;
-  font-size:12px; letter-spacing:.2em; font-weight:600;
+  font-size:11px; letter-spacing:.2em; font-weight:600;
   cursor:pointer;
   transition:border-color .15s, color .15s;
+  white-space:nowrap;
 }
 .login .ghost:hover{border-color:var(--ink); color:var(--ink-hi)}
 .login .note{
-  margin-top:14px; font-size:11px; color:var(--ink-low); line-height:1.55;
+  margin-top:12px; font-size:11px; color:var(--ink-low); line-height:1.55;
   display:flex; align-items:center; gap:8px;
 }
 .login .note::before{
@@ -287,7 +293,7 @@ a,button{font-family:inherit; color:inherit; text-decoration:none}
 /* 우측 — 학원 안내 카드 (외부 링크) */
 .intro{
   position:relative;
-  padding:24px 26px 22px;
+  padding:22px 24px 20px;
   background:
     linear-gradient(165deg, rgba(20,22,30,.78), rgba(10,12,18,.88));
   border:1px solid var(--line-2);
@@ -297,23 +303,23 @@ a,button{font-family:inherit; color:inherit; text-decoration:none}
 }
 .intro:hover{ border-color:var(--cyan); transform:translateY(-2px) }
 .intro .head{
-  display:flex; align-items:baseline; gap:12px; margin-bottom:14px;
-  padding-bottom:12px; border-bottom:1px solid var(--line);
+  display:flex; align-items:baseline; gap:12px; margin-bottom:12px;
+  padding-bottom:10px; border-bottom:1px solid var(--line);
 }
 .intro .head b{
-  font-family:'Teko',sans-serif; font-size:24px; color:var(--ink-hi); letter-spacing:.06em;
+  font-family:'Teko',sans-serif; font-size:22px; color:var(--ink-hi); letter-spacing:.06em;
 }
 .intro .head .kicker{font-size:10px; letter-spacing:.34em; color:var(--ink-low)}
 .intro .body{
-  font-size:13.5px; color:var(--ink); line-height:1.7; margin-bottom:18px;
+  font-size:13px; color:var(--ink); line-height:1.65; margin-bottom:14px;
 }
 .intro .body b{color:var(--ink-hi); font-weight:600}
-.intro .links{display:flex; flex-direction:column; gap:8px}
+.intro .links{display:flex; flex-direction:column; gap:7px}
 .intro .link{
   display:flex; align-items:center; justify-content:space-between;
-  padding:14px 16px;
+  padding:11px 14px;
   background:rgba(255,255,255,.03); border:1px solid var(--line-2); border-radius:3px;
-  color:var(--ink-hi); font-size:13px; font-weight:600; letter-spacing:.04em;
+  color:var(--ink-hi); font-size:12.5px; font-weight:600; letter-spacing:.04em;
   transition:background .15s, border-color .15s, color .15s, transform .12s;
 }
 .intro .link:hover{
@@ -334,21 +340,21 @@ a,button{font-family:inherit; color:inherit; text-decoration:none}
 .intro .link:hover .arrow{ color:var(--cyan); }
 
 /* 모서리 데코 */
-.deco{position:absolute; color:var(--cyan); opacity:.5; font-family:'Teko',sans-serif; font-size:11px; letter-spacing:.5em; z-index:1; pointer-events:none}
-.deco.tl{top:78px; left:40px}
-.deco.tr{top:78px; right:40px}
-.deco.bl{bottom:8px; left:40px; font-size:9px; opacity:.3}
-.deco.br{bottom:8px; right:40px; font-size:9px; opacity:.3}
+.deco{position:absolute; color:var(--cyan); opacity:.45; font-family:'Teko',sans-serif; font-size:10px; letter-spacing:.5em; z-index:1; pointer-events:none}
+.deco.tl{top:88px; left:clamp(40px, 4vw, 80px)}
+.deco.tr{top:88px; right:clamp(40px, 4vw, 80px)}
+.deco.bl{display:none}
+.deco.br{display:none}
 
 @media (max-width:1200px){
-  .core h1{font-size:48px}
-  .arc .slot img{height:50vh}
-  .dock{grid-template-columns:1fr; gap:14px}
-  .login .fields{grid-template-columns:1fr 1fr}
+  .arc .slot img{height:40vh; max-height:380px}
+  .dock{grid-template-columns:1fr; gap:14px; max-width:760px}
+  .core{width:520px}
 }
 @media (max-width:760px){
   .login .fields{grid-template-columns:1fr}
   .top .crumb{display:none}
+  .arc .slot img{height:32vh}
 }
 </style>
 </head>
