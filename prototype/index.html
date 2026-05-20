@@ -9,31 +9,28 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="assets/app.css">
 <style>
-/* 배경 9명 에이전트 라인업 — 좌4+우5 분할, 가운데는 폼 자리로 비움 */
+/* 배경 9명 에이전트 라인업 — 화면 폭에 9명 균등, 폼 가운데 1명 정도만 살짝 겹침 */
 .hero-lineup{
   position:fixed; left:0; right:0; bottom:0;
   display:flex; align-items:flex-end; justify-content:space-between;
+  padding:0 1vw;
   pointer-events:none; z-index:-1;
-  opacity:.36;
-  filter:blur(.5px) saturate(.8);
-  mask-image:linear-gradient(to top, #000 58%, transparent 100%);
-  -webkit-mask-image:linear-gradient(to top, #000 58%, transparent 100%);
+  opacity:.45;
+  filter:saturate(.85);
+  mask-image:linear-gradient(to top, #000 65%, transparent 100%);
+  -webkit-mask-image:linear-gradient(to top, #000 65%, transparent 100%);
 }
-.hero-lineup .group{
-  display:flex; align-items:flex-end; flex-shrink:0;
-}
-.hero-lineup .group.left{ margin-left:-2.5vw; }
-.hero-lineup .group.right{ margin-right:-2.5vw; }
 .hero-lineup img{
-  height:76vh; width:auto;
+  width: calc(100% / 9 - 4px);
+  height:auto; max-height:62vh;
   object-fit:contain; object-position:bottom;
-  margin:0 -14px;
-  filter:drop-shadow(0 0 18px rgba(124,125,232,.35));
+  filter:drop-shadow(0 6px 14px rgba(7,7,17,.55));
 }
-.hero-lineup .group img:nth-child(odd){ transform:translateY(-10px); }
+.hero-lineup img:nth-child(even){ transform:translateY(-12px); }
+.hero-lineup img:nth-child(odd){ transform:translateY(0); }
 @media (max-width:900px){
-  .hero-lineup{ opacity:.22 }
-  .hero-lineup img{ height:60vh; margin:0 -22px }
+  .hero-lineup{ opacity:.28 }
+  .hero-lineup img{ width: calc(100% / 9 + 6px); max-height:42vh }
 }
 </style>
 <script defer src="assets/sound.js"></script>
@@ -84,21 +81,17 @@
 </div>
 <div class="fx"></div>
 
-<!-- 배경 9명 에이전트 라인업 — 좌측 4명 / 우측 5명, 가운데는 비워서 로그인 폼 가독성 확보 -->
+<!-- 배경 9명 에이전트 라인업 — 한 줄 균등 배치, 화면 폭의 1/9씩 -->
 <div class="hero-lineup" aria-hidden="true">
-  <div class="group left">
-    <img src="assets/characters/01-mina/full.png" alt="">
-    <img src="assets/characters/02-nova/full.png" alt="">
-    <img src="assets/characters/03-luna/full.png" alt="">
-    <img src="assets/characters/04-code/full.png" alt="">
-  </div>
-  <div class="group right">
-    <img src="assets/characters/05-ray/full.png" alt="">
-    <img src="assets/characters/06-fin/full.png" alt="">
-    <img src="assets/characters/07-blaze/full.png" alt="">
-    <img src="assets/characters/08-acy/full.png" alt="">
-    <img src="assets/characters/09-momo/full.png" alt="">
-  </div>
+  <img src="assets/characters/01-mina/full.png" alt="">
+  <img src="assets/characters/02-nova/full.png" alt="">
+  <img src="assets/characters/03-luna/full.png" alt="">
+  <img src="assets/characters/04-code/full.png" alt="">
+  <img src="assets/characters/05-ray/full.png" alt="">
+  <img src="assets/characters/06-fin/full.png" alt="">
+  <img src="assets/characters/07-blaze/full.png" alt="">
+  <img src="assets/characters/08-acy/full.png" alt="">
+  <img src="assets/characters/09-momo/full.png" alt="">
 </div>
 
 <main class="min-h-screen grid place-items-center px-4">
