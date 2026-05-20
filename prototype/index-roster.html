@@ -3,15 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>케빈샘 THE GAME — 시안 C · 에이전트 셀렉트</title>
+<title>케빈샘 THE GAME — 시안 C · 에이전트 셀렉트 v2</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Oswald:wght@600&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#0a0d14; --bg-2:#0f131c;
-  --line:rgba(255,255,255,.09); --line-2:rgba(255,255,255,.16);
+  --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.18); --line-3:rgba(255,255,255,.32);
   --ink-hi:#F5F7FA; --ink:#B0B6C5; --ink-low:#6E7385;
-  --cyan:#3FD7C9; --cyan-soft:#9BE8E0;
+  --cyan:#3FD7C9; --cyan-soft:#9BE8E0; --cyan-deep:#1A8B82;
   --gold:#F4C430;
 }
 *{margin:0;padding:0;box-sizing:border-box}
@@ -20,70 +20,112 @@ html,body{height:100%;background:var(--bg);color:var(--ink);font-family:'Pretend
 .tnum{font-variant-numeric:tabular-nums}
 a,button{font-family:inherit; color:inherit; text-decoration:none}
 
-/* 페이지 그리드: 상단·무대·하단 띠 */
+/* ============ 페이지 ============ */
 .page{
   position:fixed; inset:0;
-  display:grid; grid-template-rows: auto 1fr auto;
+  display:grid; grid-template-rows: auto 1fr;
   background:
-    radial-gradient(900px 500px at 50% 38%, rgba(63,215,201,.07), transparent 60%),
-    radial-gradient(700px 400px at 50% 110%, rgba(244,196,48,.04), transparent 60%),
+    radial-gradient(900px 500px at 50% 36%, rgba(63,215,201,.08), transparent 60%),
+    radial-gradient(600px 360px at 18% 92%, rgba(63,215,201,.05), transparent 60%),
+    radial-gradient(540px 320px at 86% 92%, rgba(244,196,48,.04), transparent 60%),
     var(--bg);
 }
 
-/* 상단 */
+/* ============ 상단 ============ */
 .top{
   display:flex; align-items:center; justify-content:space-between;
-  padding:20px 36px;
+  padding:22px 40px;
+  z-index:30; position:relative;
 }
 .top .brand{display:flex; align-items:center; gap:12px}
-.top .mark{width:36px;height:40px; display:grid; place-items:center;
+.top .mark{
+  width:38px;height:42px; display:grid; place-items:center;
   background:linear-gradient(135deg,#13161f,#0a0d14);
   border:1px solid var(--line-2); color:var(--cyan);
   clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
-  font-weight:800; font-size:14px;
+  font-weight:800; font-size:15px;
 }
-.top .name b{font-size:14px; letter-spacing:.06em; color:var(--ink-hi); display:block}
+.top .name b{font-size:15px; letter-spacing:.06em; color:var(--ink-hi); display:block; line-height:1.1}
 .top .name span{font-size:10px; letter-spacing:.42em; color:var(--ink-low)}
-.top .crumb{display:flex; align-items:center; gap:12px; font-size:11px; letter-spacing:.32em; color:var(--ink-low)}
+.top .crumb{display:flex; align-items:center; gap:14px; font-size:11px; letter-spacing:.36em; color:var(--ink-low)}
 .top .crumb .now{color:var(--cyan)}
-.top .meta{display:flex; gap:18px; font-size:11px; letter-spacing:.28em; color:var(--ink-low)}
+.top .crumb .dot{width:3px;height:3px;border-radius:50%;background:var(--line-2)}
+.top .meta{display:flex; align-items:center; gap:18px; font-size:11px; letter-spacing:.28em; color:var(--ink-low)}
+.top .meta .live{display:inline-flex; align-items:center; gap:6px}
+.top .meta .live::before{content:""; width:6px;height:6px;border-radius:50%; background:var(--cyan); box-shadow:0 0 8px var(--cyan); animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
 
-/* 무대 */
+/* ============ 무대 ============ */
 .stage{
   position:relative;
-  display:grid; place-items:center;
-  padding:8px 32px 16px;
+  padding:0;
   min-height:0;
+  overflow:hidden;
 }
 
 /* 가운데 엠블럼 + 슬로건 */
 .core{
-  position:relative; z-index:5;
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%, -56%);
   text-align:center;
+  z-index:5;
   pointer-events:none;
+  width:680px; max-width:84vw;
 }
 .core .emblem{
-  width:144px; height:160px; margin:0 auto 18px;
+  width:128px; height:142px; margin:0 auto 22px;
   position:relative;
   display:grid; place-items:center;
 }
-.core .emblem::before, .core .emblem::after{
-  content:""; position:absolute; inset:0;
+.core .emblem .ring{
+  position:absolute; inset:0;
   border:1px solid var(--line-2);
   clip-path:polygon(50% 0,100% 28%,100% 72%,50% 100%,0 72%,0 28%);
 }
-.core .emblem::after{
-  inset:10px; border-color:var(--cyan); opacity:.45;
+.core .emblem .ring.inner{
+  inset:10px; border-color:var(--cyan); opacity:.55;
 }
-.core .emblem .glyph{font-size:42px; color:var(--cyan); position:relative; z-index:2}
-.core .kicker{font-size:11px; letter-spacing:.5em; color:var(--cyan); margin-bottom:14px}
-.core h1{font-size:54px; color:var(--ink-hi); line-height:.92}
-.core h1 .accent{color:var(--cyan)}
-.core .sub{margin-top:14px; font-size:15px; color:var(--ink); max-width:540px; margin-left:auto; margin-right:auto; line-height:1.55}
+.core .emblem .ring.glow{
+  inset:-4px; border:1px solid var(--cyan); opacity:0;
+  animation:emblemPulse 3.4s ease-in-out infinite;
+}
+@keyframes emblemPulse{
+  0%,100%{ opacity:0; transform:scale(1) }
+  50%{ opacity:.55; transform:scale(1.04) }
+}
+.core .emblem .glyph{font-size:44px; color:var(--cyan); position:relative; z-index:3; text-shadow:0 0 24px rgba(63,215,201,.5)}
+.core .emblem .tick{
+  position:absolute; width:8px; height:1px; background:var(--cyan); opacity:.7;
+}
+.core .emblem .tick.t1{top:8px; left:50%; transform:translateX(-50%) rotate(90deg)}
+.core .emblem .tick.t2{bottom:8px; left:50%; transform:translateX(-50%) rotate(90deg)}
+.core .emblem .tick.t3{top:50%; left:6px; transform:translateY(-50%)}
+.core .emblem .tick.t4{top:50%; right:6px; transform:translateY(-50%)}
+
+.core .kicker{
+  font-family:'Teko',sans-serif;
+  font-size:14px; letter-spacing:.6em; color:var(--cyan); margin-bottom:18px;
+  display:inline-flex; align-items:center; gap:14px;
+}
+.core .kicker::before, .core .kicker::after{
+  content:""; width:36px; height:1px; background:var(--cyan); opacity:.5;
+}
+.core h1{
+  font-family:'Teko','Oswald',sans-serif;
+  font-size:62px; color:var(--ink-hi); line-height:.96;
+  letter-spacing:.02em;
+}
+.core h1 .accent{color:var(--cyan); text-shadow:0 0 32px rgba(63,215,201,.35)}
+.core h1 .small{font-size:.5em; letter-spacing:.16em; color:var(--ink-low); display:block; margin-top:6px; font-weight:500}
+.core .sub{
+  margin-top:18px; font-size:15px; color:var(--ink);
+  max-width:580px; margin-left:auto; margin-right:auto; line-height:1.65;
+}
+.core .sub b{color:var(--ink-hi); font-weight:600}
 
 /* 좌·우 캐릭터 호 도열 */
 .arc{
-  position:absolute; top:0; bottom:120px;
+  position:absolute; top:7%; bottom:24vh;
   display:flex; align-items:flex-end;
   pointer-events:none; z-index:2;
 }
@@ -92,89 +134,221 @@ a,button{font-family:inherit; color:inherit; text-decoration:none}
 .arc .slot{
   position:relative;
   pointer-events:auto; cursor:pointer;
-  filter:saturate(.75) brightness(.92);
-  transition:filter .2s, transform .2s;
+  filter:saturate(.7) brightness(.88);
+  transition:filter .25s, transform .25s;
 }
 .arc .slot img{
-  height:62vh; width:auto;
+  height:60vh; max-height:580px; width:auto;
   object-fit:contain; object-position:bottom;
   display:block;
 }
 .arc .slot .tag{
-  position:absolute; left:50%; bottom:6%;
+  position:absolute; left:50%; bottom:8%;
   transform:translateX(-50%);
-  padding:5px 11px;
-  background:rgba(10,13,20,.85); border:1px solid var(--line-2);
-  font-size:10px; letter-spacing:.28em; color:var(--ink);
+  padding:7px 13px;
+  background:rgba(10,13,20,.92); border:1px solid var(--cyan);
+  font-size:10px; letter-spacing:.32em; color:var(--cyan); font-weight:600;
   white-space:nowrap;
-  opacity:0; transition:opacity .2s, transform .2s;
+  opacity:0; transition:opacity .25s, transform .25s;
   pointer-events:none;
+  box-shadow:0 6px 18px rgba(0,0,0,.4), 0 0 16px rgba(63,215,201,.25);
 }
-.arc .slot:hover{ filter:saturate(1) brightness(1.05); transform:translateY(-8px); z-index:10; }
-.arc .slot:hover .tag{ opacity:1; transform:translate(-50%, -8px); color:var(--cyan); border-color:var(--cyan); }
+.arc .slot:hover{ filter:saturate(1.05) brightness(1.06); transform:translateY(-14px); z-index:10; }
+.arc .slot:hover .tag{ opacity:1; transform:translate(-50%, -10px); }
 
-/* 좌측 4명 위치 — 호의 왼쪽 절반 */
-.arc.left .slot:nth-child(1){ margin-left:-2vw; transform:translateY(8px); }
-.arc.left .slot:nth-child(2){ margin-left:-7vw; transform:translateY(-10px); }
-.arc.left .slot:nth-child(3){ margin-left:-7vw; transform:translateY(-26px); }
-.arc.left .slot:nth-child(4){ margin-left:-7vw; transform:translateY(-30px); }
-/* 우측 5명 위치 */
-.arc.right .slot:nth-child(1){ margin-right:-7vw; transform:translateY(-30px); }
-.arc.right .slot:nth-child(2){ margin-right:-7vw; transform:translateY(-26px); }
-.arc.right .slot:nth-child(3){ margin-right:-7vw; transform:translateY(-10px); }
-.arc.right .slot:nth-child(4){ margin-right:-7vw; transform:translateY(8px); }
-.arc.right .slot:nth-child(5){ margin-right:-2vw; transform:translateY(20px); }
-.arc.left .slot:hover, .arc.right .slot:hover{ transform:translateY(-22px) !important; }
+/* 좌측 4명 호 도열 — 안쪽으로 갈수록 위로 */
+.arc.left .slot:nth-child(1){ margin-left:-3vw; transform:translateY(20px); }
+.arc.left .slot:nth-child(2){ margin-left:-7.5vw; transform:translateY(-4px); }
+.arc.left .slot:nth-child(3){ margin-left:-7.5vw; transform:translateY(-22px); }
+.arc.left .slot:nth-child(4){ margin-left:-7.5vw; transform:translateY(-30px); }
+/* 우측 5명 호 */
+.arc.right .slot:nth-child(1){ margin-right:-7.5vw; transform:translateY(-30px); }
+.arc.right .slot:nth-child(2){ margin-right:-7.5vw; transform:translateY(-22px); }
+.arc.right .slot:nth-child(3){ margin-right:-7.5vw; transform:translateY(-4px); }
+.arc.right .slot:nth-child(4){ margin-right:-7.5vw; transform:translateY(20px); }
+.arc.right .slot:nth-child(5){ margin-right:-3vw; transform:translateY(34px); }
+.arc.left .slot:hover, .arc.right .slot:hover{ transform:translateY(-28px) !important; }
 
-/* 하단 ENTER 띠 */
-.enter{
-  display:flex; align-items:center; gap:18px;
-  padding:18px 32px;
-  background:linear-gradient(180deg, rgba(10,13,20,.5), rgba(10,13,20,.95));
-  border-top:1px solid var(--line);
-  backdrop-filter:blur(8px);
-  z-index:6; position:relative;
+/* ============ 하단 좌·우 카드 ============ */
+.dock{
+  position:absolute; left:0; right:0; bottom:0;
+  display:grid; grid-template-columns: minmax(420px, 1.05fr) minmax(360px, .95fr);
+  gap:24px;
+  padding:0 32px 28px;
+  align-items:end;
+  z-index:20;
 }
-.enter .ribbon{
-  display:flex; align-items:baseline; gap:14px; padding-right:18px;
-  border-right:1px solid var(--line);
+
+/* 좌측 — 로그인 카드 (강조) */
+.login{
+  position:relative;
+  padding:24px 26px 22px;
+  background:
+    linear-gradient(165deg, rgba(20,30,38,.96), rgba(10,15,22,.98));
+  border:1px solid rgba(63,215,201,.42);
+  border-radius:4px;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.05),
+    inset 0 0 30px rgba(63,215,201,.10),
+    0 18px 50px rgba(0,0,0,.5),
+    0 0 0 1px rgba(63,215,201,.08);
 }
-.enter .ribbon b{font-family:'Teko',sans-serif; font-size:26px; color:var(--ink-hi); letter-spacing:.04em}
-.enter .ribbon span{font-size:10px; letter-spacing:.42em; color:var(--ink-low)}
-.enter .fields{display:flex; gap:14px; align-items:center; flex:1}
-.enter .fields .f{display:flex; flex-direction:column; gap:4px}
-.enter .fields .f label{font-size:10px; letter-spacing:.32em; color:var(--ink-low)}
-.enter .fields .f input{
-  background:rgba(255,255,255,.04); color:var(--ink-hi);
+.login::before{
+  /* 좌상단 코너 데코 */
+  content:""; position:absolute; top:-1px; left:-1px;
+  width:28px; height:28px;
+  border-top:2px solid var(--cyan); border-left:2px solid var(--cyan);
+}
+.login::after{
+  /* 우하단 코너 데코 */
+  content:""; position:absolute; bottom:-1px; right:-1px;
+  width:28px; height:28px;
+  border-bottom:2px solid var(--cyan); border-right:2px solid var(--cyan);
+}
+.login .head{
+  display:flex; align-items:baseline; gap:14px; margin-bottom:18px;
+  padding-bottom:14px; border-bottom:1px solid var(--line);
+}
+.login .head b{
+  font-family:'Teko',sans-serif; font-size:30px; color:var(--ink-hi); letter-spacing:.06em;
+}
+.login .head .badge{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:4px 10px;
+  background:rgba(63,215,201,.12); border:1px solid rgba(63,215,201,.4);
+  font-size:10px; letter-spacing:.32em; color:var(--cyan); font-weight:600;
+}
+.login .head .badge::before{content:""; width:6px;height:6px; background:var(--cyan); border-radius:50%; box-shadow:0 0 8px var(--cyan)}
+.login .help-tag{
+  margin-left:auto; font-size:11px; color:var(--ink-low);
+}
+.login .fields{
+  display:grid; grid-template-columns: 1fr 1fr; gap:14px; margin-bottom:18px;
+}
+.login .f label{
+  display:block; font-size:10px; letter-spacing:.34em;
+  color:var(--ink-low); margin-bottom:6px;
+}
+.login .f input{
+  width:100%; padding:13px 15px;
+  background:rgba(7,9,14,.85); color:var(--ink-hi);
   border:1px solid var(--line-2); border-radius:3px;
-  padding:9px 13px; font-size:14px; outline:none; font-family:inherit;
-  width:200px;
+  font-size:15px; outline:none; font-family:inherit;
+  transition:border-color .15s, box-shadow .15s;
 }
-.enter .fields .f input.code{letter-spacing:.5em; text-align:center; width:130px}
-.enter .fields .f input:focus{border-color:var(--cyan)}
-.enter .cta{
-  margin-left:auto;
-  padding:14px 32px;
+.login .f input:focus{
+  border-color:var(--cyan);
+  box-shadow:0 0 0 3px rgba(63,215,201,.15);
+}
+.login .f input.code{ letter-spacing:.5em; text-align:center; font-weight:600; }
+.login .cta-row{display:flex; gap:10px; align-items:stretch}
+.login .cta{
+  flex:1;
+  display:flex; align-items:center; justify-content:center; gap:12px;
+  padding:16px 22px;
   background:var(--cyan); color:#062320;
   border:none; border-radius:3px;
-  font-size:14px; font-weight:700; letter-spacing:.22em;
-  cursor:pointer; display:flex; align-items:center; gap:10px;
-  transition:background .15s, transform .1s;
+  font-size:14px; font-weight:800; letter-spacing:.26em;
+  cursor:pointer;
+  position:relative; overflow:hidden;
+  transition:transform .12s, box-shadow .15s;
+  box-shadow:0 6px 20px rgba(63,215,201,.32), inset 0 1px 0 rgba(255,255,255,.4);
 }
-.enter .cta:hover{background:var(--cyan-soft); transform:translateY(-1px)}
-.enter .help{font-size:11px; color:var(--ink-low); border-left:1px solid var(--line); padding-left:18px}
-.enter .help a{color:var(--ink); border-bottom:1px dotted var(--line-2)}
-.enter .help a:hover{color:var(--cyan); border-bottom-color:var(--cyan)}
+.login .cta:hover{
+  transform:translateY(-1px);
+  box-shadow:0 10px 26px rgba(63,215,201,.45), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.login .cta svg{transition:transform .15s}
+.login .cta:hover svg{transform:translateX(4px)}
+.login .cta::after{
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(120deg, transparent 30%, rgba(255,255,255,.18) 50%, transparent 70%);
+  transform:translateX(-100%);
+  transition:transform .6s;
+}
+.login .cta:hover::after{transform:translateX(100%)}
+.login .ghost{
+  padding:16px 18px;
+  background:transparent; color:var(--ink);
+  border:1px solid var(--line-2); border-radius:3px;
+  font-size:12px; letter-spacing:.2em; font-weight:600;
+  cursor:pointer;
+  transition:border-color .15s, color .15s;
+}
+.login .ghost:hover{border-color:var(--ink); color:var(--ink-hi)}
+.login .note{
+  margin-top:14px; font-size:11px; color:var(--ink-low); line-height:1.55;
+  display:flex; align-items:center; gap:8px;
+}
+.login .note::before{
+  content:""; width:14px; height:1px; background:var(--line-2); flex-shrink:0;
+}
+
+/* 우측 — 학원 안내 카드 (외부 링크) */
+.intro{
+  position:relative;
+  padding:24px 26px 22px;
+  background:
+    linear-gradient(165deg, rgba(20,22,30,.78), rgba(10,12,18,.88));
+  border:1px solid var(--line-2);
+  border-radius:4px;
+  box-shadow:0 14px 36px rgba(0,0,0,.4);
+  transition:border-color .2s, transform .2s;
+}
+.intro:hover{ border-color:var(--cyan); transform:translateY(-2px) }
+.intro .head{
+  display:flex; align-items:baseline; gap:12px; margin-bottom:14px;
+  padding-bottom:12px; border-bottom:1px solid var(--line);
+}
+.intro .head b{
+  font-family:'Teko',sans-serif; font-size:24px; color:var(--ink-hi); letter-spacing:.06em;
+}
+.intro .head .kicker{font-size:10px; letter-spacing:.34em; color:var(--ink-low)}
+.intro .body{
+  font-size:13.5px; color:var(--ink); line-height:1.7; margin-bottom:18px;
+}
+.intro .body b{color:var(--ink-hi); font-weight:600}
+.intro .links{display:flex; flex-direction:column; gap:8px}
+.intro .link{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 16px;
+  background:rgba(255,255,255,.03); border:1px solid var(--line-2); border-radius:3px;
+  color:var(--ink-hi); font-size:13px; font-weight:600; letter-spacing:.04em;
+  transition:background .15s, border-color .15s, color .15s, transform .12s;
+}
+.intro .link:hover{
+  background:rgba(63,215,201,.08); border-color:var(--cyan); color:var(--cyan);
+  transform:translateX(4px);
+}
+.intro .link.primary{
+  background:rgba(63,215,201,.08); border-color:rgba(63,215,201,.45);
+  color:var(--cyan-soft);
+}
+.intro .link.primary:hover{ background:rgba(63,215,201,.15); border-color:var(--cyan); color:var(--cyan) }
+.intro .link span.lbl{display:flex; align-items:center; gap:10px}
+.intro .link span.lbl em{
+  font-style:normal; font-size:10px; letter-spacing:.32em; color:var(--ink-low);
+  font-weight:500;
+}
+.intro .link .arrow{display:flex; align-items:center; gap:6px; font-size:11px; color:var(--ink-low); letter-spacing:.22em}
+.intro .link:hover .arrow{ color:var(--cyan); }
 
 /* 모서리 데코 */
-.deco{position:absolute; color:var(--cyan); opacity:.4; font-family:'Teko',sans-serif; font-size:11px; letter-spacing:.5em; z-index:1}
-.deco.tl{top:64px; left:36px}
-.deco.tr{top:64px; right:36px}
+.deco{position:absolute; color:var(--cyan); opacity:.5; font-family:'Teko',sans-serif; font-size:11px; letter-spacing:.5em; z-index:1; pointer-events:none}
+.deco.tl{top:78px; left:40px}
+.deco.tr{top:78px; right:40px}
+.deco.bl{bottom:8px; left:40px; font-size:9px; opacity:.3}
+.deco.br{bottom:8px; right:40px; font-size:9px; opacity:.3}
 
-@media (max-width:1100px){
-  .core h1{font-size:40px}
+@media (max-width:1200px){
+  .core h1{font-size:48px}
   .arc .slot img{height:50vh}
-  .enter .fields .f input{width:150px}
+  .dock{grid-template-columns:1fr; gap:14px}
+  .login .fields{grid-template-columns:1fr 1fr}
+}
+@media (max-width:760px){
+  .login .fields{grid-template-columns:1fr}
+  .top .crumb{display:none}
 }
 </style>
 </head>
@@ -190,18 +364,23 @@ a,button{font-family:inherit; color:inherit; text-decoration:none}
     </div>
     <div class="crumb">
       <span>SELECT</span>
-      <span>·</span>
+      <span class="dot"></span>
       <span class="now">AGENT</span>
-      <span>·</span>
+      <span class="dot"></span>
       <span>ENTER</span>
     </div>
-    <div class="meta">SEASON 1 · 2026</div>
+    <div class="meta">
+      <span class="live">SEASON 1 · LIVE</span>
+      <span>2026 SPRING</span>
+    </div>
   </header>
 
   <!-- 무대 -->
   <main class="stage">
-    <span class="deco tl">// LOBBY-INIT</span>
-    <span class="deco tr">VER · C // ROSTER</span>
+    <span class="deco tl">// SYSTEM ONLINE</span>
+    <span class="deco tr">VER · C-2 // ROSTER</span>
+    <span class="deco bl">LOBBY-INIT · OK</span>
+    <span class="deco br">9 AGENTS LOADED</span>
 
     <!-- 좌측 호 (4명) -->
     <div class="arc left" aria-hidden="true">
@@ -220,27 +399,83 @@ a,button{font-family:inherit; color:inherit; text-decoration:none}
       <div class="slot"><img src="assets/characters/09-momo/full.png" alt=""><span class="tag">MOMO · 기획·조율</span></div>
     </div>
 
-    <!-- 가운데 엠블럼 -->
+    <!-- 가운데 엠블럼 + 슬로건 -->
     <div class="core">
-      <div class="emblem"><span class="glyph">◈</span></div>
+      <div class="emblem">
+        <span class="ring"></span>
+        <span class="ring inner"></span>
+        <span class="ring glow"></span>
+        <span class="tick t1"></span><span class="tick t2"></span>
+        <span class="tick t3"></span><span class="tick t4"></span>
+        <span class="glyph">◈</span>
+      </div>
       <div class="kicker">SELECT YOUR AGENT</div>
-      <h1>너의 <span class="accent">9개월</span> 코딩 미션</h1>
-      <p class="sub">9명의 연구원 중 한 명을 골라 시즌을 시작합니다. 능력치·시그니처·시작 스킨이 모두 다릅니다.</p>
+      <h1>
+        <span class="accent">캐릭터</span>를 골라,<br>
+        너의 <span class="accent">코드</span>를 쓰라.
+        <span class="small">— BEGIN YOUR SEASON</span>
+      </h1>
+      <p class="sub">9명의 연구원 중 한 명을 골라 시즌을 시작합니다.<br><b>능력치·시그니처·시작 스킨</b>이 모두 다릅니다.</p>
+    </div>
+
+    <!-- 하단 좌·우 카드 도크 -->
+    <div class="dock">
+
+      <!-- 좌측 — 로그인 (강조) -->
+      <section class="login">
+        <div class="head">
+          <b>ENTER THE GAME</b>
+          <span class="badge">학원생 전용</span>
+          <span class="help-tag">이름 + 4자리 인증번호</span>
+        </div>
+        <div class="fields">
+          <div class="f">
+            <label>RESEARCHER · 연구원 이름</label>
+            <input type="text" value="김게임" placeholder="이름을 입력하세요">
+          </div>
+          <div class="f">
+            <label>ACCESS CODE · 4자리 번호</label>
+            <input type="password" class="code" value="••••" maxlength="4" placeholder="• • • •">
+          </div>
+        </div>
+        <div class="cta-row">
+          <button class="cta" onclick="location.href='index.html'">
+            CONNECT
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          <button class="ghost" type="button">번호 분실</button>
+        </div>
+        <div class="note">외부 계정 없이 학원에서 받은 인증번호로 진입합니다. (계획서 §7.8 · 어린 학생 보호)</div>
+      </section>
+
+      <!-- 우측 — 학원 안내 (외부 링크) -->
+      <aside class="intro">
+        <div class="head">
+          <b>NEW HERE?</b>
+          <span class="kicker">외부 방문자</span>
+        </div>
+        <div class="body">
+          케빈샘 AI코딩학원이 처음이신가요?<br>
+          학원의 <b>교육 철학·과정·캠퍼스</b>가 궁금하다면 본원 홈페이지로 이동하세요.
+        </div>
+        <div class="links">
+          <a class="link primary" href="https://kevinsam.com" target="_blank" rel="noopener">
+            <span class="lbl">학원 홈페이지 · 과정 안내<em>kevinsam.com</em></span>
+            <span class="arrow">LEARN MORE →</span>
+          </a>
+          <a class="link" href="#">
+            <span class="lbl">학부모 안내<em>요금·시간표·상담</em></span>
+            <span class="arrow">VIEW →</span>
+          </a>
+          <a class="link" href="character.html">
+            <span class="lbl">9명 캐릭터 둘러보기<em>로스터 갤러리</em></span>
+            <span class="arrow">EXPLORE →</span>
+          </a>
+        </div>
+      </aside>
+
     </div>
   </main>
-
-  <!-- 하단 ENTER 띠 -->
-  <footer class="enter">
-    <div class="ribbon"><b>ENTER</b><span>THE GAME</span></div>
-    <div class="fields">
-      <div class="f"><label>RESEARCHER</label><input type="text" value="김게임"></div>
-      <div class="f"><label>ACCESS CODE</label><input type="password" class="code" value="••••" maxlength="4"></div>
-    </div>
-    <button class="cta" onclick="location.href='index.html'">CONNECT
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-    </button>
-    <div class="help">처음이세요?<br><a href="#">학원 소개 →</a></div>
-  </footer>
 
 </div>
 
