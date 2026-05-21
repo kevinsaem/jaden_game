@@ -1,13 +1,16 @@
-name: Deploy prototype to GitHub Pages
+name: Deploy site to GitHub Pages
 
-# prototype/ 폴더(MVP 3화면 시안)를 GitHub Pages로 배포한다.
-# main 에 prototype/ 변경이 푸시되면 자동 실행. 수동 실행도 가능.
+# 학원 사이트(루트의 index/lobby/mission + assets)를 GitHub Pages로 배포한다.
+# main에 관련 파일 변경이 푸시되면 자동 실행. 수동 실행도 가능.
 
 on:
   push:
     branches: [main]
     paths:
-      - 'prototype/**'
+      - 'index.html'
+      - 'lobby.html'
+      - 'mission.html'
+      - 'assets/**'
       - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 
@@ -30,17 +33,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 저장소 Pages 를 자동 활성화(가능한 플랜일 때). 수동 설정 불필요.
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
 
-      # prototype/ 폴더만 Pages 아티팩트로 업로드
-      - name: Upload prototype artifact
+      # 배포 산출물 staging — 루트의 3개 페이지 + assets만 _site에 모은다
+      # prototype/, docs/, references/는 배포 제외
+      - name: Stage site for Pages
+        run: |
+          mkdir -p _site
+          cp index.html lobby.html mission.html _site/
+          cp -r assets _site/
+
+      - name: Upload pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: prototype
+          path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment

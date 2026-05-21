@@ -3,333 +3,440 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>캐릭터 선택 — 케빈샘 THE GAME</title>
+<title>캐릭터 선택 · 케빈샘AI코딩학원</title>
+<link rel="icon" type="image/png" href="assets/favicon/favicon.png">
+<link rel="apple-touch-icon" href="assets/favicon/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Oswald:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/shell.css">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="assets/app.css">
-<style>
-/* 캐릭터 선택 페이지 — 9명 한 화면 표시, '이 캐릭터로 시작' 버튼 상시 가시 */
-.char-grid{
-  display:grid; gap:8px; height:100%;
-  grid-template-columns:repeat(3,1fr);
-  grid-template-rows:repeat(3,1fr);
-}
-.char-grid .mcard{position:relative;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:0}
-.char-grid .mcard > .portrait-wrap{flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center}
-.char-grid .mcard > .portrait-wrap > div{width:100%;height:100%}
-.char-grid .mcard > .portrait-wrap img,
-.char-grid .mcard > .portrait-wrap svg{width:100%;height:100%;object-fit:cover;display:block}
-.char-grid .mcard .meta{
-  position:absolute;left:0;right:0;bottom:0;
-  padding:6px 9px;
-  background:linear-gradient(to top, rgba(7,7,17,.95), rgba(7,7,17,.55) 60%, transparent);
-  pointer-events:none;
-  text-align:left;
-}
-.char-grid .mcard .meta .nm{font-size:13px;font-weight:700;color:var(--ink-hi);line-height:1.15}
-.char-grid .mcard .meta .tg{font-size:10px;color:var(--ink-low);margin-top:1px}
-
-/* 우측 aside — 그리드 행 분배, 버튼은 항상 마지막에 고정 */
-.char-aside{
-  display:grid; gap:10px; height:100%; overflow:hidden;
-  grid-template-rows: auto auto auto auto;
-}
-.char-aside .preview-card{padding:14px;display:flex;flex-direction:column;gap:6px}
-.char-aside .preview-card .preview-img{
-  position:relative; max-height:26vh; min-height:140px;
-  display:flex; justify-content:center; align-items:flex-end;
-  border:1px solid var(--line-soft); border-radius:10px; overflow:hidden;
-  background:rgba(7,7,17,.4);
-}
-.char-aside .preview-card .preview-img > div{width:100%;height:100%;display:flex;justify-content:center;align-items:flex-end}
-.char-aside .preview-card .preview-img img{max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain;display:block}
-.char-aside .preview-card .preview-img svg{width:100%;height:100%;display:block}
-.char-aside .preview-card .nick-row{display:flex;align-items:center;gap:8px}
-.char-aside .preview-card .nick-row label{font-size:11px;color:var(--ink-low);white-space:nowrap}
-.char-aside .preview-card .nick-row input{
-  flex:1;padding:7px 10px;background:#0d0f22;color:var(--ink-hi);
-  border:1px solid var(--line-soft);border-radius:6px;outline:none;font-size:13px;
-}
-.char-aside .stats-card{padding:12px 14px}
-.char-aside .stats-card .sig-box{padding:7px 10px;margin-bottom:8px;border:1px solid var(--line-soft);border-radius:7px;background:rgba(63,215,201,.06)}
-.char-aside .stats-card .sig-box .sn{font-size:13px;font-weight:700;color:var(--ink-hi);line-height:1.2}
-.char-aside .stats-card .sig-box .sd{font-size:11px;color:var(--ink-low);margin-top:2px;line-height:1.35}
-.char-aside .stats-card .stat-row{display:flex;align-items:center;gap:8px;font-size:11px;margin-bottom:4px}
-.char-aside .stats-card .stat-row:last-child{margin-bottom:0}
-.char-aside .stats-card .stat-row .lbl{width:50px;color:var(--ink-low)}
-.char-aside .stats-card .stat-row .bar-track{flex:1;height:5px;border-radius:3px;background:#0d0f22;overflow:hidden}
-.char-aside .stats-card .stat-row .bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,#3FD7C9,#7C7DE8)}
-.char-aside .stats-card .stat-row .val{width:18px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-hi)}
-.char-aside .stats-card .skin-row{margin-top:8px;display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line-soft);border-radius:6px}
-.char-aside .stats-card .skin-row .sw{width:22px;height:22px;border-radius:50%;flex-shrink:0;display:grid;place-items:center}
-.char-aside .stats-card .skin-row .sn{font-size:11px;color:var(--ink-low);line-height:1.1}
-.char-aside .stats-card .skin-row .sv{font-size:12px;color:var(--ink-hi);line-height:1.2}
-.char-aside .shop-mini{padding:8px 12px;font-size:11px;color:var(--ink-low);display:flex;align-items:center;gap:10px}
-.char-aside .shop-mini .icos{display:flex;gap:5px;flex-shrink:0}
-.char-aside .shop-mini .icos svg{width:14px;height:14px;color:#F4C430}
-.char-aside .cta-row{display:flex;gap:10px}
-.char-aside .cta-row .btn-edge{padding:12px 16px;font-size:13px}
-.char-aside .cta-row .btn-mega{flex:1;padding:13px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px}
-
-/* 헤더 컴팩트 */
-.char-head{padding:10px 18px 6px;display:flex;align-items:baseline;justify-content:space-between;flex-shrink:0}
-.char-head .ttl{font-size:20px;line-height:1.1}
-.char-head .sub{font-size:11px;color:var(--ink-low);margin-top:2px}
-</style>
-<script defer src="assets/sound.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{overflow:hidden}
+body{
+  background:
+    radial-gradient(1200px 700px at 30% 40%, rgba(63,215,201,.10), transparent 65%),
+    radial-gradient(800px 500px at 88% 88%, rgba(63,215,201,.05), transparent 60%),
+    linear-gradient(180deg, #050810 0%, #0a0d14 100%) !important;
+  color:var(--ink);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:1;
+  background:repeating-linear-gradient(0deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px);
+  mix-blend-mode:overlay;
+}
+body::after{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:1;
+  background:radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,.55) 100%);
+}
+
+/* ===== 헤더 ===== */
+.ch-top{
+  position:relative; z-index:30;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:18px clamp(28px, 3vw, 56px);
+  max-width:1700px; margin:0 auto; width:100%; gap:24px;
+}
+.ch-top .brand{display:flex;align-items:center;gap:14px;text-decoration:none}
+.ch-top .brand .mark{
+  width:42px;height:46px;display:grid;place-items:center;
+  background:linear-gradient(135deg,#13161f,#070a10);
+  border:1px solid var(--line-2); color:var(--cyan);
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  font-weight:800; font-size:16px;
+}
+.ch-top .brand .name b{font-size:14px;letter-spacing:.1em;color:var(--ink-hi);display:block;line-height:1.15;font-weight:800;font-family:'Pretendard',sans-serif}
+.ch-top .brand .name span{font-size:9.5px;letter-spacing:.46em;color:var(--ink-low);font-family:'Pretendard',sans-serif}
+
+.ch-top .crumb{display:flex;align-items:center;gap:14px;font-family:'Teko',sans-serif;font-size:12px;letter-spacing:.34em;color:var(--ink-low)}
+.ch-top .crumb .dot{width:3px;height:3px;border-radius:50%;background:var(--line-2)}
+.ch-top .crumb .now{color:var(--cyan)}
+
+.back-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:9px 16px;
+  background:rgba(12,16,25,.7);
+  border:1px solid var(--line-2); border-radius:3px;
+  color:var(--ink); text-decoration:none;
+  font-family:'Teko',sans-serif; font-size:12px; letter-spacing:.32em;
+  transition:border-color .15s, color .15s, transform .12s;
+}
+.back-btn:hover{border-color:var(--cyan); color:var(--cyan); transform:translateX(-3px)}
+
+/* ===== 본문 ===== */
+.ch-main{
+  position:relative; z-index:5;
+  display:grid; grid-template-columns: 1fr 1.15fr;
+  gap:24px;
+  padding:0 clamp(28px, 3vw, 56px) 16px;
+  max-width:1700px; margin:0 auto; width:100%;
+  min-height:0;
+  height:calc(100vh - 84px - 60px - 84px); /* top + footer + bottom CTA */
+}
+
+/* 좌측 — 9캐릭 그리드 */
+.roster{
+  display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr);
+  gap:10px; min-height:0;
+}
+.agent-thumb{
+  position:relative;
+  background:linear-gradient(180deg, rgba(20,28,36,.7), rgba(7,10,16,.92));
+  border:1px solid var(--line-2);
+  border-radius:4px;
+  overflow:hidden;
+  cursor:pointer;
+  display:flex; flex-direction:column;
+  transition:border-color .18s, transform .18s, box-shadow .18s;
+}
+.agent-thumb:hover{
+  border-color:var(--ink); transform:translateY(-3px);
+  box-shadow:0 12px 28px rgba(0,0,0,.4);
+}
+.agent-thumb.active{
+  border-color:var(--cyan);
+  box-shadow:0 0 0 1px var(--cyan), 0 14px 36px rgba(63,215,201,.32);
+  z-index:2;
+}
+.agent-thumb .pic{
+  flex:1; min-height:0; position:relative; overflow:hidden;
+  background:rgba(0,0,0,.4);
+}
+.agent-thumb .pic img,.agent-thumb .pic svg{
+  position:absolute; inset:0;
+  width:100%; height:100%; object-fit:cover; object-position:top center;
+  filter:saturate(.55) brightness(.75);
+  transition:filter .2s, transform .3s;
+}
+.agent-thumb:hover .pic img{filter:saturate(.95) brightness(.95);transform:scale(1.05)}
+.agent-thumb.active .pic img{filter:saturate(1.1) brightness(1.05)}
+.agent-thumb.active .pic::after{
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(180deg, transparent 55%, rgba(63,215,201,.25));
+  pointer-events:none;
+}
+.agent-thumb .idx{
+  position:absolute; top:6px; left:8px; z-index:3;
+  font-family:'JetBrains Mono',monospace; font-size:9.5px;
+  letter-spacing:.16em; color:var(--ink-low);
+  background:rgba(7,10,16,.7); padding:2px 6px; border-radius:2px;
+  border:1px solid var(--line-2);
+}
+.agent-thumb.active .idx{color:var(--cyan); border-color:var(--cyan)}
+.agent-thumb .info{
+  padding:8px 12px;
+  background:linear-gradient(180deg, rgba(7,10,16,.7), rgba(7,10,16,.95));
+  border-top:1px solid var(--line);
+}
+.agent-thumb .info .nm{font-family:'Teko',sans-serif;font-size:18px;color:var(--ink-hi);line-height:1;letter-spacing:.04em}
+.agent-thumb .info .tg{font-size:10px;letter-spacing:.14em;color:var(--ink-low);margin-top:3px}
+.agent-thumb.active .info .tg{color:var(--cyan)}
+.agent-thumb .corner{
+  position:absolute; top:0; right:0;
+  width:0; height:0;
+  border-style:solid; border-width:0 14px 14px 0;
+  border-color:transparent var(--cyan) transparent transparent;
+  opacity:0; transition:opacity .18s;
+}
+.agent-thumb.active .corner{opacity:1}
+
+/* 우측 — 미리보기 패널 */
+.preview{
+  position:relative;
+  display:grid; grid-template-rows: 1fr auto;
+  gap:14px; min-height:0;
+}
+.hero-frame{
+  position:relative; min-height:0;
+  background:
+    radial-gradient(closest-side at 50% 35%, rgba(63,215,201,.14), transparent 65%),
+    linear-gradient(180deg, rgba(12,16,25,.5), rgba(7,10,16,.85));
+  border:1px solid var(--line-2);
+  border-radius:4px;
+  overflow:hidden;
+  display:flex; align-items:flex-end; justify-content:center;
+}
+.hero-frame::before, .hero-frame::after{
+  content:""; position:absolute; width:18px; height:18px;
+}
+.hero-frame::before{top:-1px;left:-1px;border-top:2px solid var(--cyan);border-left:2px solid var(--cyan);opacity:.6}
+.hero-frame::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--cyan);border-right:2px solid var(--cyan);opacity:.6}
+
+.hero-frame .aura{
+  position:absolute; top:15%; left:50%; transform:translateX(-50%);
+  width:55%; height:65%;
+  background:radial-gradient(closest-side, rgba(63,215,201,.18), transparent 70%);
+  filter:blur(40px);
+  animation:auraPulse 5s ease-in-out infinite;
+}
+@keyframes auraPulse{0%,100%{opacity:.5}50%{opacity:1}}
+.hero-frame .body{
+  position:relative; z-index:3;
+  filter:drop-shadow(0 30px 60px rgba(0,0,0,.7)) drop-shadow(0 0 80px rgba(63,215,201,.15));
+  animation:floatChar 6s ease-in-out infinite;
+}
+@keyframes floatChar{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.hero-frame .body img,.hero-frame .body > div{max-height:58vh;width:auto;display:block}
+
+.hero-frame .hud{
+  position:absolute; z-index:8;
+  font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.22em; color:var(--ink-low);
+}
+.hero-frame .hud.tl{top:14px;left:16px}
+.hero-frame .hud.tl b{color:var(--cyan)}
+.hero-frame .hud.tr{top:14px;right:16px;text-align:right}
+.hero-frame .name-card{
+  position:absolute; bottom:14px; right:18px; z-index:8;
+  text-align:right;
+}
+.hero-frame .name-card .nm{font-family:'Teko',sans-serif;font-size:42px;color:var(--ink-hi);line-height:.95;letter-spacing:.04em;text-shadow:0 2px 14px rgba(0,0,0,.7)}
+.hero-frame .name-card .tg{font-size:12px;letter-spacing:.22em;color:var(--cyan);margin-top:4px;font-weight:600}
+.hero-frame .name-card .role{font-family:'Teko',sans-serif;font-size:11px;letter-spacing:.32em;color:var(--ink-low);margin-top:6px}
+
+/* 상세 카드 */
+.detail{
+  display:grid; grid-template-columns: 1fr 1fr; gap:12px;
+}
+.dcard{
+  background:linear-gradient(165deg, rgba(18,24,32,.85), rgba(8,12,18,.92));
+  border:1px solid var(--line-2);
+  border-radius:4px;
+  padding:14px 16px;
+  position:relative;
+}
+.dcard::before{
+  content:""; position:absolute; top:-1px; left:-1px;
+  width:12px; height:12px;
+  border-top:1px solid var(--cyan); border-left:1px solid var(--cyan); opacity:.5;
+}
+.dcard .label{
+  display:flex; align-items:center; gap:8px;
+  font-family:'Teko',sans-serif; font-size:11px; letter-spacing:.4em; color:var(--ink-low);
+  margin-bottom:10px;
+  padding-bottom:8px; border-bottom:1px solid var(--line);
+}
+.dcard .label::before{content:"";width:3px;height:12px;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+
+.stat-row{display:flex;align-items:center;gap:10px;font-size:11px;margin-bottom:6px}
+.stat-row:last-child{margin-bottom:0}
+.stat-row .l{width:48px;color:var(--ink-low);font-family:'Teko',sans-serif;letter-spacing:.18em;font-size:11px}
+.stat-row .g{flex:1;height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;position:relative}
+.stat-row .g i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--cyan),var(--cyan-soft));box-shadow:0 0 6px var(--cyan);border-radius:3px;transition:width .35s}
+.stat-row .v{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--cyan);font-weight:700;width:22px;text-align:right}
+
+.sig{padding:0}
+.sig .nm{font-family:'Teko',sans-serif;font-size:18px;color:var(--ink-hi);letter-spacing:.04em;margin-bottom:4px}
+.sig .ds{font-size:11px;color:var(--ink);line-height:1.55}
+.skin-row{display:flex;align-items:center;gap:10px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.skin-row .swatch{width:18px;height:18px;border-radius:50%;border:1px solid var(--line-2);flex-shrink:0}
+.skin-row .skinfo .l{font-size:9.5px;letter-spacing:.28em;color:var(--ink-low);font-family:'Teko',sans-serif}
+.skin-row .skinfo .v{font-size:12px;color:var(--ink-hi);font-weight:600}
+
+/* 하단 CTA */
+.bottom{
+  position:relative; z-index:20;
+  display:flex; align-items:center; gap:14px;
+  padding:14px clamp(28px, 3vw, 56px);
+  max-width:1700px; margin:0 auto; width:100%;
+}
+.nick-input{
+  flex:1; display:flex; align-items:center; gap:14px;
+  padding:14px 18px;
+  background:linear-gradient(165deg, rgba(20,30,38,.85), rgba(10,15,22,.95));
+  border:1px solid var(--line-2);
+  border-radius:3px;
+}
+.nick-input label{font-family:'Teko',sans-serif;font-size:11px;letter-spacing:.4em;color:var(--ink-low);flex-shrink:0}
+.nick-input input{
+  flex:1; padding:9px 12px;
+  background:rgba(5,8,14,.85);
+  border:1px solid var(--line-2); border-radius:3px;
+  color:var(--ink-hi); font-size:14px; font-family:'Pretendard',sans-serif;
+  outline:none; transition:border-color .15s, box-shadow .15s;
+}
+.nick-input input:focus{border-color:var(--cyan); box-shadow:0 0 0 3px rgba(63,215,201,.15)}
+
+.cancel-btn{
+  padding:14px 22px;
+  background:transparent; color:var(--ink);
+  border:1px solid var(--line-2); border-radius:3px;
+  font-family:'Teko',sans-serif; font-size:12px; letter-spacing:.32em;
+  text-decoration:none; cursor:pointer;
+  transition:border-color .15s, color .15s;
+}
+.cancel-btn:hover{border-color:var(--ink); color:var(--ink-hi)}
+
+.start-btn{
+  display:flex; align-items:center; gap:12px;
+  padding:15px 28px;
+  background:linear-gradient(135deg, var(--cyan) 0%, #5BE5D8 100%);
+  color:#062320; border:0; border-radius:3px;
+  font-family:'Pretendard',sans-serif; font-size:14px; font-weight:800; letter-spacing:.18em;
+  cursor:pointer;
+  position:relative; overflow:hidden;
+  transition:transform .15s, box-shadow .2s;
+  box-shadow:0 14px 36px rgba(63,215,201,.32), inset 0 1px 0 rgba(255,255,255,.45);
+}
+.start-btn:hover{transform:translateY(-2px); box-shadow:0 20px 44px rgba(63,215,201,.48)}
+.start-btn::before{
+  content:""; position:absolute; top:0; left:-100%; width:60%; height:100%;
+  background:linear-gradient(120deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%);
+  transition:left .8s;
+}
+.start-btn:hover::before{left:130%}
+.start-btn svg{width:18px;height:18px}
+
+@media (max-width:1100px){
+  html,body{overflow:auto}
+  .ch-main{ grid-template-columns:1fr; height:auto }
+  .roster{ grid-template-rows:none; aspect-ratio:auto }
+  .hero-frame{min-height:55vh}
+  .bottom{flex-direction:column; align-items:stretch}
+}
+</style>
 </head>
-<body x-data="creator()">
+<body x-data="creator()" x-init="init()">
 
 <svg class="defs" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
-<symbol id="i-coin" viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="currentColor" opacity=".18"/><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="12" y="15.5" font-size="8" font-weight="800" text-anchor="middle" fill="currentColor">★</text></symbol>
-<symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></symbol>
-<symbol id="i-shirt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 6l2 3 2-1v12h8V8l2 1 2-3-4-3-3 2-2 0Z"/></symbol>
-<symbol id="i-tool" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 7a4 4 0 0 1-5 4l-5 5 2 2 5-5a4 4 0 0 1 4-5Z"/><path d="m14 10 6 6"/></symbol>
-<symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/></symbol>
 </defs></svg>
 
-<div class="scene">
-  <svg viewBox="0 0 1440 820" preserveAspectRatio="xMidYMax slice">
-    <g stroke="#5A4FCF" stroke-width="1" opacity=".2"><path d="M720 470 -260 820M720 470 380 820M720 470 720 820M720 470 1060 820M720 470 1700 820"/><path d="M-50 540H1490M-220 680H1660M-360 780H1800"/></g>
-    <line x1="0" y1="470" x2="1440" y2="470" stroke="#3FD7C9" stroke-width="1.5" opacity=".3"/>
-  </svg>
-  <div class="mote" style="position:absolute;left:28%;bottom:6%;width:4px;height:4px;border-radius:50%;background:#7C7DE8;animation-duration:10s"></div>
-  <div class="mote" style="position:absolute;left:72%;bottom:5%;width:3px;height:3px;border-radius:50%;background:#3FD7C9;animation-duration:13s;animation-delay:2s"></div>
-</div>
-<div class="fx"></div>
-
-<header class="topbar">
-  <div class="flex items-center gap-9">
-    <div class="brandmark"><span class="hex brand" style="width:30px;height:34px;font-size:13px;color:#fff;font-weight:800">◈</span><span class="gm">THE GAME</span></div>
-    <nav class="nav">
-      <a href="lobby.html">로비</a><a href="mission.html">오늘의 미션</a><a href="maker.html">메이커 광장</a>
-      <a href="lab.html">나의 연구실</a><a href="lab.html">자산금고</a><a>상점</a>
-    </nav>
+<!-- ===== 헤더 ===== -->
+<header class="ch-top">
+  <a href="lobby.html" class="brand">
+    <span class="mark">◈</span>
+    <div class="name"><b>KEVINSAEM · THE GAME</b><span>AI ACADEMY</span></div>
+  </a>
+  <div class="crumb">
+    <span>LOBBY</span><span class="dot"></span>
+    <span class="now">AGENT SELECT</span><span class="dot"></span>
+    <span>READY</span>
   </div>
-  <div class="flex items-center gap-5">
-    <span class="cur c-act"><svg><use href="#i-coin"/></svg><span class="tnum">12,850</span><small>활동 P</small></span>
-    <button class="icobtn"><svg width="17" height="17"><use href="#i-gear"/></svg></button>
-  </div>
+  <a href="lobby.html" class="back-btn">← 로비로</a>
 </header>
 
-<div class="grid gap-4 p-4" style="grid-template-columns:1fr 360px;height:calc(100vh - 58px)">
+<!-- ===== 본문 ===== -->
+<main class="ch-main">
 
-  <!-- 좌: 캐릭터 갤러리 (3×3, 한 화면에 9개 다 보임) -->
-  <main class="hud relative flex flex-col min-h-0 overflow-hidden">
-    <div class="char-head">
-      <div>
-        <div class="display ttl text-[var(--ink-hi)]">캐릭터 선택</div>
-        <div class="sub">내 캐릭터를 1명 고르세요 · 옷·무기·스킨은 상점에서 포인트로 성장</div>
+  <!-- 좌측 — 9캐릭 그리드 -->
+  <div class="roster">
+    <template x-for="(p,i) in roster" :key="p.id">
+      <button class="agent-thumb" :class="sel.id===p.id?'active':''" @click="pick(p)" type="button">
+        <span class="idx" x-text="String(p.id).padStart(2,'0')"></span>
+        <span class="corner"></span>
+        <span class="pic" x-html="portrait(p)"></span>
+        <span class="info">
+          <span class="nm" x-text="p.en"></span>
+          <span class="tg" x-text="p.tag"></span>
+        </span>
+      </button>
+    </template>
+  </div>
+
+  <!-- 우측 — 미리보기 -->
+  <div class="preview">
+
+    <!-- 큰 미리보기 -->
+    <div class="hero-frame">
+      <div class="hud tl">AGENT · <b x-text="String(sel.id).padStart(2,'0')"></b></div>
+      <div class="hud tr">ROLE · <span x-text="sel.role"></span></div>
+      <div class="aura"></div>
+      <div class="body" x-html="portrait(sel,1)"></div>
+      <div class="name-card">
+        <div class="nm" x-text="sel.en"></div>
+        <div class="tg" x-text="sel.tag"></div>
+        <div class="role" x-text="sel.name + ' / ' + sel.role"></div>
       </div>
-      <div class="text-xs text-[var(--ink-low)]" x-text="roster.length + '종'"></div>
     </div>
-    <div class="flex-1 min-h-0 overflow-hidden px-4 pb-4">
-      <div class="char-grid">
-        <template x-for="p in roster" :key="p.id">
-          <button @click="pick(p)" class="mcard" :class="sel.id===p.id&&'sel'">
-            <div class="portrait-wrap" x-html="portrait(p)"></div>
-            <div class="meta">
-              <div class="nm"><span x-text="p.name"></span> <span class="tg" x-text="'· ' + p.role"></span></div>
-              <div class="tg" x-text="p.tag"></div>
-            </div>
-            <span class="seal"><svg width="12" height="12"><use href="#i-check"/></svg></span>
-          </button>
+
+    <!-- 상세 카드 (능력치 + 시그니처/스킨) -->
+    <div class="detail">
+      <div class="dcard">
+        <div class="label">CORE STATS</div>
+        <template x-for="row in statRows" :key="row.key">
+          <div class="stat-row">
+            <span class="l" x-text="row.label"></span>
+            <span class="g"><i :style="`width:${(sel.stats[row.key]/10)*100}%`"></i></span>
+            <span class="v tnum" x-text="sel.stats[row.key]"></span>
+          </div>
         </template>
       </div>
-    </div>
-  </main>
-
-  <!-- 우: 선택 캐릭터 + 닉네임 + 능력 + 시작 버튼(항상 보임) -->
-  <aside class="char-aside stagger">
-    <div class="hud hud--brand preview-card">
-      <div class="preview-img relative">
-        <div x-html="portrait(sel,1)"></div>
-        <!-- 권총형 가젯 가림 오버레이(미나 한정, 'DEV KIT' 홀로 디바이스) -->
-        <div x-show="sel.id===1 && sel.full" class="devkit-overlay" aria-hidden="true">
-          <svg viewBox="0 0 60 60" width="60" height="60">
-            <rect x="6" y="14" width="48" height="32" rx="6" fill="#0c1426" stroke="#3FD7C9" stroke-width="2"/>
-            <path d="M16 26l-4 4 4 4M44 26l4 4-4 4M28 36l4-12" stroke="#3FD7C9" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="30" cy="10" r="2" fill="#3FD7C9"/>
-          </svg>
-          <span class="devkit-tag">DEV KIT</span>
+      <div class="dcard">
+        <div class="label">SIGNATURE</div>
+        <div class="sig">
+          <div class="nm" x-text="sel.signature.name"></div>
+          <div class="ds" x-text="sel.signature.desc"></div>
         </div>
-      </div>
-      <div class="text-center">
-        <div class="display text-xl text-[var(--ink-hi)] leading-tight"><span x-text="sel.name"></span> <span class="text-sm c-rev" x-text="sel.en ? '· ' + sel.en : ''"></span></div>
-        <div class="text-[11px] c-rev"><span x-text="sel.tag"></span> · <span x-text="sel.role"></span></div>
-      </div>
-      <div class="nick-row">
-        <label>닉네임</label>
-        <input x-model="nick" maxlength="10" placeholder="연구원 이름">
-      </div>
-    </div>
-
-    <!-- 고유 능력 / 능력치 / 시작 스킨 (한 카드에 압축) -->
-    <div class="hud hud--cyan stats-card">
-      <div class="sig-box">
-        <div class="sn"><span x-text="sel.signature.name"></span></div>
-        <div class="sd" x-text="sel.signature.desc"></div>
-      </div>
-      <template x-for="s in statRows" :key="s.key">
-        <div class="stat-row">
-          <span class="lbl" x-text="s.label"></span>
-          <div class="bar-track"><div class="bar-fill" :style="'width:'+(sel.stats[s.key]*10)+'%'"></div></div>
-          <span class="val" x-text="sel.stats[s.key]"></span>
-        </div>
-      </template>
-      <div class="skin-row">
-        <span class="sw" :style="'background:'+sel.startSkin.color+'33;border:1px solid '+sel.startSkin.color"><svg width="12" height="12" class="c-rev"><use href="#i-shirt"/></svg></span>
-        <div class="flex-1">
-          <div class="sn">시작 스킨</div>
-          <div class="sv" x-text="sel.startSkin.name"></div>
+        <div class="skin-row">
+          <span class="swatch" :style="`background:${sel.startSkin.color}`"></span>
+          <div class="skinfo">
+            <div class="l">STARTER SKIN</div>
+            <div class="v" x-text="sel.startSkin.name"></div>
+          </div>
         </div>
       </div>
     </div>
 
-    <div class="hud shop-mini">
-      <span class="icos"><svg><use href="#i-shirt"/></svg><svg><use href="#i-tool"/></svg><svg><use href="#i-spark"/></svg></span>
-      <span>의상·코딩 가젯·스킨은 활동 <b class="c-act">포인트</b>로 상점에서 성장</span>
-    </div>
+  </div>
 
-    <div class="cta-row">
-      <a href="lobby.html" class="btn-edge grid place-items-center">취소</a>
-      <button @click="save()" class="btn-mega">
-        <svg width="16" height="16"><use href="#i-check"/></svg> 이 캐릭터로 시작</button>
-    </div>
-  </aside>
+</main>
+
+<!-- ===== 하단 CTA ===== -->
+<div class="bottom">
+  <div class="nick-input">
+    <label>NICKNAME · 닉네임</label>
+    <input type="text" x-model="nick" placeholder="닉네임을 입력하세요" maxlength="20">
+  </div>
+  <a href="lobby.html" class="cancel-btn">취소</a>
+  <button class="start-btn" type="button" @click="save()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+    이 캐릭터로 시작
+  </button>
 </div>
 
 <script>
-const KG_TH={
-  '보라':{s:'#7C7DE8',j:'#26285a',bg:'rgba(124,125,232,.22)'},
-  '청록':{s:'#3FD7C9',j:'#163a3a',bg:'rgba(63,215,201,.20)'},
-  '골드':{s:'#F4C430',j:'#3a3216',bg:'rgba(244,196,48,.18)'},
-  '로즈':{s:'#FF7DA0',j:'#3a1f2b',bg:'rgba(255,124,160,.18)'},
-  '블루':{s:'#5AA8FF',j:'#16263a',bg:'rgba(90,168,255,.20)'},
-  '그린':{s:'#5FE08A',j:'#163a26',bg:'rgba(95,224,138,.18)'},
-  '주황':{s:'#FF9E3D',j:'#3a2516',bg:'rgba(255,158,61,.20)'},
-  '라벤더':{s:'#B19BFF',j:'#262040',bg:'rgba(177,155,255,.18)'},
-  '민트':{s:'#3FE0B8',j:'#163a30',bg:'rgba(63,224,184,.20)'}};
-const KG_SK={'라이트':'#f0c9a8','미디엄':'#d8a87f','딥':'#a9744e'};
-const KG_HC={'흑':'#221f33','갈':'#4b3a2a','백금':'#d6d3e8','네온':'#8a7bf0','핑크':'#ef8fb4','라임':'#bfe35f'};
-// 9명 로스터. 모두 실 일러스트 시안 적용됨(prototype/assets/characters/<NN-en>/).
-// 능력치 5종(사고/창의/실행/표현/경제감각)·합계 33점 균형. 시그니처는 학습 플랫폼 맥락 보너스.
+const KG_TH={'보라':{s:'#7C7DE8',j:'#26285a',bg:'rgba(124,125,232,.22)'},'청록':{s:'#3FD7C9',j:'#163a3a',bg:'rgba(63,215,201,.20)'},'골드':{s:'#F4C430',j:'#3a3216',bg:'rgba(244,196,48,.18)'},'로즈':{s:'#FF7DA0',j:'#3a1f2b',bg:'rgba(255,124,160,.18)'},'블루':{s:'#5AA8FF',j:'#16263a',bg:'rgba(90,168,255,.20)'},'그린':{s:'#5FE08A',j:'#163a26',bg:'rgba(95,224,138,.18)'},'주황':{s:'#FF9E3D',j:'#3a2516',bg:'rgba(255,158,61,.20)'},'라벤더':{s:'#B19BFF',j:'#262040',bg:'rgba(177,155,255,.18)'},'민트':{s:'#3FE0B8',j:'#163a30',bg:'rgba(63,224,184,.20)'}};
 const KG_ROSTER=[
-  {id:1,name:'미나',en:'MINA',tag:'정밀·집중',theme:'청록',role:'척후대',
-   img:'assets/characters/01-mina/portrait.png', full:'assets/characters/01-mina/full.png',
-   skin:'미디엄',hair:'언더컷',hairCol:'흑',acc:'바이저',eyes:'b',
-   stats:{think:7,create:6,exec:9,express:5,money:6},
-   signature:{name:'락온 스캐너',desc:'미션 핵심 단서를 1회 자동 표시(주 1회)'},
-   startSkin:{name:'다이브 슈트(시그니처)',color:'#3FD7C9'}},
-  {id:2,name:'노바',en:'NOVA',tag:'에너지·돌파',theme:'보라',role:'타격대',
-   img:'assets/characters/02-nova/portrait.png', full:'assets/characters/02-nova/full.png',
-   skin:'미디엄',hair:'번',hairCol:'네온',acc:'이어폰',eyes:'a',
-   stats:{think:5,create:7,exec:8,express:8,money:5},
-   signature:{name:'부스트 러시',desc:'오늘의 미션 타이머 +20% 추가 시간'},
-   startSkin:{name:'네온 재킷',color:'#7C7DE8'}},
-  {id:3,name:'루나',en:'LUNA',tag:'탐구·관찰',theme:'로즈',role:'감시자',
-   img:'assets/characters/03-luna/portrait.png', full:'assets/characters/03-luna/full.png',
-   skin:'라이트',hair:'롱',hairCol:'핑크',acc:'안경',eyes:'a',
-   stats:{think:9,create:7,exec:5,express:6,money:6},
-   signature:{name:'인사이트 렌즈',desc:'연구노트 자동 요약 1회/주'},
-   startSkin:{name:'옵서버 후드',color:'#FF7DA0'}},
-  {id:4,name:'코드',en:'CODE',tag:'설계·전략',theme:'블루',role:'전략가',
-   img:'assets/characters/04-code/portrait.png', full:'assets/characters/04-code/full.png',
-   skin:'미디엄',hair:'숏',hairCol:'흑',acc:'마스크',eyes:'b',
-   stats:{think:9,create:5,exec:7,express:4,money:8},
-   signature:{name:'블루프린트',desc:'주간 학습 계획 자동 제안(AI 강화)'},
-   startSkin:{name:'아키텍트 슈트',color:'#5AA8FF'}},
-  {id:5,name:'레이',en:'RAY',tag:'창의·표현',theme:'골드',role:'척후대',
-   img:'assets/characters/05-ray/portrait.png', full:'assets/characters/05-ray/full.png',
-   skin:'라이트',hair:'언더컷',hairCol:'백금',acc:'안경',eyes:'a',
-   stats:{think:5,create:9,exec:5,express:9,money:5},
-   signature:{name:'스포트라이트',desc:'메이커 광장 노출 부스트(작품 1회)'},
-   startSkin:{name:'비전 셔츠',color:'#F4C430'}},
-  {id:6,name:'핀',en:'FIN',tag:'꾸준·완성',theme:'그린',role:'감시자',
-   img:'assets/characters/06-fin/portrait.png', full:'assets/characters/06-fin/full.png',
-   skin:'딥',hair:'캡',hairCol:'갈',acc:'이어폰',eyes:'a',
-   stats:{think:6,create:5,exec:8,express:6,money:8},
-   signature:{name:'메트로놈',desc:'연속출석 보호권 1장(주 1회)'},
-   startSkin:{name:'트래커 캡',color:'#5FE08A'}},
-  {id:7,name:'블레이즈',en:'BLAZE',tag:'대담·추진',theme:'주황',role:'타격대',
-   img:'assets/characters/07-blaze/portrait.png', full:'assets/characters/07-blaze/full.png',
-   skin:'딥',hair:'모호크',hairCol:'라임',acc:'없음',eyes:'b',
-   stats:{think:5,create:6,exec:9,express:7,money:6},
-   signature:{name:'점프 부스터',desc:'새 챕터 시작 시 첫 미션 자동 클리어 가산'},
-   startSkin:{name:'블레이즈 베스트',color:'#FF9E3D'}},
-  {id:8,name:'아씨',en:'ACY',tag:'침착·통찰',theme:'라벤더',role:'전략가',
-   img:'assets/characters/08-acy/portrait.png', full:'assets/characters/08-acy/full.png',
-   skin:'딥',hair:'롱',hairCol:'흑',acc:'바이저',eyes:'b',
-   stats:{think:9,create:6,exec:6,express:5,money:7},
-   signature:{name:'데이터 큐브',desc:'주간 학습 인사이트 리포트 자동 생성'},
-   startSkin:{name:'세이지 클로크',color:'#B19BFF'}},
-  {id:9,name:'모모',en:'MOMO',tag:'기획·조율',theme:'민트',role:'척후대',
-   img:'assets/characters/09-momo/portrait.png', full:'assets/characters/09-momo/full.png',
-   skin:'미디엄',hair:'번',hairCol:'핑크',acc:'마스크',eyes:'a',
-   stats:{think:6,create:7,exec:6,express:8,money:6},
-   signature:{name:'팀 코디네이터',desc:'스터디 그룹 매칭 가산점·우선 매칭'},
-   startSkin:{name:'코디 재킷',color:'#3FE0B8'}}];
+  {id:1,name:'미나',en:'MINA',tag:'정밀·집중',theme:'청록',role:'척후대',img:'assets/characters/01-mina/portrait.png',full:'assets/characters/01-mina/full.png',
+   stats:{think:7,create:6,exec:9,express:5,money:6},signature:{name:'락온 스캐너',desc:'미션 핵심 단서를 1회 자동 표시(주 1회)'},startSkin:{name:'다이브 슈트',color:'#3FD7C9'}},
+  {id:2,name:'노바',en:'NOVA',tag:'에너지·돌파',theme:'보라',role:'타격대',img:'assets/characters/02-nova/portrait.png',full:'assets/characters/02-nova/full.png',
+   stats:{think:5,create:7,exec:8,express:8,money:5},signature:{name:'부스트 러시',desc:'오늘의 미션 타이머 +20% 추가 시간'},startSkin:{name:'네온 재킷',color:'#7C7DE8'}},
+  {id:3,name:'루나',en:'LUNA',tag:'탐구·관찰',theme:'로즈',role:'감시자',img:'assets/characters/03-luna/portrait.png',full:'assets/characters/03-luna/full.png',
+   stats:{think:9,create:7,exec:5,express:6,money:6},signature:{name:'인사이트 렌즈',desc:'연구노트 자동 요약 1회/주'},startSkin:{name:'옵서버 후드',color:'#FF7DA0'}},
+  {id:4,name:'코드',en:'CODE',tag:'설계·전략',theme:'블루',role:'전략가',img:'assets/characters/04-code/portrait.png',full:'assets/characters/04-code/full.png',
+   stats:{think:9,create:5,exec:7,express:4,money:8},signature:{name:'블루프린트',desc:'주간 학습 계획 자동 제안(AI 강화)'},startSkin:{name:'아키텍트 슈트',color:'#5AA8FF'}},
+  {id:5,name:'레이',en:'RAY',tag:'창의·표현',theme:'골드',role:'척후대',img:'assets/characters/05-ray/portrait.png',full:'assets/characters/05-ray/full.png',
+   stats:{think:5,create:9,exec:5,express:9,money:5},signature:{name:'스포트라이트',desc:'메이커 광장 노출 부스트(작품 1회)'},startSkin:{name:'비전 셔츠',color:'#F4C430'}},
+  {id:6,name:'핀',en:'FIN',tag:'꾸준·완성',theme:'그린',role:'감시자',img:'assets/characters/06-fin/portrait.png',full:'assets/characters/06-fin/full.png',
+   stats:{think:6,create:5,exec:8,express:6,money:8},signature:{name:'메트로놈',desc:'연속출석 보호권 1장(주 1회)'},startSkin:{name:'트래커 캡',color:'#5FE08A'}},
+  {id:7,name:'블레이즈',en:'BLAZE',tag:'대담·추진',theme:'주황',role:'타격대',img:'assets/characters/07-blaze/portrait.png',full:'assets/characters/07-blaze/full.png',
+   stats:{think:5,create:6,exec:9,express:7,money:6},signature:{name:'점프 부스터',desc:'새 챕터 시작 시 첫 미션 자동 클리어 가산'},startSkin:{name:'블레이즈 베스트',color:'#FF9E3D'}},
+  {id:8,name:'아씨',en:'ACY',tag:'침착·통찰',theme:'라벤더',role:'전략가',img:'assets/characters/08-acy/portrait.png',full:'assets/characters/08-acy/full.png',
+   stats:{think:9,create:6,exec:6,express:5,money:7},signature:{name:'데이터 큐브',desc:'주간 학습 인사이트 리포트 자동 생성'},startSkin:{name:'세이지 클로크',color:'#B19BFF'}},
+  {id:9,name:'모모',en:'MOMO',tag:'기획·조율',theme:'민트',role:'척후대',img:'assets/characters/09-momo/portrait.png',full:'assets/characters/09-momo/full.png',
+   stats:{think:6,create:7,exec:6,express:8,money:6},signature:{name:'팀 코디네이터',desc:'스터디 그룹 매칭 가산점·우선 매칭'},startSkin:{name:'코디 재킷',color:'#3FE0B8'}}];
 const KG_STAT_ROWS=[
-  {key:'think',label:'사고'},
-  {key:'create',label:'창의'},
-  {key:'exec',label:'실행'},
-  {key:'express',label:'표현'},
-  {key:'money',label:'경제감각'}];
+  {key:'think',label:'사고'},{key:'create',label:'창의'},{key:'exec',label:'실행'},
+  {key:'express',label:'표현'},{key:'money',label:'경제'}];
 
-function kgPortrait(p,big){
-  if(big&&p.full)return '<img src="'+p.full+'" alt="'+p.name+'" style="width:100%;display:block">';
-  if(p.img)return '<img src="'+p.img+'" alt="'+p.name+'" style="width:100%;display:block;border-radius:8px">';
-  const t=KG_TH[p.theme], sk=KG_SK[p.skin], hc=KG_HC[p.hairCol];
-  const eyes = p.eyes==='b'
-    ? `<path d="M52 78l11 3M89 81l11-3" stroke="#2a2438" stroke-width="3" stroke-linecap="round"/><path d="M55 86h9M84 86h9" stroke="#1a1626" stroke-width="4" stroke-linecap="round"/>`
-    : `<circle cx="60" cy="85" r="4.4" fill="#1a1626"/><circle cx="88" cy="85" r="4.4" fill="#1a1626"/><circle cx="61.5" cy="83.5" r="1.4" fill="#fff"/><circle cx="89.5" cy="83.5" r="1.4" fill="#fff"/><path d="M52 76q8-5 16 0M80 76q8-5 16 0" stroke="#2a2438" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
-  const hairBack = (p.hair==='롱')?`<path d="M40 60c-4 40 4 70 8 84h44c4-14 12-44 8-84Z" fill="${hc}" opacity=".9"/>`:
-                   (p.hair==='번')?`<circle cx="74" cy="32" r="11" fill="${hc}"/>`:'';
-  const HAIR={
-   '숏':`<path d="M40 70c-4-34 16-54 34-54s38 20 34 54c-6-14-10-20-14-30-10 12-30 16-46 12-4 6-6 12-8 18Z" fill="${hc}"/>`,
-   '롱':`<path d="M40 70c-4-34 16-54 34-54s38 20 34 54c-4-12-8-18-12-26-12 12-34 14-50 10Z" fill="${hc}"/>`,
-   '번':`<path d="M42 66c-2-30 16-48 32-48s34 18 32 48c-6-12-10-16-14-24-10 10-28 14-42 10-4 4-6 8-8 14Z" fill="${hc}"/>`,
-   '언더컷':`<path d="M44 60c0-30 14-46 30-46s32 16 32 44c-6-12-26-18-44-14 0 0-12 4-18 16Z" fill="${hc}"/><path d="M44 60q4 14 6 22" stroke="${hc}" stroke-width="5" fill="none" opacity=".5"/>`,
-   '캡':`<path d="M40 58c2-22 18-34 34-34s32 12 34 34l-68 0Z" fill="${t.j}"/><path d="M38 58h44l-6 8H40Z" fill="${t.j}"/><path d="M40 58h68" stroke="${t.s}" stroke-width="2"/>`,
-   '모호크':`<path d="M44 64c0-26 14-42 30-42s32 16 32 42c-6-8-14-12-22-12V18h-8v34c-12 0-24 4-32 12Z" fill="${hc}"/><path d="M70 14h8v40h-8Z" fill="${hc}"/>`
-  };
-  const ACC={
-   '바이저':`<rect x="46" y="78" width="56" height="15" rx="7" fill="${t.s}" opacity=".85"/><rect x="46" y="78" width="56" height="15" rx="7" fill="none" stroke="#fff" stroke-width="1" opacity=".5"/>`,
-   '안경':`<circle cx="60" cy="85" r="9" fill="none" stroke="#0c0d1a" stroke-width="2.4"/><circle cx="88" cy="85" r="9" fill="none" stroke="#0c0d1a" stroke-width="2.4"/><path d="M69 85h10M38 82l8 2M110 82l-8 2" stroke="#0c0d1a" stroke-width="2.4"/>`,
-   '마스크':`<path d="M48 92c8 14 38 14 52 0l-2 16c-12 10-36 10-48 0Z" fill="${t.j}" stroke="${t.s}" stroke-width="1.5"/><path d="M58 100h32" stroke="${t.s}" stroke-width="2" opacity=".6"/>`,
-   '이어폰':`<rect x="34" y="78" width="9" height="18" rx="4" fill="#15172f" stroke="${t.s}" stroke-width="1.5"/><rect x="105" y="78" width="9" height="18" rx="4" fill="#15172f" stroke="${t.s}" stroke-width="1.5"/><path d="M38 78c0-22 72-22 72 0" fill="none" stroke="#15172f" stroke-width="4"/>`,
-   '없음':''
-  };
-  return `<svg viewBox="0 0 148 168" style="width:100%;display:block">
-   <rect width="148" height="168" rx="${big?14:10}" fill="${t.bg}"/>
-   <path d="M74 18 128 49v62L74 142 20 111V49Z" fill="none" stroke="#fff" stroke-width="2" opacity=".05"/>
-   ${hairBack}
-   <path d="M30 168c2-30 18-46 44-46s42 16 44 46Z" fill="${t.j}"/>
-   <path d="M52 130c8 8 36 8 44 0" stroke="${t.s}" stroke-width="2.5" fill="none" opacity=".8"/>
-   <circle cx="74" cy="150" r="3.5" fill="${t.s}"/>
-   <rect x="64" y="110" width="20" height="22" rx="6" fill="${sk}"/>
-   <ellipse cx="44" cy="86" rx="6" ry="9" fill="${sk}"/><ellipse cx="104" cy="86" rx="6" ry="9" fill="${sk}"/>
-   <path d="M44 84c0-30 12-50 30-50s30 20 30 50c0 28-14 46-30 46s-30-18-30-46Z" fill="${sk}"/>
-   ${HAIR[p.hair]||HAIR['숏']}
-   ${p.acc!=='바이저'&&p.acc!=='안경'?'<path d="M52 76q8-5 16 0M80 76q8-5 16 0" stroke="#2a2438" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/>':''}
-   ${p.acc==='바이저'?'':eyes}
-   <path d="M72 92c0 5 4 7 4 7s-4 3-6 2" stroke="#b07a55" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>
-   <path d="M64 108q10 7 20 0" stroke="#a85f48" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-   ${ACC[p.acc]||''}
-  </svg>`;
+function portrait(p,big){
+  if(big&&p.full)return '<img src="'+p.full+'" alt="'+p.name+'" style="max-height:58vh;width:auto;display:block">';
+  if(p.img)return '<img src="'+p.img+'" alt="'+p.name+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center">';
+  const t=KG_TH[p.theme]||KG_TH['청록'];
+  return '<div style="position:absolute;inset:0;background:'+t.bg+';display:grid;place-items:center;color:'+t.s+';font-family:Teko;font-size:24px;letter-spacing:.06em">'+p.en+'</div>';
 }
 
 function creator(){return{
-  roster:KG_ROSTER, portrait:kgPortrait, statRows:KG_STAT_ROWS,
-  sel: KG_ROSTER[0], nick:'김게임',
-  init(){ let c=null; try{ c=JSON.parse(localStorage.getItem('kg_char')||'null'); }catch(e){ c=null; }
-    if(c){ this.sel = KG_ROSTER.find(r=>r.id===c.preset)||KG_ROSTER[0]; this.nick=c.nick||'김게임'; } },
+  roster:KG_ROSTER, portrait, statRows:KG_STAT_ROWS,
+  sel:KG_ROSTER[0], nick:'김게임',
+  init(){
+    let c=null; try{c=JSON.parse(localStorage.getItem('kg_char')||'null')}catch(e){c=null}
+    if(c){ this.sel = KG_ROSTER.find(r=>r.id===c.preset)||KG_ROSTER[0]; this.nick=c.nick||'김게임'; }
+  },
   pick(p){ this.sel=p; },
   save(){
-    localStorage.setItem('kg_char',JSON.stringify({
+    localStorage.setItem('kg_char', JSON.stringify({
       preset:this.sel.id, nick:this.nick,
       name:this.sel.name, role:this.sel.role,
       stats:this.sel.stats, signature:this.sel.signature, startSkin:this.sel.startSkin
@@ -338,5 +445,25 @@ function creator(){return{
   }
 }}
 </script>
+
+<footer class="shell-footer">
+  <div class="left">
+    <span class="sys">SYSTEM · ONLINE</span>
+    <span class="pipe"></span>
+    <span class="brand-mini">케빈샘AI코딩학원</span>
+    <span class="pipe"></span>
+    <span class="info">경기도 안산시 단원구 선부로 183 화성프라자 1837</span>
+  </div>
+  <div class="right">
+    <a href="tel:0507-1307-9398" class="info">TEL · 0507-1307-9398</a>
+    <span class="pipe"></span>
+    <a href="mailto:kevin@kevinsaem.com" class="info">kevin@kevinsaem.com</a>
+    <span class="pipe"></span>
+    <a href="https://www.kevinsaem.com" target="_blank" rel="noopener" class="info">kevinsaem.com ↗</a>
+    <span class="pipe"></span>
+    <span class="copy">© 2026 케빈샘코딩전문학원 · ALL RIGHTS RESERVED</span>
+  </div>
+</footer>
+
 </body>
 </html>

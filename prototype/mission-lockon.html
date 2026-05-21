@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>A · 락온 미션 선택 — 케빈샘 THE GAME</title>
+<title>미션 · 락온 모드 · 케빈샘AI코딩학원</title>
+<link rel="icon" type="image/png" href="assets/favicon/favicon.png">
+<link rel="apple-touch-icon" href="assets/favicon/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="assets/shell.css">
 <link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Oswald:wght@600&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="assets/app.css">
 <script defer src="assets/sound.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 <style>
-.cmpbar{display:flex;gap:.5rem;align-items:center;padding:.4rem 1rem;background:#0a0b18;border-bottom:1px solid var(--line-soft);font-size:.8rem}
-.cmpbar a{padding:.2rem .6rem;border-radius:5px;color:var(--ink-low)}
-.cmpbar a.on{background:rgba(124,125,232,.2);color:var(--ink-hi);box-shadow:inset 0 0 0 1px rgba(124,125,232,.4)}
 .lockwrap{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .14s}
 .lockwrap.lockon{opacity:1}
 .rtcorner{position:absolute;width:22px;height:22px;border:3px solid var(--brand-glow);filter:drop-shadow(0 0 6px var(--brand-glow))}
@@ -62,20 +62,13 @@
 </div>
 <div class="fx"></div>
 
-<div class="cmpbar">
-  <span class="text-[var(--ink-low)]">시안 비교:</span>
-  <a href="mission.html">클래식</a>
-  <a href="mission-lockon.html" class="on">A · 락온 손맛</a>
-  <a href="range-challenge.html">B · 사격 챌린지</a>
-  <a href="compare.html">↩ 비교 허브</a>
-</div>
 
 <header class="topbar">
   <div class="flex items-center gap-9">
     <div class="brandmark"><span class="hex brand" style="width:30px;height:34px;font-size:13px;color:#fff;font-weight:800">◈</span><span class="gm">THE GAME</span></div>
     <nav class="nav">
       <a href="lobby.html">로비</a><a href="mission-lockon.html" class="on">오늘의 미션</a><a href="maker.html">메이커 광장</a>
-      <a href="lab.html">나의 연구실</a><a href="lab.html">자산금고</a><a>상점</a>
+      <a href="lab.html">나의 연구실</a><span class="opacity-50 px-2" title="곧 오픈됩니다" style="color:var(--ink-low);cursor:default">상점</span>
     </nav>
   </div>
   <div class="flex items-center gap-5">
@@ -205,5 +198,25 @@ function mA(){return{
   save(){ this.saved=true; window.kgSfx&&kgSfx('reward'); setTimeout(()=>this.saved=false,2000); }
 }}
 </script>
+
+<footer class="shell-footer">
+  <div class="left">
+    <span class="sys">SYSTEM · ONLINE</span>
+    <span class="pipe"></span>
+    <span class="brand-mini">케빈샘AI코딩학원</span>
+    <span class="pipe"></span>
+    <span class="info">경기도 안산시 단원구 선부로 183 화성프라자 1837</span>
+  </div>
+  <div class="right">
+    <a href="tel:0507-1307-9398" class="info">TEL · 0507-1307-9398</a>
+    <span class="pipe"></span>
+    <a href="mailto:kevin@kevinsaem.com" class="info">kevin@kevinsaem.com</a>
+    <span class="pipe"></span>
+    <a href="https://www.kevinsaem.com" target="_blank" rel="noopener" class="info">kevinsaem.com ↗</a>
+    <span class="pipe"></span>
+    <span class="copy">© 2026 케빈샘코딩전문학원 · ALL RIGHTS RESERVED</span>
+  </div>
+</footer>
+
 </body>
 </html>

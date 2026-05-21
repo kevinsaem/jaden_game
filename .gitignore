@@ -2,9 +2,12 @@
 .DS_Store
 Thumbs.db
 
-# 비밀 (절대 커밋 금지)
+# 비밀 (절대 커밋 금지) — .env.example은 명시적으로 git에 포함
 .env
-.env.*
+.env.local
+.env.prod
+.env.staging
+.env.dev
 credentials.json
 token.json
 .ftp_config.json
@@ -18,3 +21,17 @@ __pycache__/
 node_modules/
 .venv/
 venv/
+
+# Python 빌드 산출물
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Pages 빌드 임시
+_site/
+
+# IDE
+.vscode/
+.idea/

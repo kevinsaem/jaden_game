@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오늘의 미션 · 케빈샘AI코딩학원</title>
+<link rel="icon" type="image/png" href="assets/favicon/favicon.png">
+<link rel="apple-touch-icon" href="assets/favicon/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="assets/shell.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="assets/app.css">
+<script defer src="assets/sound.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{overflow:hidden}
+body{
+  background:
+    radial-gradient(1100px 650px at 30% 35%, rgba(63,215,201,.10), transparent 65%),
+    radial-gradient(700px 450px at 88% 90%, rgba(244,196,48,.04), transparent 60%),
+    linear-gradient(180deg, #050810 0%, #0a0d14 100%) !important;
+  color:var(--ink);
+}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;background:repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.55) 100%)}
+
+/* ===== 헤더 ===== */
+.m-top{position:relative;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:16px clamp(24px,3vw,52px);max-width:1700px;margin:0 auto;width:100%;gap:24px}
+.m-top .left{display:flex;align-items:center;gap:32px}
+.m-top .brand{display:flex;align-items:center;gap:14px;text-decoration:none}
+.m-top .brand .mark{width:40px;height:44px;display:grid;place-items:center;background:linear-gradient(135deg,#13161f,#070a10);border:1px solid var(--line-2);color:var(--cyan);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font-weight:800;font-size:15px}
+.m-top .brand .name b{font-size:13px;letter-spacing:.1em;color:var(--ink-hi);display:block;line-height:1.15;font-weight:800;font-family:'Pretendard',sans-serif}
+.m-top .brand .name span{font-size:9px;letter-spacing:.46em;color:var(--ink-low);font-family:'Pretendard',sans-serif}
+.gnb{display:flex;align-items:center;gap:4px}
+.gnb a,.gnb span{font-family:'Teko',sans-serif;font-size:12.5px;letter-spacing:.32em;padding:7px 12px;color:var(--ink-low);border-radius:3px;text-decoration:none;transition:color .15s,background .15s}
+.gnb a:hover{color:var(--ink-hi);background:rgba(255,255,255,.04)}
+.gnb a.on{color:var(--cyan);background:rgba(63,215,201,.08);box-shadow:inset 0 0 0 1px rgba(63,215,201,.25)}
+.gnb span.disabled{color:var(--ink-dim);cursor:not-allowed;position:relative}
+.gnb span.disabled::after{content:"준비중";position:absolute;top:-4px;right:-4px;font-family:'Pretendard',sans-serif;font-size:8px;letter-spacing:.04em;background:var(--ink-dim);color:#070a10;padding:1px 4px;border-radius:2px}
+.m-top .right{display:flex;align-items:center;gap:12px}
+.cur{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;background:rgba(12,16,25,.7);border:1px solid var(--line-2);border-radius:3px;font-family:'JetBrains Mono',monospace}
+.cur svg{width:13px;height:13px;flex-shrink:0}
+.cur .v{font-size:12px;font-weight:700;color:var(--ink-hi)}
+.cur .lab{font-size:9px;letter-spacing:.18em;color:var(--ink-low)}
+.cur.p{color:var(--cyan)}.cur.p svg{color:var(--cyan)}
+.cur.c{color:#FFE375}.cur.c svg{color:#FFE375}
+.cur.w{color:#FF7DA0}.cur.w svg{color:#FF7DA0}
+.iconbtn{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line-2);border-radius:3px;color:var(--ink-low);background:rgba(12,16,25,.6);transition:color .15s,border-color .15s;cursor:pointer}
+.iconbtn:hover{color:var(--cyan);border-color:var(--cyan)}
+
+/* ===== 페이지 타이틀 (헤더 아래) ===== */
+.page-title{position:relative;z-index:10;padding:0 clamp(24px,3vw,52px) 4px;max-width:1700px;margin:0 auto;width:100%;display:flex;align-items:baseline;gap:14px}
+.page-title h1{font-family:'Teko',sans-serif;font-size:24px;color:var(--ink-hi);letter-spacing:.06em;font-weight:600}
+.page-title .pt-sub{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.22em;color:var(--ink-low)}
+.page-title .pt-sub b{color:var(--cyan)}
+
+/* ===== 본문 그리드 ===== */
+.m-body{
+  position:relative;z-index:5;
+  display:grid;grid-template-columns:1fr 360px;gap:18px;
+  padding:8px clamp(24px,3vw,52px) 16px;max-width:1700px;margin:0 auto;width:100%;
+  min-height:0;height:calc(100vh - 76px - 38px - 60px); /* top + page-title + footer */
+}
+.m-left{display:flex;flex-direction:column;gap:14px;min-height:0;overflow-y:auto;padding-right:4px}
+.m-right{display:flex;flex-direction:column;gap:14px;min-height:0;overflow-y:auto;padding-right:4px}
+.m-left::-webkit-scrollbar,.m-right::-webkit-scrollbar{width:4px}
+.m-left::-webkit-scrollbar-thumb,.m-right::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:2px}
+
+/* ===== 공용 카드 ===== */
+.card{position:relative;background:linear-gradient(165deg,rgba(18,24,32,.85),rgba(8,12,18,.92));border:1px solid var(--line-2);border-radius:4px;padding:16px 18px}
+.card::before{content:"";position:absolute;top:-1px;left:-1px;width:14px;height:14px;border-top:1px solid var(--cyan);border-left:1px solid var(--cyan);opacity:.5}
+.card .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.card .head .label{display:flex;align-items:center;gap:8px;font-family:'Teko',sans-serif;font-size:12px;letter-spacing:.4em;color:var(--ink-low)}
+.card .head .label::before{content:"";width:3px;height:14px;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+.card .head .meta{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-low)}
+.card .head .meta b{color:var(--cyan)}
+
+/* ===== 미션 카드 그리드 ===== */
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mtile{
+  position:relative;cursor:pointer;text-align:left;
+  background:linear-gradient(180deg,rgba(20,28,36,.7),rgba(7,10,16,.95));
+  border:1px solid var(--line-2);border-radius:3px;padding:0;overflow:hidden;
+  transition:border-color .18s,transform .18s,box-shadow .18s;
+  font-family:'Pretendard',sans-serif;color:inherit;
+}
+.mtile:hover{border-color:var(--ink);transform:translateY(-2px)}
+.mtile.sel{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan),0 12px 28px rgba(63,215,201,.22)}
+.mtile .art{position:relative;height:78px;overflow:hidden;background:rgba(0,0,0,.4);border-bottom:1px solid var(--line)}
+.mtile .art svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mtile .seal{position:absolute;top:8px;right:8px;width:22px;height:22px;display:grid;place-items:center;background:var(--cyan);color:#062320;border-radius:50%;opacity:0;transform:scale(.6);transition:opacity .18s,transform .18s;z-index:3}
+.mtile.sel .seal{opacity:1;transform:scale(1)}
+.mtile .body{padding:11px 13px}
+.mtile .ticon{width:26px;height:30px;display:grid;place-items:center;background:linear-gradient(135deg,#13161f,#070a10);border:1px solid var(--line-2);color:var(--cyan);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font-size:12px;flex-shrink:0}
+.mtile .ttop{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.mtile .ttop .tname{font-family:'Teko',sans-serif;font-size:16px;color:var(--ink-hi);letter-spacing:.04em;line-height:1.05}
+.mtile .tdesc{font-size:11px;color:var(--ink-low);line-height:1.45;margin-bottom:9px;min-height:32px}
+.mtile .tfoot{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--ink-low);letter-spacing:.12em;font-family:'Teko',sans-serif}
+.pips{display:flex;gap:3px}
+.pips .pip{width:14px;height:3px;background:rgba(255,255,255,.1);border-radius:1px}
+.pips .pip.on{background:var(--cyan);box-shadow:0 0 4px var(--cyan)}
+
+/* ===== 시간 자원 ===== */
+.time-toggles{display:flex;gap:8px}
+.tt-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;font-family:'Teko',sans-serif;font-size:12px;letter-spacing:.22em;color:var(--ink);background:rgba(12,16,25,.7);border:1px solid var(--line-2);border-radius:3px;cursor:pointer;transition:all .15s}
+.tt-btn:hover{border-color:var(--cyan);color:var(--cyan)}
+.tt-btn.on{background:linear-gradient(135deg,var(--cyan),#5BE5D8);color:#062320;border-color:var(--cyan);box-shadow:0 6px 18px rgba(63,215,201,.32)}
+.tt-btn svg{width:12px;height:12px}
+
+.seg-bar{display:flex;gap:2px;border-radius:3px;overflow:hidden;height:30px;background:rgba(7,10,16,.7);border:1px solid var(--line-2);box-shadow:inset 0 0 0 1px rgba(63,215,201,.06)}
+.seg{display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;transition:width .5s;min-width:0;overflow:hidden;letter-spacing:.04em}
+.seg .lab{padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg.py{background:linear-gradient(90deg,#1A8B82,#3FD7C9);color:#062320}
+.seg.ty{background:linear-gradient(90deg,#1F8E86,#7ff4e8);color:#06231f}
+.seg.rb{background:linear-gradient(90deg,#3FD7C9,#5BE5D8);color:#062320}
+.seg.free{background:rgba(255,255,255,.05);color:var(--ink-low)}
+
+.seg-meta{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ink-low);margin-top:6px;letter-spacing:.06em}
+.seg-meta b{color:var(--ink-hi)}
+
+.ai-rec{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-top:14px;background:linear-gradient(165deg,rgba(63,215,201,.1),rgba(15,16,33,.6));border:1px solid rgba(63,215,201,.4);border-radius:3px;position:relative}
+.ai-rec::before{content:"";position:absolute;top:-1px;right:-1px;width:14px;height:14px;border-top:1px solid var(--cyan);border-right:1px solid var(--cyan);opacity:.6}
+.ai-rec .badge{width:30px;height:34px;display:grid;place-items:center;background:linear-gradient(135deg,var(--cyan),#5BE5D8);color:#062320;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);flex-shrink:0}
+.ai-rec .badge svg{width:16px;height:16px}
+.ai-rec .info{flex:1;min-width:0}
+.ai-rec .info .l{font-family:'Teko',sans-serif;font-size:10px;letter-spacing:.34em;color:var(--cyan)}
+.ai-rec .info .t{font-size:13px;font-weight:700;color:var(--ink-hi);margin-top:2px}
+.ai-rec .act{display:flex;gap:7px;flex-shrink:0}
+.btn-sm{padding:7px 12px;font-family:'Teko',sans-serif;font-size:11px;letter-spacing:.22em;border-radius:3px;cursor:pointer;transition:all .15s;font-family:'Teko',sans-serif}
+.btn-sm.ghost{background:transparent;color:var(--ink);border:1px solid var(--line-2)}
+.btn-sm.ghost:hover{border-color:var(--ink);color:var(--ink-hi)}
+.btn-sm.cyan{background:linear-gradient(135deg,var(--cyan),#5BE5D8);color:#062320;border:0;font-weight:700;box-shadow:0 6px 14px rgba(63,215,201,.32)}
+.btn-sm.cyan[disabled]{opacity:.4;cursor:not-allowed;box-shadow:none}
+
+.note{font-size:10.5px;color:var(--ink-low);margin-top:8px;display:flex;align-items:center;gap:6px;letter-spacing:.02em}
+.note::before{content:"▸";color:var(--cyan);font-weight:bold}
+
+/* ===== 좌석 그리드 ===== */
+.seat-legend{display:flex;align-items:center;gap:14px;font-size:10.5px;color:var(--ink-low);font-family:'Teko',sans-serif;letter-spacing:.22em}
+.seat-legend .sw{display:inline-flex;align-items:center;gap:5px}
+.seat-legend .sw i{width:14px;height:10px;border-radius:2px;display:inline-block}
+.seat-legend .sw.free i{background:rgba(255,255,255,.08);border:1px solid var(--line-2)}
+.seat-legend .sw.occ i{background:rgba(255,107,107,.3);border:1px solid rgba(255,107,107,.5)}
+.seat-legend .sw.mine i{background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+
+.seats{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:8px}
+.seat{
+  display:flex;align-items:center;justify-content:center;
+  padding:9px 4px;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;
+  background:rgba(7,10,16,.6);color:var(--ink);
+  border:1px solid var(--line-2);border-radius:3px;cursor:pointer;
+  transition:all .15s;letter-spacing:.04em;
+}
+.seat:hover:not(.occ){border-color:var(--cyan);color:var(--cyan)}
+.seat.occ{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.4);color:rgba(255,107,107,.7);cursor:not-allowed}
+.seat.mine{background:linear-gradient(135deg,var(--cyan),#5BE5D8);color:#062320;border-color:var(--cyan);box-shadow:0 0 12px rgba(63,215,201,.45)}
+
+/* ===== 우측 퀘스트 ===== */
+.qrow{display:flex;align-items:center;gap:10px;padding:8px 10px;background:rgba(12,16,25,.5);border:1px solid var(--line-2);border-radius:3px;margin-bottom:6px}
+.qrow .box{width:18px;height:18px;display:grid;place-items:center;border:1px solid var(--line-2);border-radius:2px;flex-shrink:0}
+.qrow.done .box{background:var(--cyan);border-color:var(--cyan)}
+.qrow.done .box svg{color:#062320;width:11px;height:11px}
+.qrow .txt{flex:1;font-size:12px;color:var(--ink)}
+.qrow.done .txt{color:var(--ink-low);text-decoration:line-through}
+.qrow .reward{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--cyan)}
+
+/* 성장 차트 카드 */
+.growth-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:10px}
+.growth-head .left .lab{font-size:10.5px;color:var(--ink-low);letter-spacing:.04em}
+.growth-head .left .big{font-family:'Teko',sans-serif;font-size:28px;color:var(--ink-hi);line-height:1;display:flex;align-items:center;gap:6px;margin-top:3px}
+.growth-head .left .big .up{color:var(--cyan)}
+.growth-head .right{text-align:right;font-size:10.5px;color:var(--ink-low)}
+.growth-head .right .v{font-family:'JetBrains Mono',monospace;color:var(--ink-hi);font-weight:700;font-size:14px;margin-top:2px}
+
+/* 출격 카드 */
+.deploy{position:relative;background:linear-gradient(165deg,rgba(20,30,38,.95),rgba(10,15,22,.98));border:1px solid rgba(63,215,201,.4);border-radius:4px;padding:18px}
+.deploy::before{content:"";position:absolute;top:-1px;left:-1px;width:22px;height:22px;border-top:2px solid var(--cyan);border-left:2px solid var(--cyan)}
+.deploy::after{content:"";position:absolute;bottom:-1px;right:-1px;width:22px;height:22px;border-bottom:2px solid var(--cyan);border-right:2px solid var(--cyan)}
+.deploy .check-row{display:flex;justify-content:space-between;font-size:11px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.deploy .check-row:last-child{border-bottom:0}
+.deploy .check-row .l{color:var(--ink-low);font-family:'Teko',sans-serif;letter-spacing:.22em}
+.deploy .check-row .v{color:var(--ink-low);font-family:'JetBrains Mono',monospace}
+.deploy .check-row .v.ok{color:var(--cyan);font-weight:700}
+
+.btn-deploy{
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;
+  width:100%;padding:18px 16px;margin-top:14px;
+  background:linear-gradient(135deg,var(--cyan),#5BE5D8);color:#062320;
+  border:0;border-radius:3px;cursor:pointer;
+  font-family:'Pretendard',sans-serif;
+  position:relative;overflow:hidden;
+  transition:transform .15s,box-shadow .2s;
+  box-shadow:0 14px 32px rgba(63,215,201,.32),inset 0 1px 0 rgba(255,255,255,.45);
+}
+.btn-deploy:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 18px 40px rgba(63,215,201,.45)}
+.btn-deploy:disabled{opacity:.32;cursor:not-allowed;box-shadow:none}
+.btn-deploy::before{content:"";position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transition:left .8s}
+.btn-deploy:hover:not(:disabled)::before{left:130%}
+.btn-deploy .t1{font-family:'Teko',sans-serif;font-size:18px;letter-spacing:.32em;font-weight:700}
+.btn-deploy .t2{font-size:10.5px;letter-spacing:.06em;font-weight:600;opacity:.85}
+
+.btn-save{display:block;width:100%;padding:11px 16px;margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--line-2);border-radius:3px;font-family:'Teko',sans-serif;font-size:11px;letter-spacing:.32em;cursor:pointer;transition:all .15s}
+.btn-save:hover{border-color:var(--ink);color:var(--ink-hi)}
+
+.deploy-status{text-align:center;margin-top:10px;font-size:11px;color:var(--ink-low);letter-spacing:.04em}
+.deploy-status.ok{color:var(--cyan);font-weight:700}
+
+/* 토스트 / 플래시 */
+.toast{position:fixed;right:20px;bottom:90px;z-index:60;display:flex;align-items:center;gap:12px;padding:12px 16px;background:rgba(7,10,16,.96);border:1px solid var(--cyan);border-radius:4px;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:slideIn .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+.toast .ic{width:32px;height:32px;display:grid;place-items:center;background:var(--cyan);color:#062320;border-radius:50%}
+.toast .ic svg{width:16px;height:16px}
+.toast .tt{font-size:13px;font-weight:700;color:var(--ink-hi)}
+.toast .ss{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--cyan)}
+
+.flash{position:fixed;inset:0;z-index:80;background:rgba(5,8,14,.92);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.flash .ring{position:absolute;left:50%;top:50%;width:180px;height:180px;margin:-90px;border:2px solid var(--cyan);border-radius:50%;opacity:.4;animation:ringExpand 1.2s ease-out infinite}
+@keyframes ringExpand{0%{transform:scale(.4);opacity:.6}100%{transform:scale(1.4);opacity:0}}
+.flash .center{text-align:center}
+.flash .t1{font-family:'Teko',sans-serif;font-size:38px;letter-spacing:.18em;color:var(--cyan);text-shadow:0 0 30px var(--cyan)}
+.flash .t2{font-size:13px;color:var(--ink-low);margin-top:8px;letter-spacing:.18em}
+
+@media (max-width:1280px){
+  .m-body{grid-template-columns:1fr 320px;gap:14px}
+  .mgrid{grid-template-columns:repeat(2,1fr)}
+  .seats{grid-template-columns:repeat(6,1fr)}
+}
+@media (max-width:900px){
+  html,body{overflow:auto}
+  .m-body{grid-template-columns:1fr;height:auto}
+  .mgrid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body x-data="mission()" x-init="boot()">
+
+<svg class="defs" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
+<symbol id="i-coin" viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="currentColor" opacity=".18"/><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="12" y="15.5" font-size="8" font-weight="800" text-anchor="middle" fill="currentColor">★</text></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4Z"/><path d="M10 21h4"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+<symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 3v5M8.5 13h.01M15.5 13h.01M3 12v3M21 12v3M9 19v2M15 19v2"/></symbol>
+<symbol id="m-mine" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3a5 5 0 0 1 7 7l-2-1-3 3-4-4 3-3Z"/><path d="m11 8-8 8 2 2 8-8"/></symbol>
+<symbol id="m-build" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 7a3 3 0 0 1-4 3l-6 6 2 2 6-6a3 3 0 0 1 3-4Z"/><path d="m13 11 5 5 3-3-5-5"/></symbol>
+<symbol id="m-train" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></symbol>
+<symbol id="m-mentor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M4 20a5 5 0 0 1 10 0"/><path d="M16 7h5M16 11h5M18.5 7v4"/></symbol>
+<symbol id="m-team" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="2.4"/><circle cx="16" cy="9" r="2.4"/><path d="M3.5 19a4.5 4.5 0 0 1 9 0M11.5 19a4.5 4.5 0 0 1 9 0"/></symbol>
+<symbol id="m-ai" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="7" width="12" height="10" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M3 11v3M21 11v3"/></symbol>
+<symbol id="art-mine" viewBox="0 0 120 70"><rect width="120" height="70" fill="#0c1019"/><g stroke="#3FD7C9" stroke-width="1" opacity=".18"><path d="M0 50h120M0 36h120M30 0v70M60 0v70M90 0v70"/></g><rect x="42" y="22" width="16" height="16" rx="3" fill="#3FD7C9" opacity=".5"/><rect x="62" y="22" width="16" height="16" rx="3" fill="#5BE5D8" opacity=".55"/><rect x="52" y="42" width="16" height="16" rx="3" fill="#1A8B82" opacity=".6"/><path d="M30 18l8-6 8 6" stroke="#ECEDFF" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="92" cy="16" r="3" fill="#F4C430"/></symbol>
+<symbol id="art-build" viewBox="0 0 120 70"><rect width="120" height="70" fill="#0c1019"/><rect x="20" y="14" width="80" height="42" rx="3" fill="#13161f" stroke="#1A8B82" stroke-width="1.5"/><text x="28" y="30" font-family="monospace" font-size="8" fill="#3FD7C9">def</text><text x="48" y="30" font-family="monospace" font-size="8" fill="#5BE5D8">play()</text><rect x="28" y="36" width="40" height="3.5" rx="1.5" fill="#3FD7C9" opacity=".7"/><rect x="34" y="44" width="52" height="3.5" rx="1.5" fill="#1A8B82" opacity=".7"/><circle cx="86" cy="44" r="6" fill="none" stroke="#F4C430" stroke-width="2"/></symbol>
+<symbol id="art-lab" viewBox="0 0 120 70"><rect width="120" height="70" fill="#0c1019"/><circle cx="60" cy="35" r="20" fill="none" stroke="#3FD7C9" stroke-width="2" opacity=".6"/><circle cx="60" cy="35" r="9" fill="#F4C430" opacity=".55"/><path d="M60 8v8M60 54v8M33 35h8M79 35h8" stroke="#3FD7C9" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<!-- ===== 헤더 ===== -->
+<header class="m-top">
+  <div class="left">
+    <a href="lobby.html" class="brand">
+      <span class="mark">◈</span>
+      <div class="name"><b>KEVINSAEM · THE GAME</b><span>AI ACADEMY</span></div>
+    </a>
+    <nav class="gnb">
+      <a href="lobby.html">로비</a>
+      <a href="mission.html" class="on">미션</a>
+      <span class="disabled" title="개발 중">메이커</span>
+      <span class="disabled" title="개발 중">연구실</span>
+      <span class="disabled" title="개발 중">사격챌</span>
+      <span class="disabled" title="곧 오픈됩니다">상점</span>
+    </nav>
+  </div>
+  <div class="right">
+    <span class="cur p"><svg><use href="#i-coin"/></svg><span class="v tnum">12,850</span><span class="lab">P</span></span>
+    <span class="cur c"><svg><use href="#i-coin"/></svg><span class="v tnum">128,600</span><span class="lab">C</span></span>
+    <span class="cur w"><svg><use href="#i-coin"/></svg><span class="v tnum">45,200</span><span class="lab">W</span></span>
+    <button class="iconbtn" aria-label="알림"><svg width="14" height="14"><use href="#i-bell"/></svg></button>
+    <button class="iconbtn" aria-label="설정"><svg width="14" height="14"><use href="#i-gear"/></svg></button>
+  </div>
+</header>
+
+<!-- ===== 페이지 타이틀 ===== -->
+<div class="page-title">
+  <h1>오늘의 미션</h1>
+  <span class="pt-sub">MISSION SELECT · <b x-text="picked"></b>/6 SELECTED · TIME <b x-text="total"></b>min</span>
+</div>
+
+<!-- ===== 본문 ===== -->
+<div class="m-body">
+
+  <!-- 좌측 -->
+  <main class="m-left">
+
+    <!-- 미션 카드 그리드 -->
+    <section class="card">
+      <div class="head">
+        <span class="label">TODAY MISSIONS</span>
+        <span class="meta">선택 <b x-text="picked"></b> / 6</span>
+      </div>
+      <div class="mgrid">
+        <template x-for="m in tiles" :key="m.id">
+          <button class="mtile" :class="m.on?'sel':''" @click="m.on=!m.on" type="button">
+            <span class="seal"><svg width="12" height="12"><use href="#i-check"/></svg></span>
+            <div class="art"><svg viewBox="0 0 120 70"><use :href="'#'+m.art"/></svg></div>
+            <div class="body">
+              <div class="ttop">
+                <span class="ticon"><svg width="13" height="13"><use :href="'#'+m.ic"/></svg></span>
+                <span class="tname" x-text="m.t"></span>
+              </div>
+              <div class="tdesc" x-text="m.s"></div>
+              <div class="tfoot">
+                <span>난이도</span>
+                <span class="pips">
+                  <template x-for="n in 3" :key="n"><span class="pip" :class="n<=m.pips?'on':''"></span></template>
+                </span>
+              </div>
+            </div>
+          </button>
+        </template>
+      </div>
+    </section>
+
+    <!-- 시간 자원 -->
+    <section class="card">
+      <div class="head">
+        <span class="label">TIME RESOURCE</span>
+        <div class="time-toggles">
+          <button class="tt-btn" :class="total===90?'on':''" @click="total=90"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>취미 90분</button>
+          <button class="tt-btn" :class="total===150?'on':''" @click="total=150"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>진로 150분</button>
+        </div>
+      </div>
+
+      <div class="seg-bar">
+        <div class="seg py" :style="`width:${alloc.py/total*100}%`"><span class="lab" x-text="'Python '+alloc.py"></span></div>
+        <div class="seg ty" :style="`width:${alloc.ty/total*100}%`"><span class="lab" x-text="'타자 '+alloc.ty"></span></div>
+        <div class="seg rb" :style="`width:${alloc.rb/total*100}%`"><span class="lab" x-text="'Roblox '+alloc.rb"></span></div>
+        <div class="seg free" :style="`width:${free/total*100}%`"><span class="lab" x-text="'여유 '+free"></span></div>
+      </div>
+      <div class="seg-meta">
+        <span>배분 <b x-text="alloc.py+alloc.ty+alloc.rb"></b>분 · 여유 <b x-text="free"></b>분</span>
+        <span>총 시간 <b x-text="total"></b>분</span>
+      </div>
+
+      <div class="ai-rec">
+        <span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 3v5M8.5 13h.01M15.5 13h.01"/></svg></span>
+        <div class="info">
+          <div class="l">AI RECOMMENDATION</div>
+          <div class="t">변수 복습 20분 + 프로젝트 70분</div>
+        </div>
+        <div class="act">
+          <button class="btn-sm cyan" @click="adoptRec()" :disabled="adopted" x-text="adopted?'채택됨':'채택'"></button>
+        </div>
+      </div>
+      <div class="note">추천은 기본 미적용 — 학생이 채택해야 반영(자기주도 우선)</div>
+    </section>
+
+    <!-- 좌석 선택 -->
+    <section class="card">
+      <div class="head">
+        <span class="label">SEAT SELECT</span>
+        <div class="seat-legend">
+          <span class="sw free"><i></i>빈좌석</span>
+          <span class="sw occ"><i></i>점유</span>
+          <span class="sw mine"><i></i>내좌석</span>
+        </div>
+      </div>
+      <div class="seats">
+        <template x-for="n in 24" :key="n">
+          <button class="seat"
+            :class="occ.includes(n)?'occ':(mine===n?'mine':'')"
+            @click="if(!occ.includes(n)) mine=(mine===n?null:n)"
+            :disabled="occ.includes(n)"
+            x-text="'PC-'+String(n).padStart(2,'0')"></button>
+        </template>
+      </div>
+      <div class="note" style="margin-top:12px">
+        좌석 선택 시 멘토 대형 화면과 연동 · 점유 좌석 비활성
+        <span x-show="mine" style="color:var(--cyan);font-weight:700" x-text="mine?('· PC-'+String(mine).padStart(2,'0')+' 연결됨'):''"></span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 우측 -->
+  <aside class="m-right">
+
+    <!-- 출격 카드 -->
+    <div class="deploy">
+      <div class="head" style="margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between">
+        <span style="display:flex;align-items:center;gap:8px;font-family:'Teko',sans-serif;font-size:13px;letter-spacing:.4em;color:var(--cyan)">
+          <span style="width:3px;height:14px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)"></span>DEPLOY
+        </span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ink-low)">READY <b :style="canEnter?'color:var(--cyan)':''" x-text="canEnter?'YES':'NO'"></b></span>
+      </div>
+      <div class="check-row">
+        <span class="l">MISSION</span>
+        <span class="v" :class="picked>0?'ok':''" x-text="picked>0?(picked+'개 선택'):'미선택'"></span>
+      </div>
+      <div class="check-row">
+        <span class="l">SEAT</span>
+        <span class="v" :class="mine?'ok':''" x-text="mine?('PC-'+String(mine).padStart(2,'0')):'미선택'"></span>
+      </div>
+      <div class="check-row">
+        <span class="l">TIME</span>
+        <span class="v ok" x-text="total+'분'"></span>
+      </div>
+      <button class="btn-deploy" @click="enter()" :disabled="!canEnter">
+        <span class="t1">▶ MISSION DEPLOY</span>
+        <span class="t2">선택한 미션으로 출격!</span>
+      </button>
+      <button class="btn-save" @click="save()" type="button">계획 저장</button>
+      <div class="deploy-status" :class="canEnter?'ok':''" x-text="canEnter?'준비 완료 — 출격 가능':'미션·좌석을 선택하면 출격할 수 있어요'"></div>
+    </div>
+
+    <!-- 퀘스트 -->
+    <div class="card">
+      <div class="head">
+        <span class="label">DAILY QUESTS</span>
+        <span class="meta tnum">2 / 3</span>
+      </div>
+      <div class="qrow done"><span class="box"><svg><use href="#i-check"/></svg></span><span class="txt">미션 1개 이상 선택</span><span class="reward">+120</span></div>
+      <div class="qrow done"><span class="box"><svg><use href="#i-check"/></svg></span><span class="txt">시간 자원 배분 완료</span><span class="reward">+150</span></div>
+      <div class="qrow"><span class="box"></span><span class="txt">좌석 선택 후 입장</span><span class="reward">+200</span></div>
+    </div>
+
+    <!-- 누적 성장 -->
+    <div class="card">
+      <div class="head">
+        <span class="label">GROWTH · 이번 달</span>
+        <span class="meta">지난 나 대비</span>
+      </div>
+      <div class="growth-head">
+        <div class="left">
+          <div class="lab">월간 성장률</div>
+          <div class="big"><span class="up">▲</span><span class="tnum">+12%</span></div>
+        </div>
+        <div class="right">
+          <div>학습 시간</div>
+          <div class="v tnum">+3.4h</div>
+        </div>
+      </div>
+      <svg viewBox="0 0 240 70" style="width:100%;height:60px">
+        <defs><linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FD7C9" stop-opacity=".45"/><stop offset="1" stop-color="#3FD7C9" stop-opacity="0"/></linearGradient></defs>
+        <g stroke="rgba(255,255,255,.06)" stroke-width="1"><line x1="0" y1="20" x2="240" y2="20"/><line x1="0" y1="42" x2="240" y2="42"/></g>
+        <polygon points="0,52 34,46 68,50 102,38 136,40 170,26 204,22 240,12 240,70 0,70" fill="url(#sparkFill)"/>
+        <polyline points="0,52 34,46 68,50 102,38 136,40 170,26 204,22 240,12" fill="none" stroke="#3FD7C9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px rgba(63,215,201,.8))"/>
+        <circle cx="240" cy="12" r="3.5" fill="#7ff4e8"/>
+      </svg>
+      <div class="note">전체 랭킹 없음 — 개인 성장 지표만</div>
+    </div>
+
+  </aside>
+
+</div>
+
+<!-- 토스트 -->
+<template x-if="toast">
+  <div class="toast">
+    <span class="ic"><svg><use href="#i-check"/></svg></span>
+    <div><div class="tt" x-text="toast.t"></div><div class="ss" x-text="toast.s"></div></div>
+  </div>
+</template>
+
+<!-- 플래시 -->
+<div x-show="flash" x-cloak class="flash">
+  <div class="ring"></div>
+  <div class="center">
+    <div class="t1">MISSION DEPLOY</div>
+    <div class="t2">선택한 미션으로 이동 중…</div>
+  </div>
+</div>
+
+<script>
+function mission(){return{
+  total:90, mine:null, occ:[2,7,11,18],
+  adopted:false, toast:null, flash:false,
+  alloc:{py:30, ty:10, rb:40},
+  tiles:[
+    {id:'mine',  t:'지식 채굴',     s:'개념·이론을 캐내 핵심 지식 확보', art:'art-mine',  ic:'m-mine',   pips:1, on:false},
+    {id:'build', t:'프로젝트 제작', s:'배운 것을 작품으로 만들어 산출', art:'art-build', ic:'m-build',  pips:2, on:false},
+    {id:'train', t:'연습 모드',     s:'반복 훈련으로 실행력 다지기',    art:'art-lab',   ic:'m-train',  pips:1, on:false},
+    {id:'mentor',t:'1:1 멘토링',    s:'멘토와 함께 막힌 부분 돌파',     art:'art-build', ic:'m-mentor', pips:2, on:false},
+    {id:'team',  t:'팀 프로젝트',   s:'동료와 협업해 큰 결과물 도전',   art:'art-mine',  ic:'m-team',   pips:3, on:false},
+    {id:'ai',    t:'AI 연구자',     s:'AI 도구로 새 아이디어 탐구',     art:'art-lab',   ic:'m-ai',     pips:3, on:false}],
+  get picked(){ return this.tiles.filter(t=>t.on).length },
+  get free(){ return Math.max(0, this.total - (this.alloc.py+this.alloc.ty+this.alloc.rb)) },
+  get canEnter(){ return this.tiles.some(t=>t.on) && !!this.mine },
+  boot(){},
+  adoptRec(){
+    if(this.adopted) return;
+    this.adopted=true;
+    this.alloc={py:20, ty:0, rb:70};
+    this.toast={t:'AI 추천 채택 완료', s:'시간 배분에 반영되었습니다'};
+    setTimeout(()=>this.toast=null,2200);
+  },
+  enter(){
+    if(!this.canEnter) return;
+    this.flash=true; window.kgSfx && kgSfx('enter');
+    setTimeout(()=>location.href='lobby.html',1200);
+  },
+  save(){
+    this.toast={t:'계획이 저장되었어요', s:'다음에 이어서 진행할 수 있어요'};
+    window.kgSfx && kgSfx('reward');
+    setTimeout(()=>this.toast=null,2000);
+  }
+}}
+</script>
+
+<footer class="shell-footer">
+  <div class="left">
+    <span class="sys">SYSTEM · ONLINE</span>
+    <span class="pipe"></span>
+    <span class="brand-mini">케빈샘AI코딩학원</span>
+    <span class="pipe"></span>
+    <span class="info">경기도 안산시 단원구 선부로 183 화성프라자 1837</span>
+  </div>
+  <div class="right">
+    <a href="tel:0507-1307-9398" class="info">TEL · 0507-1307-9398</a>
+    <span class="pipe"></span>
+    <a href="mailto:kevin@kevinsaem.com" class="info">kevin@kevinsaem.com</a>
+    <span class="pipe"></span>
+    <a href="https://www.kevinsaem.com" target="_blank" rel="noopener" class="info">kevinsaem.com ↗</a>
+    <span class="pipe"></span>
+    <span class="copy">© 2026 케빈샘코딩전문학원 · ALL RIGHTS RESERVED</span>
+  </div>
+</footer>
+
+</body>
+</html>

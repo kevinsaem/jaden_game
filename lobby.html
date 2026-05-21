@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>로비 · 케빈샘AI코딩학원</title>
+<link rel="icon" type="image/png" href="assets/favicon/favicon.png">
+<link rel="apple-touch-icon" href="assets/favicon/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="assets/shell.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="assets/app.css">
+<script defer src="assets/sound.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{overflow:hidden}
+body{
+  background:
+    radial-gradient(1200px 700px at 70% 40%, rgba(63,215,201,.10), transparent 65%),
+    radial-gradient(800px 500px at 18% 88%, rgba(63,215,201,.05), transparent 60%),
+    linear-gradient(180deg, #050810 0%, #0a0d14 100%) !important;
+  color:var(--ink);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:1;
+  background:repeating-linear-gradient(0deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px);
+  mix-blend-mode:overlay;
+}
+body::after{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:1;
+  background:radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,.55) 100%);
+}
+
+/* ===== 헤더 (shell-top + 자산/벨/기어) ===== */
+.lobby-top{
+  position:relative; z-index:30;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:18px clamp(28px, 3vw, 56px);
+  max-width:1700px; margin:0 auto; width:100%;
+  gap:24px;
+}
+.lobby-top .left{display:flex;align-items:center;gap:36px}
+.lobby-top .brand{display:flex;align-items:center;gap:14px;text-decoration:none}
+.lobby-top .brand .mark{
+  width:42px;height:46px; display:grid; place-items:center;
+  background:linear-gradient(135deg,#13161f,#070a10);
+  border:1px solid var(--line-2); color:var(--cyan);
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  font-weight:800; font-size:16px;
+  box-shadow:inset 0 0 12px rgba(63,215,201,.15);
+}
+.lobby-top .brand .name b{font-size:14px;letter-spacing:.1em;color:var(--ink-hi);display:block;line-height:1.15;font-weight:800;font-family:'Pretendard',sans-serif}
+.lobby-top .brand .name span{font-size:9.5px;letter-spacing:.46em;color:var(--ink-low);font-family:'Pretendard',sans-serif}
+
+.gnb{display:flex;align-items:center;gap:6px}
+.gnb a{
+  font-family:'Teko',sans-serif; font-size:13px; letter-spacing:.32em;
+  padding:8px 14px; color:var(--ink-low); border-radius:3px;
+  text-decoration:none; transition:color .15s, background .15s;
+}
+.gnb a:hover{color:var(--ink-hi); background:rgba(255,255,255,.04)}
+.gnb a.on{color:var(--cyan); background:rgba(63,215,201,.08); box-shadow:inset 0 0 0 1px rgba(63,215,201,.25)}
+.gnb a.disabled,.gnb span.disabled{color:var(--ink-dim); cursor:not-allowed; position:relative; padding:8px 14px; font-family:'Teko',sans-serif; font-size:13px; letter-spacing:.32em}
+.gnb a.disabled::after,.gnb span.disabled::after{
+  content:"준비중"; position:absolute; top:-4px; right:-4px;
+  font-family:'Pretendard',sans-serif; font-size:8px; letter-spacing:.04em;
+  background:var(--ink-dim); color:#070a10; padding:1px 4px; border-radius:2px;
+}
+
+.lobby-top .right{display:flex;align-items:center;gap:14px}
+.cur{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:7px 12px;
+  background:rgba(12,16,25,.7); border:1px solid var(--line-2); border-radius:3px;
+  font-family:'JetBrains Mono',monospace;
+}
+.cur svg{width:14px;height:14px;flex-shrink:0}
+.cur .v{font-size:13px;font-weight:700;color:var(--ink-hi);letter-spacing:.02em}
+.cur .lab{font-size:9.5px;letter-spacing:.18em;color:var(--ink-low);margin-left:2px}
+.cur.p{ color:var(--cyan) } .cur.p svg{color:var(--cyan)}
+.cur.c{ color:#FFE375 } .cur.c svg{color:#FFE375}
+.cur.w{ color:#FF7DA0 } .cur.w svg{color:#FF7DA0}
+
+.iconbtn{
+  width:36px;height:36px; display:grid;place-items:center;
+  border:1px solid var(--line-2); border-radius:3px;
+  color:var(--ink-low); background:rgba(12,16,25,.6);
+  transition:color .15s, border-color .15s;
+}
+.iconbtn:hover{color:var(--cyan); border-color:var(--cyan)}
+.iconbtn .dot{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--cyan);top:7px;right:7px;box-shadow:0 0 6px var(--cyan)}
+
+/* ===== 본문 그리드 ===== */
+.lobby{
+  position:relative; z-index:5;
+  display:grid; grid-template-columns: 320px 1fr 320px;
+  gap:20px;
+  padding:0 clamp(28px, 3vw, 56px) 16px;
+  max-width:1700px; margin:0 auto; width:100%;
+  min-height:0;
+  height:calc(100vh - 84px - 60px); /* top + footer */
+}
+
+/* ===== 좌측 패널 ===== */
+.left-panel{display:flex;flex-direction:column;gap:14px;min-height:0;overflow:hidden}
+.card{
+  position:relative;
+  background:linear-gradient(165deg, rgba(18,24,32,.85), rgba(8,12,18,.92));
+  border:1px solid var(--line-2);
+  border-radius:4px;
+  padding:16px 18px;
+}
+.card::before{
+  content:""; position:absolute; top:-1px; left:-1px;
+  width:14px; height:14px;
+  border-top:1px solid var(--cyan); border-left:1px solid var(--cyan); opacity:.5;
+}
+.card .head{
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:12px; padding-bottom:10px;
+  border-bottom:1px solid var(--line);
+}
+.card .head .label{
+  display:flex; align-items:center; gap:8px;
+  font-family:'Teko',sans-serif; font-size:12px; letter-spacing:.4em; color:var(--ink-low);
+}
+.card .head .label::before{content:"";width:3px;height:14px;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+.card .head .num{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--cyan); font-weight:700}
+
+/* 캐릭터 카드 */
+.agent-card{padding:18px}
+.agent-card .id-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.agent-card .id-row .id{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.28em;color:var(--ink-low)}
+.agent-card .id-row .id b{color:var(--cyan)}
+.agent-card .id-row .tier{font-family:'Teko',sans-serif;font-size:11px;letter-spacing:.32em;color:var(--cyan);padding:3px 8px;border:1px solid rgba(63,215,201,.4);background:rgba(63,215,201,.08);border-radius:2px}
+.agent-card .portrait-row{display:flex;gap:12px;align-items:flex-start}
+.agent-card .portrait{
+  width:74px;height:84px; flex-shrink:0;
+  border-radius:3px; overflow:hidden;
+  border:1px solid var(--line-2);
+  background:rgba(0,0,0,.4);
+}
+.agent-card .portrait img,.agent-card .portrait svg{width:100%;height:100%;object-fit:cover;display:block}
+.agent-card .info{flex:1;min-width:0}
+.agent-card .info .name{font-family:'Teko',sans-serif;font-size:28px;color:var(--ink-hi);line-height:1;letter-spacing:.04em}
+.agent-card .info .trait{font-size:11px;color:var(--cyan);letter-spacing:.18em;margin-top:3px;font-weight:600}
+.agent-card .info .nick{font-size:13px;color:var(--ink);margin-top:6px}
+.agent-card .exp-row{margin-top:14px}
+.agent-card .exp-row .label{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ink-low);margin-bottom:5px;letter-spacing:.06em}
+.agent-card .exp-row .label .val{color:var(--cyan)}
+.bar-bg{height:4px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;position:relative}
+.bar-bg i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--cyan),var(--cyan-soft));box-shadow:0 0 8px var(--cyan);transition:width 1.2s ease;border-radius:2px}
+.agent-card .change{
+  margin-top:14px; display:flex; align-items:center; justify-content:center; gap:8px;
+  padding:10px 14px;
+  background:transparent; color:var(--ink);
+  border:1px dashed var(--line-2); border-radius:3px;
+  font-family:'Teko',sans-serif; font-size:12px; letter-spacing:.3em;
+  text-decoration:none; transition:border-color .15s, color .15s;
+}
+.agent-card .change:hover{border-color:var(--cyan);color:var(--cyan);border-style:solid}
+
+/* 자산 카드 */
+.assets{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px}
+.assets .a{
+  text-align:center; padding:10px 6px;
+  border:1px solid var(--line-2); border-radius:3px;
+  background:rgba(7,10,16,.4);
+}
+.assets .a .v{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:var(--ink-hi);letter-spacing:.02em}
+.assets .a .l{font-size:9px;letter-spacing:.22em;color:var(--ink-low);margin-top:3px;font-family:'Teko',sans-serif}
+.assets .a.p .v{color:var(--cyan)}
+.assets .a.c .v{color:#FFE375}
+.assets .a.w .v{color:#FF7DA0}
+
+/* 시즌 카드 */
+.season-row{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ink-low);margin:8px 0 5px;letter-spacing:.06em}
+.season-row .val{color:#F4C430}
+.season .bar-bg i{background:linear-gradient(90deg,#E0A85A,#F4C430);box-shadow:0 0 8px rgba(244,196,48,.6)}
+.season .note{font-size:10px;color:var(--ink-low);margin-top:8px;letter-spacing:.04em}
+
+/* ===== 중앙 히어로 ===== */
+.hero-stage{
+  position:relative;
+  display:flex; flex-direction:column;
+  background:
+    radial-gradient(closest-side at 50% 35%, rgba(63,215,201,.12), transparent 65%),
+    linear-gradient(180deg, rgba(12,16,25,.5), rgba(7,10,16,.85));
+  border:1px solid var(--line-2);
+  border-radius:4px;
+  overflow:hidden;
+  min-height:0;
+}
+.hero-stage::before{
+  content:""; position:absolute; top:-1px; left:-1px;
+  width:18px;height:18px;
+  border-top:2px solid var(--cyan); border-left:2px solid var(--cyan); opacity:.6;
+}
+.hero-stage::after{
+  content:""; position:absolute; bottom:-1px; right:-1px;
+  width:18px;height:18px;
+  border-bottom:2px solid var(--cyan); border-right:2px solid var(--cyan); opacity:.6;
+}
+.hero-stage .crest{
+  position:absolute; left:50%; top:46%;
+  transform:translate(-50%,-50%);
+  width:62%; opacity:.04; pointer-events:none;
+}
+.hero-stage .hud-corner{
+  position:absolute; z-index:8;
+  font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.28em; color:var(--ink-low);
+}
+.hero-stage .hud-corner.tl{top:14px;left:18px}
+.hero-stage .hud-corner.tl::before{content:"●";color:var(--cyan);margin-right:6px;text-shadow:0 0 6px var(--cyan)}
+.hero-stage .hud-corner.tr{top:14px;right:18px;text-align:right}
+.hero-stage .hud-corner.tr b{color:var(--cyan);font-weight:600}
+
+.hero-area{
+  flex:1; position:relative; display:flex; align-items:flex-end; justify-content:center;
+  min-height:0; padding-top:30px;
+}
+.hero-area .aura{
+  position:absolute; top:15%; left:50%; transform:translateX(-50%);
+  width:55%; height:65%;
+  background:radial-gradient(closest-side, rgba(63,215,201,.18), transparent 70%);
+  filter:blur(40px);
+  animation:auraPulse 5s ease-in-out infinite;
+}
+@keyframes auraPulse{0%,100%{opacity:.5}50%{opacity:1}}
+.hero-area .body{
+  position:relative; z-index:3;
+  max-height:62vh; cursor:pointer;
+  filter:drop-shadow(0 30px 60px rgba(0,0,0,.7)) drop-shadow(0 0 80px rgba(63,215,201,.12));
+  animation:floatChar 6s ease-in-out infinite;
+  transition:transform .25s;
+}
+@keyframes floatChar{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.hero-area .body:hover{filter:drop-shadow(0 30px 60px rgba(0,0,0,.7)) drop-shadow(0 0 100px rgba(63,215,201,.3))}
+.hero-area .body img,.hero-area .body > div{max-height:62vh;width:auto;display:block}
+
+.hero-name{
+  position:absolute; right:20px; bottom:16px; z-index:8;
+  text-align:right;
+}
+.hero-name .nm{font-family:'Teko',sans-serif;font-size:32px;color:var(--ink-hi);line-height:1;letter-spacing:.04em;text-shadow:0 2px 14px rgba(0,0,0,.7)}
+.hero-name .tg{font-size:11px;letter-spacing:.22em;color:var(--cyan);margin-top:4px;font-weight:600}
+
+/* CTA 도크 */
+.cta-dock{
+  position:relative; z-index:6;
+  display:grid; grid-template-columns: 1fr 1.8fr 1fr;
+  gap:12px;
+  padding:14px;
+  background:rgba(7,10,16,.4);
+  border-top:1px solid var(--line);
+}
+.cta-side{
+  display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:3px;
+  padding:14px 18px;
+  background:rgba(12,16,25,.7);
+  border:1px solid var(--line-2); border-radius:3px;
+  text-decoration:none;
+  transition:border-color .15s, background .15s, transform .15s;
+}
+.cta-side:hover{border-color:var(--cyan); background:rgba(20,30,38,.85); transform:translateY(-2px)}
+.cta-side.disabled{
+  opacity:.42; cursor:not-allowed; pointer-events:none;
+  background:rgba(12,16,25,.4); position:relative;
+}
+.cta-side.disabled::after{
+  content:"개발 중"; position:absolute; top:6px; right:8px;
+  font-family:'Pretendard',sans-serif; font-size:8px; letter-spacing:.04em;
+  background:var(--ink-dim); color:#070a10; padding:1px 5px; border-radius:2px;
+}
+.agent-card .change.disabled{
+  opacity:.55; cursor:not-allowed; pointer-events:none;
+  border-style:dashed; background:transparent;
+}
+.hero-area .body[title]{cursor:default}
+.cta-side .l1{font-family:'Teko',sans-serif;font-size:14px;letter-spacing:.34em;color:var(--ink-hi);font-weight:600}
+.cta-side .l2{font-size:10px;letter-spacing:.16em;color:var(--ink-low);text-transform:uppercase}
+.cta-side .arrow{margin-left:auto;color:var(--ink-low);transition:color .15s, transform .15s}
+.cta-side:hover .arrow{color:var(--cyan); transform:translateX(3px)}
+.cta-side .row{display:flex;align-items:center;width:100%;gap:8px}
+
+.cta-main{
+  position:relative; overflow:hidden;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+  padding:18px 20px;
+  background:linear-gradient(135deg, var(--cyan) 0%, #5BE5D8 100%);
+  color:#062320;
+  border:0; border-radius:3px;
+  cursor:pointer;
+  font-family:'Pretendard',sans-serif;
+  transition:transform .15s, box-shadow .2s;
+  box-shadow:0 14px 36px rgba(63,215,201,.32), inset 0 1px 0 rgba(255,255,255,.45);
+}
+.cta-main:hover{transform:translateY(-2px); box-shadow:0 20px 44px rgba(63,215,201,.48), inset 0 1px 0 rgba(255,255,255,.55)}
+.cta-main::before{
+  content:"";position:absolute;top:0;left:-100%;width:60%;height:100%;
+  background:linear-gradient(120deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%);
+  transition:left .8s;
+}
+.cta-main:hover::before{left:130%}
+.cta-main .t1{font-family:'Teko',sans-serif;font-size:18px;letter-spacing:.28em;font-weight:700}
+.cta-main .t2{font-size:11px;letter-spacing:.06em;font-weight:600;opacity:.8}
+
+/* ===== 우측 패널 ===== */
+.right-panel{display:flex;flex-direction:column;gap:14px;min-height:0;overflow:hidden}
+.right-panel .scroll{overflow-y:auto;display:flex;flex-direction:column;gap:14px;flex:1;padding-right:4px}
+.right-panel .scroll::-webkit-scrollbar{width:4px}
+.right-panel .scroll::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:2px}
+
+/* 퀘스트 */
+.quest{
+  display:flex; align-items:center; gap:10px;
+  padding:9px 10px;
+  background:rgba(12,16,25,.5);
+  border:1px solid var(--line-2); border-radius:3px;
+  cursor:pointer; text-align:left;
+  font-family:inherit; color:inherit;
+  transition:border-color .15s, background .15s;
+}
+.quest:hover{border-color:var(--cyan)}
+.quest .box{
+  width:18px;height:18px; display:grid;place-items:center;
+  border:1px solid var(--line-2); border-radius:2px; flex-shrink:0;
+}
+.quest.done .box{background:var(--cyan);border-color:var(--cyan)}
+.quest.done .box svg{color:#062320;width:11px;height:11px}
+.quest .txt{flex:1; font-size:12px; color:var(--ink)}
+.quest.done .txt{color:var(--ink-low); text-decoration:line-through}
+.quest .reward{font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; color:var(--cyan)}
+
+/* 공지/추천 리스트 */
+.notice li{
+  display:flex; gap:8px; padding:6px 0;
+  font-size:12px; color:var(--ink); border-bottom:1px dashed var(--line);
+}
+.notice li:last-child{border-bottom:0}
+.notice li::before{content:"▸";color:var(--cyan);font-weight:bold}
+
+.rec{display:flex; gap:12px; align-items:center; padding-top:4px}
+.rec .thumb{width:80px;height:48px;border-radius:3px;overflow:hidden;border:1px solid var(--line-2);flex-shrink:0;background:rgba(0,0,0,.4)}
+.rec .thumb svg{width:100%;height:100%;display:block}
+.rec .meta .nm{font-size:13px;font-weight:700;color:var(--ink-hi);line-height:1.2}
+.rec .meta .stars{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--ink-low);margin-top:3px;letter-spacing:.04em}
+.rec .meta .stars svg{color:#F4C430}
+
+/* ===== 토스트 / 플래시 ===== */
+.toast{
+  position:fixed; right:20px; bottom:90px; z-index:60;
+  display:flex; align-items:center; gap:12px;
+  padding:12px 16px;
+  background:rgba(7,10,16,.96); border:1px solid var(--cyan); border-radius:4px;
+  box-shadow:0 20px 50px rgba(0,0,0,.5), 0 0 0 1px rgba(63,215,201,.15);
+  animation:slideIn .3s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+.toast .ic{width:34px;height:34px;display:grid;place-items:center;background:var(--cyan);color:#062320;border-radius:50%}
+.toast .ic svg{width:18px;height:18px}
+.toast .tt{font-size:13px;font-weight:700;color:var(--ink-hi)}
+.toast .ss{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--cyan)}
+
+.flash{
+  position:fixed; inset:0; z-index:80;
+  background:rgba(5,8,14,.92); backdrop-filter:blur(6px);
+  display:flex; align-items:center; justify-content:center;
+  animation:fadeIn .25s ease;
+}
+.flash .center{text-align:center}
+.flash .t1{font-family:'Teko',sans-serif;font-size:38px;letter-spacing:.18em;color:var(--cyan);text-shadow:0 0 30px var(--cyan)}
+.flash .t2{font-size:14px;color:var(--ink-low);margin-top:8px;letter-spacing:.18em}
+.flash .ring{
+  position:absolute;left:50%;top:50%;width:180px;height:180px;margin:-90px;
+  border:2px solid var(--cyan);border-radius:50%; opacity:.4;
+  animation:ringExpand 1.2s ease-out infinite;
+}
+@keyframes ringExpand{0%{transform:scale(.4);opacity:.6}100%{transform:scale(1.4);opacity:0}}
+
+@media (max-width:1280px){
+  .lobby{ grid-template-columns:280px 1fr 280px; gap:14px }
+  .agent-card .info .name{font-size:24px}
+}
+@media (max-width:1024px){
+  .lobby{ grid-template-columns:1fr; height:auto; overflow:auto }
+  html,body{overflow:auto}
+  .hero-area{ padding:30px 0 50px }
+  .cta-dock{ grid-template-columns:1fr; gap:10px }
+}
+</style>
+</head>
+<body x-data="lobby()" x-init="boot()">
+
+<svg class="defs" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
+<linearGradient id="gJacket" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f63"/><stop offset="1" stop-color="#15172f"/></linearGradient>
+<linearGradient id="gSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c9a8"/><stop offset="1" stop-color="#d09b78"/></linearGradient>
+<symbol id="i-coin" viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="currentColor" opacity=".18"/><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="12" y="15.5" font-size="8" font-weight="800" text-anchor="middle" fill="currentColor">★</text></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4Z"/><path d="M10 21h4"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17l-6.1 3.6 1.4-6.8L2.2 9.1l6.9-.8Z" fill="currentColor"/></symbol>
+<symbol id="art-lab" viewBox="0 0 120 70"><rect width="120" height="70" fill="#0c1019"/><circle cx="60" cy="35" r="20" fill="none" stroke="#3FD7C9" stroke-width="2" opacity=".6"/><circle cx="60" cy="35" r="9" fill="#F4C430" opacity=".55"/><path d="M60 8v8M60 54v8M33 35h8M79 35h8" stroke="#3FD7C9" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<!-- ===== 헤더 ===== -->
+<header class="lobby-top">
+  <div class="left">
+    <a href="lobby.html" class="brand">
+      <span class="mark">◈</span>
+      <div class="name"><b>KEVINSAEM · THE GAME</b><span>AI ACADEMY</span></div>
+    </a>
+    <nav class="gnb">
+      <a href="lobby.html" class="on">로비</a>
+      <a href="mission.html">미션</a>
+      <span class="disabled" title="개발 중">메이커</span>
+      <span class="disabled" title="개발 중">연구실</span>
+      <span class="disabled" title="개발 중">사격챌</span>
+      <span class="disabled" title="곧 오픈됩니다">상점</span>
+    </nav>
+  </div>
+  <div class="right">
+    <span class="cur p"><svg><use href="#i-coin"/></svg><span class="v tnum" x-text="fmt(w.P)"></span><span class="lab">P</span></span>
+    <span class="cur c"><svg><use href="#i-coin"/></svg><span class="v tnum" x-text="fmt(w.C)"></span><span class="lab">C</span></span>
+    <span class="cur w"><svg><use href="#i-coin"/></svg><span class="v tnum" x-text="fmt(w.W)"></span><span class="lab">W</span></span>
+    <button class="iconbtn" aria-label="알림" title="알림" style="position:relative"><svg width="16" height="16"><use href="#i-bell"/></svg><span class="dot"></span></button>
+    <button class="iconbtn" aria-label="설정" title="설정"><svg width="16" height="16"><use href="#i-gear"/></svg></button>
+  </div>
+</header>
+
+<!-- ===== 본문 ===== -->
+<div class="lobby">
+
+  <!-- 좌측 -->
+  <aside class="left-panel">
+
+    <!-- 에이전트 카드 -->
+    <div class="card agent-card">
+      <div class="id-row">
+        <span class="id">AGENT · <b x-text="String(c.sel.id).padStart(2,'0')"></b></span>
+        <span class="tier">Lv 24</span>
+      </div>
+      <div class="portrait-row">
+        <div class="portrait" x-html="kgPortrait(c.sel)"></div>
+        <div class="info">
+          <div class="name" x-text="c.sel.en"></div>
+          <div class="trait" x-text="c.sel.tag"></div>
+          <div class="nick" x-text="c.nick"></div>
+        </div>
+      </div>
+      <div class="exp-row">
+        <div class="label"><span>EXP</span><span class="val tnum">13,460 / 18,000</span></div>
+        <div class="bar-bg"><i x-ref="xp" style="width:0"></i></div>
+      </div>
+      <span class="change disabled" title="캐릭터 변경 기능 개발 중">캐릭터 변경 (개발 중)</span>
+    </div>
+
+    <!-- 자산 카드 -->
+    <div class="card">
+      <div class="head">
+        <span class="label">ASSETS</span>
+        <span class="num">3 · 통화</span>
+      </div>
+      <div class="assets">
+        <div class="a p"><div class="v tnum" x-text="fmt(w.P)"></div><div class="l">활동 P</div></div>
+        <div class="a c"><div class="v tnum" x-text="fmt(w.C)"></div><div class="l">재료 C</div></div>
+        <div class="a w"><div class="v tnum" x-text="fmt(w.W)"></div><div class="l">교환 W</div></div>
+      </div>
+    </div>
+
+    <!-- 시즌 카드 -->
+    <div class="card season">
+      <div class="head">
+        <span class="label">SEASON 1</span>
+        <span class="num">브론즈 IV</span>
+      </div>
+      <div class="season-row"><span>SEASON PROGRESS</span><span class="val tnum">380 / 600</span></div>
+      <div class="bar-bg"><i style="width:63%"></i></div>
+      <div class="note">시즌 종료 27일 · 비교 대상은 "지난 나"</div>
+    </div>
+
+  </aside>
+
+  <!-- 중앙 히어로 -->
+  <main class="hero-stage">
+    <div class="hud-corner tl">SYSTEM · ONLINE · 연구 본부</div>
+    <div class="hud-corner tr">CAMPUS · <b>초지캠퍼스</b></div>
+
+    <svg class="crest" viewBox="0 0 300 300">
+      <path d="M150 10 280 80v140L150 290 20 220V80Z" fill="none" stroke="#fff" stroke-width="3"/>
+      <path d="M150 70 218 108v84L150 230 82 192v-84Z" fill="none" stroke="#fff" stroke-width="3"/>
+    </svg>
+
+    <div class="hero-area">
+      <div class="aura"></div>
+      <div class="body" title="기본 에이전트로 진행 중 — 변경 기능 곧 오픈">
+        <div x-html="kgPortrait(c.sel,1)"></div>
+      </div>
+    </div>
+
+    <div class="hero-name">
+      <div class="nm" x-text="c.sel.en"></div>
+      <div class="tg" x-text="c.sel.tag"></div>
+    </div>
+
+    <!-- CTA 도크 -->
+    <div class="cta-dock">
+      <div class="cta-side disabled" title="개발 중">
+        <div class="row"><span class="l1">메이커</span><span class="arrow" style="opacity:.4">⏳</span></div>
+        <div class="l2">MAKER · 개발 중</div>
+      </div>
+      <button @click="startMission()" class="cta-main" type="button">
+        <span class="t1">▶ TODAY MISSION</span>
+        <span class="t2">지식과 경험을 자산으로</span>
+      </button>
+      <div class="cta-side disabled" title="개발 중">
+        <div class="row"><span class="l1">연구실</span><span class="arrow" style="opacity:.4">⏳</span></div>
+        <div class="l2">MY LAB · 개발 중</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 우측 -->
+  <aside class="right-panel">
+    <div class="scroll">
+
+      <!-- 퀘스트 -->
+      <div class="card">
+        <div class="head">
+          <span class="label">DAILY QUESTS</span>
+          <span class="num tnum"><span x-text="done"></span> / <span x-text="quests.length"></span></span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:7px">
+          <template x-for="q in quests" :key="q.t">
+            <button @click="claim(q)" class="quest" :class="q.done?'done':''" type="button">
+              <span class="box"><svg x-show="q.done"><use href="#i-check"/></svg></span>
+              <span class="txt" x-text="q.t"></span>
+              <span class="reward" x-text="'+'+q.r"></span>
+            </button>
+          </template>
+        </div>
+      </div>
+
+      <!-- 공지 -->
+      <div class="card">
+        <div class="head">
+          <span class="label">NOTICES</span>
+          <span class="num">3</span>
+        </div>
+        <ul class="notice" style="list-style:none;padding:0;margin:0">
+          <li>5월 업데이트 안내</li>
+          <li>콘텐츠 공유 캠페인 시작</li>
+          <li>시즌 1 보상 안내</li>
+        </ul>
+      </div>
+
+      <!-- 추천 콘텐츠 -->
+      <div class="card">
+        <div class="head">
+          <span class="label">RECOMMENDED</span>
+          <span class="num" style="color:#F4C430">HOT</span>
+        </div>
+        <div class="rec">
+          <span class="thumb"><svg viewBox="0 0 120 70"><use href="#art-lab"/></svg></span>
+          <div class="meta">
+            <div class="nm">미래 기술과 우리 삶</div>
+            <div class="stars"><svg width="11" height="11"><use href="#i-star"/></svg>4.9 · 인기 급상승</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 빠른 진입 -->
+      <div class="card">
+        <div class="head"><span class="label">QUICK ACCESS</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div class="cta-side disabled" style="padding:10px 12px" title="개발 중"><div class="row"><span class="l1" style="font-size:12px">사격챌</span><span class="arrow" style="opacity:.4">⏳</span></div><div class="l2">개발 중</div></div>
+          <div class="cta-side disabled" style="padding:10px 12px" title="개발 중"><div class="row"><span class="l1" style="font-size:12px">락온</span><span class="arrow" style="opacity:.4">⏳</span></div><div class="l2">개발 중</div></div>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+</div>
+
+<!-- 토스트 -->
+<template x-if="toast">
+  <div class="toast">
+    <span class="ic"><svg><use href="#i-check"/></svg></span>
+    <div><div class="tt">퀘스트 완료!</div><div class="ss tnum" x-text="'활동 포인트 +'+toast"></div></div>
+  </div>
+</template>
+
+<!-- 미션 플래시 -->
+<div x-show="flash" x-cloak class="flash">
+  <div class="ring"></div>
+  <div class="center">
+    <div class="t1">MISSION DEPLOY</div>
+    <div class="t2">오늘의 미션으로 이동 중…</div>
+  </div>
+</div>
+
+<script>
+const KG_TH={'보라':{s:'#7C7DE8',j:'#26285a',bg:'rgba(124,125,232,.22)'},'청록':{s:'#3FD7C9',j:'#163a3a',bg:'rgba(63,215,201,.20)'},'골드':{s:'#F4C430',j:'#3a3216',bg:'rgba(244,196,48,.18)'},'로즈':{s:'#FF7DA0',j:'#3a1f2b',bg:'rgba(255,124,160,.18)'},'블루':{s:'#5AA8FF',j:'#16263a',bg:'rgba(90,168,255,.20)'},'그린':{s:'#5FE08A',j:'#163a26',bg:'rgba(95,224,138,.18)'},'주황':{s:'#FF9E3D',j:'#3a2516',bg:'rgba(255,158,61,.20)'},'라벤더':{s:'#B19BFF',j:'#262040',bg:'rgba(177,155,255,.18)'},'민트':{s:'#3FE0B8',j:'#163a30',bg:'rgba(63,224,184,.20)'}};
+const KG_SK={'라이트':'#f0c9a8','미디엄':'#d8a87f','딥':'#a9744e'};
+const KG_HC={'흑':'#221f33','갈':'#4b3a2a','백금':'#d6d3e8','네온':'#8a7bf0','핑크':'#ef8fb4','라임':'#bfe35f'};
+const KG_ROSTER=[
+  {id:1,name:'미나',en:'MINA',tag:'정밀·집중',theme:'청록',role:'척후대',img:'assets/characters/01-mina/portrait.png',full:'assets/characters/01-mina/full.png',skin:'미디엄',hair:'언더컷',hairCol:'흑',acc:'바이저',eyes:'b'},
+  {id:2,name:'노바',en:'NOVA',tag:'에너지·돌파',theme:'보라',role:'타격대',img:'assets/characters/02-nova/portrait.png',full:'assets/characters/02-nova/full.png',skin:'미디엄',hair:'번',hairCol:'네온',acc:'이어폰',eyes:'a'},
+  {id:3,name:'루나',en:'LUNA',tag:'탐구·관찰',theme:'로즈',role:'감시자',img:'assets/characters/03-luna/portrait.png',full:'assets/characters/03-luna/full.png',skin:'라이트',hair:'롱',hairCol:'핑크',acc:'안경',eyes:'a'},
+  {id:4,name:'코드',en:'CODE',tag:'설계·전략',theme:'블루',role:'전략가',img:'assets/characters/04-code/portrait.png',full:'assets/characters/04-code/full.png',skin:'미디엄',hair:'숏',hairCol:'흑',acc:'마스크',eyes:'b'},
+  {id:5,name:'레이',en:'RAY',tag:'창의·표현',theme:'골드',role:'척후대',img:'assets/characters/05-ray/portrait.png',full:'assets/characters/05-ray/full.png',skin:'라이트',hair:'언더컷',hairCol:'백금',acc:'안경',eyes:'a'},
+  {id:6,name:'핀',en:'FIN',tag:'꾸준·완성',theme:'그린',role:'감시자',img:'assets/characters/06-fin/portrait.png',full:'assets/characters/06-fin/full.png',skin:'딥',hair:'캡',hairCol:'갈',acc:'이어폰',eyes:'a'},
+  {id:7,name:'블레이즈',en:'BLAZE',tag:'대담·추진',theme:'주황',role:'타격대',img:'assets/characters/07-blaze/portrait.png',full:'assets/characters/07-blaze/full.png',skin:'딥',hair:'모호크',hairCol:'라임',acc:'없음',eyes:'b'},
+  {id:8,name:'아씨',en:'ACY',tag:'침착·통찰',theme:'라벤더',role:'전략가',img:'assets/characters/08-acy/portrait.png',full:'assets/characters/08-acy/full.png',skin:'딥',hair:'롱',hairCol:'흑',acc:'바이저',eyes:'b'},
+  {id:9,name:'모모',en:'MOMO',tag:'기획·조율',theme:'민트',role:'척후대',img:'assets/characters/09-momo/portrait.png',full:'assets/characters/09-momo/full.png',skin:'미디엄',hair:'번',hairCol:'핑크',acc:'마스크',eyes:'a'}];
+function kgPortrait(p,big){
+  if(big&&p.full)return '<img src="'+p.full+'" alt="'+p.name+'" style="max-height:62vh;width:auto;display:block">';
+  if(p.img)return '<img src="'+p.img+'" alt="'+p.name+'" style="width:100%;height:100%;object-fit:cover;display:block">';
+  return '<div style="width:100%;height:100%;background:#1a1c30;display:grid;place-items:center;color:#3FD7C9;font-family:Teko">'+p.en+'</div>';
+}
+function kgChar(){const d={preset:1,nick:'김게임'};var sv=null;try{sv=JSON.parse(localStorage.getItem('kg_char')||'null')}catch(e){sv=null}const c=Object.assign(d,sv||{});const sel=KG_ROSTER.find(r=>r.id===c.preset)||KG_ROSTER[0];return {nick:c.nick||'김게임',sel,th:KG_TH[sel.theme]};}
+function lobby(){return{
+  c: kgChar(), kgPortrait,
+  w:{P:0,C:0,W:0}, toast:null, flash:false,
+  quests:[
+    {t:'로그인하기',r:150,done:true},
+    {t:'미션 2개 완료',r:200,done:true},
+    {t:'친구 돕기 3회',r:150,done:false},
+    {t:'퀴즈 1회 풀기',r:120,done:false}],
+  get done(){return this.quests.filter(q=>q.done).length},
+  boot(){
+    this.count('P',12850); this.count('C',128600); this.count('W',45200);
+    setTimeout(()=>{ if(this.$refs.xp) this.$refs.xp.style.width='66%' }, 300);
+  },
+  count(k,target){let s=0,step=Math.ceil(target/40),
+    t=setInterval(()=>{s+=step;if(s>=target){s=target;clearInterval(t)}this.w[k]=s},22);},
+  fmt(n){return (n||0).toLocaleString()},
+  claim(q){ if(q.done) return;
+    q.done=true; this.w.P+=q.r; this.toast=q.r;
+    window.kgSfx && kgSfx('reward');
+    setTimeout(()=>this.toast=null, 2200);
+  },
+  startMission(){ this.flash=true; window.kgSfx && kgSfx('enter'); setTimeout(()=>location.href='mission.html', 1100); }
+}}
+</script>
+
+<footer class="shell-footer">
+  <div class="left">
+    <span class="sys">SYSTEM · ONLINE</span>
+    <span class="pipe"></span>
+    <span class="brand-mini">케빈샘AI코딩학원</span>
+    <span class="pipe"></span>
+    <span class="info">경기도 안산시 단원구 선부로 183 화성프라자 1837</span>
+  </div>
+  <div class="right">
+    <a href="tel:0507-1307-9398" class="info">TEL · 0507-1307-9398</a>
+    <span class="pipe"></span>
+    <a href="mailto:kevin@kevinsaem.com" class="info">kevin@kevinsaem.com</a>
+    <span class="pipe"></span>
+    <a href="https://www.kevinsaem.com" target="_blank" rel="noopener" class="info">kevinsaem.com ↗</a>
+    <span class="pipe"></span>
+    <span class="copy">© 2026 케빈샘코딩전문학원 · ALL RIGHTS RESERVED</span>
+  </div>
+</footer>
+
+</body>
+</html>

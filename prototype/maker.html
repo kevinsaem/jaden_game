@@ -3,8 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>메이커 광장 — 케빈샘 THE GAME</title>
+<title>메이커 광장 · 케빈샘AI코딩학원</title>
+<link rel="icon" type="image/png" href="assets/favicon/favicon.png">
+<link rel="apple-touch-icon" href="assets/favicon/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="assets/shell.css">
 <link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Oswald:wght@600&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="assets/app.css">
@@ -64,8 +67,7 @@
       <a href="mission.html">오늘의 미션</a>
       <a href="maker.html" class="on">메이커 광장</a>
       <a href="lab.html">나의 연구실</a>
-      <a href="lab.html">자산금고</a>
-      <a>상점</a>
+      <span class="opacity-50 px-2" title="곧 오픈됩니다" style="color:var(--ink-low);cursor:default">상점</span>
     </nav>
   </div>
   <div class="flex items-center gap-5">
@@ -99,7 +101,7 @@
       <div class="flex flex-wrap gap-2">
         <template x-for="s in ['인기','신규','평점']" :key="s">
           <button @click="sort=s" class="px-3 py-1.5 text-xs rounded-full transition"
-            :style="sort===s?'background:linear-gradient(135deg,#7C7DE8,#5A4FCF);color:#fff':'border:1px solid var(--line-soft);color:var(--ink)'"
+            :style="sort===s?'background:linear-gradient(135deg,#3FD7C9,#1A8B82);color:#062320':'border:1px solid var(--line-soft);color:var(--ink)'"
             x-text="s"></button>
         </template>
       </div>
@@ -164,7 +166,6 @@
       </template>
     </div>
     <div x-show="!filtered.length" class="hud p-8 text-center text-[var(--ink-low)]">이 분야 작품이 아직 없어요. 곧 친구들이 올릴 거예요!</div>
-    <footer class="text-center text-[11px] text-[var(--ink-low)] py-2">메이커 광장 · 계획서 docs/05 · 남이 만든 게임·앱·웹·교재 장터 (구 '제작실')</footer>
   </main>
 
   <!-- 우: 랭킹·스포트라이트·찜 -->
@@ -274,5 +275,25 @@ function plaza(){return{
   boot(){}
 }}
 </script>
+
+<footer class="shell-footer">
+  <div class="left">
+    <span class="sys">SYSTEM · ONLINE</span>
+    <span class="pipe"></span>
+    <span class="brand-mini">케빈샘AI코딩학원</span>
+    <span class="pipe"></span>
+    <span class="info">경기도 안산시 단원구 선부로 183 화성프라자 1837</span>
+  </div>
+  <div class="right">
+    <a href="tel:0507-1307-9398" class="info">TEL · 0507-1307-9398</a>
+    <span class="pipe"></span>
+    <a href="mailto:kevin@kevinsaem.com" class="info">kevin@kevinsaem.com</a>
+    <span class="pipe"></span>
+    <a href="https://www.kevinsaem.com" target="_blank" rel="noopener" class="info">kevinsaem.com ↗</a>
+    <span class="pipe"></span>
+    <span class="copy">© 2026 케빈샘코딩전문학원 · ALL RIGHTS RESERVED</span>
+  </div>
+</footer>
+
 </body>
 </html>
