@@ -728,15 +728,15 @@ a,button{font-family:inherit; color:inherit; text-decoration:none; background:no
       <div class="head">
         <span class="badge">학원생 전용</span>
         <h2 id="modalTitle">ENTER THE GAME</h2>
-        <div class="sub">전화번호 + 4자리 PIN으로 입장</div>
+        <div class="sub">이름 + 4자리 인증번호로 입장</div>
       </div>
       <form class="fields" id="loginForm" autocomplete="on">
         <div class="f">
-          <label>PHONE · 휴대폰</label>
-          <input type="tel" name="phone" required placeholder="010-1234-5678" autocomplete="username" inputmode="tel">
+          <label>NAME · 이름</label>
+          <input type="text" name="name" required minlength="2" maxlength="50" placeholder="실명" autocomplete="username">
         </div>
         <div class="f">
-          <label>ACCESS CODE · 4자리 PIN</label>
+          <label>ACCESS CODE · 4자리 인증번호</label>
           <input type="password" name="pin" required class="code mono" maxlength="4" pattern="\d{4}" placeholder="• • • •" autocomplete="current-password" inputmode="numeric">
         </div>
         <div class="err" id="loginErr"></div>
@@ -744,7 +744,7 @@ a,button{font-family:inherit; color:inherit; text-decoration:none; background:no
           <button class="cta" type="submit">
             CONNECT <span class="arrow">→</span>
           </button>
-          <button class="ghost" type="button" title="관리자에게 문의 후 재발급">번호 분실</button>
+          <button class="ghost" type="button" title="관리자에게 문의 후 재발급">인증번호 분실</button>
         </div>
       </form>
     </div>
@@ -773,7 +773,7 @@ a,button{font-family:inherit; color:inherit; text-decoration:none; background:no
             <input type="tel" name="phone" required placeholder="010-1234-5678" inputmode="tel">
           </div>
           <div class="f">
-            <label>PIN · 4자리 *</label>
+            <label>ACCESS CODE · 4자리 인증번호 *</label>
             <input type="password" name="pin" required class="code mono" maxlength="4" pattern="\d{4}" placeholder="• • • •" inputmode="numeric">
           </div>
         </div>
@@ -807,7 +807,7 @@ a,button{font-family:inherit; color:inherit; text-decoration:none; background:no
       </form>
     </div>
 
-    <div class="footnote">외부 계정 없이 학원 PIN 4자리로 진입합니다.<br>5회 연속 실패 시 30분 잠금 · 계획서 §7.8 어린 학생 보호</div>
+    <div class="footnote">외부 계정 없이 학원 인증번호 4자리로 진입합니다.<br>5회 연속 실패 시 30분 잠금 · 계획서 §7.8 어린 학생 보호</div>
   </div>
 </div>
 
@@ -861,7 +861,7 @@ document.getElementById('loginForm').addEventListener('submit', async e => {
   submitBtn.disabled = true;
   try{
     const data = await apiPost('/api/auth/login', {
-      phone: f.phone.value,
+      name: f.name.value.trim(),
       pin: f.pin.value,
     });
     location.href = data.redirect || '/lobby.html';
@@ -869,6 +869,18 @@ document.getElementById('loginForm').addEventListener('submit', async e => {
     showErr('loginErr', err.message);
     submitBtn.disabled = false;
   }
+});
+
+/* 휴대폰 자동 하이픈 (010-XXXX-XXXX) */
+function formatPhone(v){
+  const d = (v || '').replace(/\D/g, '').slice(0, 11);
+  if(d.length < 4) return d;
+  if(d.length < 8) return d.slice(0,3) + '-' + d.slice(3);
+  if(d.length <= 10) return d.slice(0,3) + '-' + d.slice(3,6) + '-' + d.slice(6);
+  return d.slice(0,3) + '-' + d.slice(3,7) + '-' + d.slice(7);
+}
+document.querySelectorAll('input[name="phone"], input[name="parent_phone"]').forEach(inp => {
+  inp.addEventListener('input', () => { inp.value = formatPhone(inp.value); });
 });
 
 /* 회원가입 */

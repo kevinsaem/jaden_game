@@ -57,11 +57,16 @@ class SignupRequest(BaseModel):
 # ── 로그인 ───────────────────────────────────────────────
 
 class LoginRequest(BaseModel):
-    phone: str = Field(..., description="휴대폰")
-    pin: str = Field(..., min_length=4, max_length=4)
+    """로그인: 이름 + 4자리 인증번호(PIN). 전화번호는 사용하지 않음."""
+    name: str = Field(..., min_length=2, max_length=50, description="실명")
+    pin: str = Field(..., min_length=4, max_length=4, description="4자리 인증번호")
 
-    _norm_phone = field_validator("phone")(lambda cls, v: _normalize_phone(v))
     _norm_pin = field_validator("pin")(lambda cls, v: _validate_pin(v))
+
+    @field_validator("name")
+    @classmethod
+    def _strip_name(cls, v: str) -> str:
+        return v.strip()
 
 
 # ── 응답 ─────────────────────────────────────────────────

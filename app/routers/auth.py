@@ -117,36 +117,53 @@ def login(
     response: Response,
     db: Session = Depends(get_db),
 ) -> AuthResponse:
-    """phone + 4자리 PIN."""
-    user = db.execute(
-        select(User).where(User.phone == payload.phone)
-    ).scalar_one_or_none()
-    if user is None or not user.pin_hash:
-        # 사용자가 존재 여부를 추측하지 못하도록 통일 메시지
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "전화번호 또는 PIN이 올바르지 않습니다")
+    """이름 + 4자리 인증번호(PIN).
 
-    # 잠금 확인
+    동명이인이 있을 수 있어 PIN까지 함께 사용해 유일하게 식별한다.
+    매칭이 2명 이상이면 (= 동명이인이 우연히 같은 PIN을 쓰는 경우) 관리자 문의로 안내.
+    """
+    INVALID_MSG = "이름 또는 인증번호가 올바르지 않습니다"
+
+    candidates = db.execute(
+        select(User).where(User.name == payload.name)
+    ).scalars().all()
+    candidates = [u for u in candidates if u.pin_hash]
+    if not candidates:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, INVALID_MSG)
+
     now = datetime.now(timezone.utc)
-    if user.pin_locked_until and user.pin_locked_until > now:
-        mins = int((user.pin_locked_until - now).total_seconds() / 60) + 1
+    unlocked = [
+        u for u in candidates
+        if not (u.pin_locked_until and u.pin_locked_until > now)
+    ]
+    if not unlocked:
+        # 후보 전원 잠긴 상태 → 가장 빨리 풀리는 시각으로 안내
+        earliest = min(u.pin_locked_until for u in candidates)  # type: ignore[type-var]
+        mins = int((earliest - now).total_seconds() / 60) + 1
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
-            f"PIN 잠금 상태입니다. {mins}분 후 다시 시도해 주세요.",
+            f"인증번호 잠금 상태입니다. {mins}분 후 다시 시도해 주세요.",
         )
 
-    if not verify_pin(payload.pin, user.pin_hash):
-        user.pin_fail_count = (user.pin_fail_count or 0) + 1
-        if user.pin_fail_count >= settings.pin_fail_limit:
-            user.pin_locked_until = now + timedelta(minutes=settings.pin_lock_minutes)
-            user.pin_fail_count = 0
-            db.commit()
-            raise HTTPException(
-                status.HTTP_429_TOO_MANY_REQUESTS,
-                f"PIN 실패 {settings.pin_fail_limit}회. {settings.pin_lock_minutes}분 잠금.",
-            )
-        db.commit()
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "전화번호 또는 PIN이 올바르지 않습니다")
+    matched = [u for u in unlocked if verify_pin(payload.pin, u.pin_hash)]
 
+    if not matched:
+        # 실패 카운트는 해당 이름의 잠금 안 된 user 전원에게 누적
+        for u in unlocked:
+            u.pin_fail_count = (u.pin_fail_count or 0) + 1
+            if u.pin_fail_count >= settings.pin_fail_limit:
+                u.pin_locked_until = now + timedelta(minutes=settings.pin_lock_minutes)
+                u.pin_fail_count = 0
+        db.commit()
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, INVALID_MSG)
+
+    if len(matched) > 1:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "동명이인이 같은 인증번호를 사용 중입니다. 관리자에게 문의해 주세요.",
+        )
+
+    user = matched[0]
     if not user.is_active:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "비활성 계정입니다")
 
