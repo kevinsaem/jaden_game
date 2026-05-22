@@ -53,11 +53,11 @@ def health() -> dict:
     return {"status": "ok", "env": settings.app_env}
 
 
-# ---------- 라우터 등록 (실제 API는 다음 단계) ----------
-# from app.routers import auth, characters, missions
-# app.include_router(auth.router,       prefix="/api/auth",       tags=["auth"])
-# app.include_router(characters.router, prefix="/api/characters", tags=["characters"])
-# app.include_router(missions.router,   prefix="/api/missions",   tags=["missions"])
+# ---------- 라우터 등록 ----------
+from app.routers import auth, game
+
+app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
+app.include_router(game.router, prefix="/api/game", tags=["game"])
 
 
 # ---------- 정적 파일 서빙 (개발 편의 — prod에서는 nginx가 직접 서빙 권장) ----------

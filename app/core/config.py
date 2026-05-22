@@ -33,6 +33,8 @@ class Settings(BaseSettings):
 
     # 보안
     secret_key: str = Field(default="change-me", min_length=8)
+    pin_fail_limit: int = 5
+    pin_lock_minutes: int = 30
 
     # DB
     db_host: str = "127.0.0.1"
@@ -42,8 +44,11 @@ class Settings(BaseSettings):
     db_password: str = ""
     database_url: str | None = None  # 명시되면 위 5개보다 우선
 
+    # alembic — unified와 같은 DB 공유 시 충돌 방지
+    alembic_version_table: str = "alembic_version_game"
+
     # CORS
-    cors_origins: str = "http://localhost:8765,http://127.0.0.1:8765"
+    cors_origins: str = "http://localhost:8765,http://127.0.0.1:8765,http://localhost:8000"
 
     # 기능
     signup_enabled: bool = True
