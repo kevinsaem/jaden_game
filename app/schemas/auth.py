@@ -57,10 +57,10 @@ class SignupRequest(BaseModel):
 # ── 로그인 ───────────────────────────────────────────────
 
 class LoginRequest(BaseModel):
-    phone: str = Field(..., description="휴대폰")
+    name: str = Field(..., min_length=2, max_length=50, description="실명")
     pin: str = Field(..., min_length=4, max_length=4)
 
-    _norm_phone = field_validator("phone")(lambda cls, v: _normalize_phone(v))
+    _norm_name = field_validator("name")(lambda cls, v: v.strip())
     _norm_pin = field_validator("pin")(lambda cls, v: _validate_pin(v))
 
 

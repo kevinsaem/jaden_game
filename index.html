@@ -492,6 +492,8 @@ a,button{font-family:inherit; color:inherit; text-decoration:none; background:no
   box-shadow:0 0 0 3px rgba(63,215,201,.15);
 }
 .modal .f input.code{ letter-spacing:.5em; text-align:center; font-weight:700; font-size:18px }
+/* 로그인 모달의 모든 input은 가운데 정렬 (회원가입 폼은 좌측 그대로) */
+.auth-mode[data-mode="login"] .f input{ text-align:center }
 .modal .cta-row{display:flex; gap:10px; margin:0}
 .modal .cta{ flex:1; padding:14px 20px; font-size:13px; letter-spacing:.28em }
 .modal .ghost{
@@ -728,16 +730,17 @@ a,button{font-family:inherit; color:inherit; text-decoration:none; background:no
       <div class="head">
         <span class="badge">학원생 전용</span>
         <h2 id="modalTitle">ENTER THE GAME</h2>
-        <div class="sub">전화번호 + 4자리 PIN으로 입장</div>
+        <div class="sub">이름 + 4자리 PIN으로 입장</div>
       </div>
       <form class="fields" id="loginForm" autocomplete="on">
+        <!-- ⚠ 개발 편의용 디폴트 값. 카페24 배포 전 반드시 value="" 또는 속성 제거할 것. -->
         <div class="f">
-          <label>PHONE · 휴대폰</label>
-          <input type="tel" name="phone" required placeholder="010-1234-5678" autocomplete="username" inputmode="tel">
+          <label>NAME · 이름</label>
+          <input type="text" name="name" required minlength="2" maxlength="50" placeholder="실명을 입력하세요" autocomplete="username" autofocus value="테스트학생">
         </div>
         <div class="f">
           <label>ACCESS CODE · 4자리 PIN</label>
-          <input type="password" name="pin" required class="code mono" maxlength="4" pattern="\d{4}" placeholder="• • • •" autocomplete="current-password" inputmode="numeric">
+          <input type="password" name="pin" required class="code mono" maxlength="4" pattern="\d{4}" placeholder="• • • •" autocomplete="current-password" inputmode="numeric" value="1234">
         </div>
         <div class="err" id="loginErr"></div>
         <div class="cta-row">
@@ -807,7 +810,7 @@ a,button{font-family:inherit; color:inherit; text-decoration:none; background:no
       </form>
     </div>
 
-    <div class="footnote">외부 계정 없이 학원 PIN 4자리로 진입합니다.<br>5회 연속 실패 시 30분 잠금 · 계획서 §7.8 어린 학생 보호</div>
+    <div class="footnote">외부 계정 없이 학원 PIN 4자리로 진입합니다.<br>계획서 §7.8 · 어린 학생 보호</div>
   </div>
 </div>
 
@@ -861,7 +864,7 @@ document.getElementById('loginForm').addEventListener('submit', async e => {
   submitBtn.disabled = true;
   try{
     const data = await apiPost('/api/auth/login', {
-      phone: f.phone.value,
+      name: f.name.value.trim(),
       pin: f.pin.value,
     });
     location.href = data.redirect || '/lobby.html';

@@ -1,8 +1,6 @@
 """인증 라우터 — 회원가입·로그인·로그아웃·현재 사용자."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -117,43 +115,28 @@ def login(
     response: Response,
     db: Session = Depends(get_db),
 ) -> AuthResponse:
-    """phone + 4자리 PIN."""
-    user = db.execute(
-        select(User).where(User.phone == payload.phone)
-    ).scalar_one_or_none()
-    if user is None or not user.pin_hash:
-        # 사용자가 존재 여부를 추측하지 못하도록 통일 메시지
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "전화번호 또는 PIN이 올바르지 않습니다")
-
-    # 잠금 확인
-    now = datetime.now(timezone.utc)
-    if user.pin_locked_until and user.pin_locked_until > now:
-        mins = int((user.pin_locked_until - now).total_seconds() / 60) + 1
-        raise HTTPException(
-            status.HTTP_429_TOO_MANY_REQUESTS,
-            f"PIN 잠금 상태입니다. {mins}분 후 다시 시도해 주세요.",
+    """이름 + 4자리 PIN. 동명이인은 PIN으로 자동 구분."""
+    candidates = db.execute(
+        select(User).where(
+            User.name == payload.name,
+            User.primary_role == "student",
         )
+    ).scalars().all()
 
-    if not verify_pin(payload.pin, user.pin_hash):
-        user.pin_fail_count = (user.pin_fail_count or 0) + 1
-        if user.pin_fail_count >= settings.pin_fail_limit:
-            user.pin_locked_until = now + timedelta(minutes=settings.pin_lock_minutes)
-            user.pin_fail_count = 0
-            db.commit()
-            raise HTTPException(
-                status.HTTP_429_TOO_MANY_REQUESTS,
-                f"PIN 실패 {settings.pin_fail_limit}회. {settings.pin_lock_minutes}분 잠금.",
-            )
-        db.commit()
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "전화번호 또는 PIN이 올바르지 않습니다")
+    if not candidates:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "이름 또는 PIN이 올바르지 않습니다")
+
+    # PIN 매치 찾기 — bcrypt 비교 (동명이인 N명이면 최대 N번 검증)
+    user = next(
+        (u for u in candidates if u.pin_hash and verify_pin(payload.pin, u.pin_hash)),
+        None,
+    )
+
+    if user is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "이름 또는 PIN이 올바르지 않습니다")
 
     if not user.is_active:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "비활성 계정입니다")
-
-    # 성공
-    user.pin_fail_count = 0
-    user.pin_locked_until = None
-    db.commit()
 
     # 캐릭터 미선택이면 추후 클라이언트에서 character 페이지로 안내 가능
     profile = db.get(StudentGameProfile, user.id)
