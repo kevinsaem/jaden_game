@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="/assets/mobile.css">
+<script defer src="/assets/mobile.js"></script>
+<title>마켓 · 케빈샘AI코딩학원</title>
+<link rel="icon" type="image/png" href="/assets/favicon/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="/assets/shell.css">
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{background:linear-gradient(180deg, #070a10 0%, #0a0d14 100%); color:#C8D0E0; font-family:'Pretendard',sans-serif;}
+
+.l-top{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:18px clamp(24px,3vw,52px); max-width:1700px; margin:0 auto;
+  border-bottom:1px solid rgba(255,255,255,.08);
+  background:rgba(7,10,16,.78); backdrop-filter:blur(8px);
+  position:sticky; top:0; z-index:50;
+}
+.l-top .brand{display:flex;align-items:center;gap:14px;text-decoration:none}
+.l-top .brand .mark{width:42px;height:46px;display:grid;place-items:center;background:linear-gradient(135deg,#13161f,#070a10);border:1px solid rgba(63,215,201,.3);color:#3FD7C9;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font-weight:800;font-size:16px}
+.l-top .brand .name b{font-size:15px;letter-spacing:.1em;color:#fff;display:block;font-weight:800}
+.l-top .brand .name span{font-size:10.5px;letter-spacing:.46em;color:#9aa3b3}
+.l-top .balance{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:9px 16px; border:1px solid rgba(255,125,160,.4); background:rgba(255,125,160,.10);
+  border-radius:3px; color:#FF7DA0;
+  font-family:'JetBrains Mono',monospace; font-weight:700;
+}
+.l-top .balance .lab{font-size:11px; letter-spacing:.18em; opacity:.7}
+.l-top .balance .val{font-size:16px}
+
+.back-link{
+  display:inline-flex; align-items:center; gap:6px;
+  font-family:'JetBrains Mono',monospace; font-size:11.5px; letter-spacing:.16em;
+  color:#9aa3b3; text-decoration:none; margin-bottom:16px;
+}
+.back-link::before{content:"◀"; font-size:10px}
+.back-link:hover{color:#3FD7C9}
+
+.wrap{max-width:1200px; margin:0 auto; padding:32px clamp(20px,3vw,52px) 60px}
+
+.hero{
+  background:linear-gradient(135deg, rgba(63,215,201,.10), rgba(244,196,48,.06));
+  border:1px solid rgba(63,215,201,.25); border-radius:6px;
+  padding:24px 28px; margin-bottom:20px; position:relative; overflow:hidden;
+}
+.hero .ttl{font-family:'Teko',sans-serif; font-size:36px; letter-spacing:.12em; color:#fff; margin-bottom:6px; line-height:1}
+.hero .sub{font-size:13.5px; color:#9aa3b3}
+
+/* 핫딜 배너 */
+.hot-deal{
+  display:flex; align-items:center; gap:20px;
+  padding:20px 26px; margin-bottom:20px;
+  border-radius:6px;
+  background:linear-gradient(135deg, #F4C430 0%, #FF7DA0 100%);
+  color:#1F1F23;
+  cursor:pointer; transition:transform .12s;
+}
+.hot-deal:hover{ transform:translateY(-2px); box-shadow:0 10px 28px rgba(244,196,48,.4) }
+.hot-deal .badge{
+  font-family:'Teko',sans-serif; font-size:34px; padding:14px 18px;
+  background:rgba(255,255,255,.88); border-radius:4px;
+}
+.hot-deal .info{flex:1}
+.hot-deal .info .t1{font-family:'Teko',sans-serif; font-size:14px; letter-spacing:.32em; color:rgba(31,31,35,.8); margin-bottom:3px}
+.hot-deal .info .t2{font-family:'Teko',sans-serif; font-size:24px; letter-spacing:.04em; line-height:1.1}
+.hot-deal .info .t3{font-size:12px; margin-top:6px; opacity:.85}
+.hot-deal .pct{
+  font-family:'Teko',sans-serif; font-size:46px; line-height:1; padding-right:12px;
+}
+
+/* 탭 */
+.tabs{
+  display:flex; gap:6px; margin-bottom:18px;
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+.tabs button{
+  background:transparent; border:0;
+  padding:12px 22px;
+  font-family:'Teko',sans-serif; font-size:15px; letter-spacing:.22em;
+  color:#9aa3b3; cursor:pointer;
+  border-bottom:2px solid transparent;
+  transition:color .15s, border-color .15s;
+}
+.tabs button.on{ color:#3FD7C9; border-bottom-color:#3FD7C9 }
+.tabs button:hover{ color:#fff }
+.tabs button .cnt{font-family:'JetBrains Mono',monospace; font-size:11px; opacity:.5; margin-left:6px}
+
+/* 그리드 */
+.grid{
+  display:grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap:16px;
+}
+.item-card{
+  position:relative;
+  background:linear-gradient(165deg, rgba(18,24,32,.85), rgba(8,12,18,.95));
+  border:1px solid rgba(255,255,255,.08); border-radius:6px;
+  padding:20px 18px; cursor:pointer;
+  transition: transform .15s, border-color .15s, box-shadow .15s;
+  display:flex; flex-direction:column;
+}
+.item-card:hover{ transform:translateY(-3px); border-color:rgba(63,215,201,.5); box-shadow:0 8px 22px rgba(0,0,0,.4) }
+.item-card .emoji .thumb-img, .pmod .emoji .thumb-img{
+  width:72px; height:72px; object-fit:cover; border-radius:14px;
+  display:inline-block; vertical-align:middle;
+}
+.pmod .emoji .thumb-img{ width:96px; height:96px }
+.item-card .emoji{
+  font-size:52px; text-align:center; padding:18px 0;
+  background:rgba(255,255,255,.03); border-radius:5px; margin-bottom:14px;
+  border:1px dashed rgba(255,255,255,.08);
+}
+.item-card .ttl{
+  font-size:14px; font-weight:700; color:#fff;
+  line-height:1.35;
+  margin-bottom:5px;
+  display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden;
+}
+.item-card .desc{
+  font-size:11.5px; color:#9aa3b3; line-height:1.5;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  min-height:34px;
+}
+.item-card .row{
+  display:flex; align-items:center; justify-content:space-between;
+  margin-top:12px; padding-top:10px; border-top:1px dashed rgba(255,255,255,.08);
+}
+.item-card .price{
+  font-family:'JetBrains Mono',monospace; font-weight:800; font-size:18px;
+  color:#FF7DA0;
+}
+.item-card .price .old{
+  font-size:11px; color:#6b727f; text-decoration:line-through; margin-right:4px;
+  font-weight:500;
+}
+.item-card .buy{
+  font-family:'Teko',sans-serif; font-size:13px; letter-spacing:.22em;
+  padding:6px 12px; background:rgba(63,215,201,.12); color:#3FD7C9;
+  border:1px solid rgba(63,215,201,.5); border-radius:3px; cursor:pointer;
+  transition: background .15s;
+}
+.item-card .buy:hover{ background:rgba(63,215,201,.25); color:#fff }
+.item-card.cant .buy{ background:rgba(255,255,255,.04); color:#6b727f; border-color:rgba(255,255,255,.08); cursor:not-allowed }
+.item-card.owned .buy{ background:rgba(95,224,138,.10); color:#5FE08A; border-color:rgba(95,224,138,.4); cursor:default }
+.item-card.sold .buy{ background:rgba(196,85,128,.10); color:#C45580; border-color:rgba(196,85,128,.4); cursor:not-allowed }
+
+.item-card .chip{
+  position:absolute; top:10px; left:10px;
+  font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.14em;
+  padding:3px 8px; border-radius:2px; font-weight:700;
+}
+.item-card .chip.hot{ background:#F4C430; color:#1F1F23 }
+.item-card .chip.limited{ background:rgba(177,155,255,.20); color:#B19BFF; border:1px solid rgba(177,155,255,.4) }
+.item-card .chip.cat-digital{ background:rgba(63,215,201,.18); color:#3FD7C9 }
+.item-card .chip.cat-reward{ background:rgba(244,196,48,.18); color:#F4C430 }
+.item-card .chip.cat-booster{ background:rgba(255,125,160,.18); color:#FF7DA0 }
+.item-card .stock-warn{
+  position:absolute; top:10px; right:10px;
+  font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.06em;
+  padding:3px 7px; background:rgba(255,125,160,.18); color:#FF7DA0; border-radius:2px;
+}
+
+/* 빈 상태 */
+.empty{padding:60px 20px; text-align:center; color:#6b727f}
+.empty .glyph{font-size:42px; opacity:.4; margin-bottom:10px}
+
+/* 구매 모달 */
+.pmod-bg{
+  position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:100;
+  display:flex; align-items:center; justify-content:center; padding:20px;
+}
+.pmod{
+  background:linear-gradient(165deg, #13161f, #070a10);
+  border:1px solid rgba(63,215,201,.4); border-radius:8px;
+  padding:32px 28px; max-width:440px; width:100%;
+  position:relative;
+  animation: tin .25s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes tin{from{opacity:0; transform:translateY(12px) scale(.95)}to{opacity:1; transform:none}}
+.pmod .close{position:absolute; top:14px; right:18px; background:none; border:0; color:#9aa3b3; font-size:22px; cursor:pointer}
+.pmod .close:hover{color:#fff}
+.pmod .emoji{font-size:64px; text-align:center; margin-bottom:14px}
+.pmod .ttl{font-family:'Teko',sans-serif; font-size:24px; letter-spacing:.06em; color:#fff; text-align:center; margin-bottom:8px}
+.pmod .desc{font-size:13px; color:#9aa3b3; text-align:center; margin-bottom:18px; line-height:1.5}
+.pmod .row{display:flex; justify-content:space-between; padding:8px 0; font-size:13px; color:#9aa3b3; border-top:1px solid rgba(255,255,255,.06)}
+.pmod .row b{color:#fff; font-family:'JetBrains Mono',monospace}
+.pmod .row.total b{color:#FF7DA0; font-size:18px; font-weight:800}
+.pmod .delivery-info{
+  margin:14px 0; padding:12px 14px; border-radius:4px;
+  background:rgba(244,196,48,.08); border:1px solid rgba(244,196,48,.3);
+  font-size:12.5px; color:#F4C430; line-height:1.5;
+}
+.pmod .actions{display:flex; gap:10px; margin-top:18px}
+.pmod .actions button{
+  flex:1; padding:13px;
+  font-family:'Teko',sans-serif; font-size:14px; letter-spacing:.22em;
+  border-radius:4px; cursor:pointer; transition:transform .12s;
+}
+.pmod .actions .cancel{
+  background:transparent; color:#9aa3b3; border:1px solid rgba(255,255,255,.15);
+}
+.pmod .actions .cancel:hover{ color:#fff; border-color:rgba(255,255,255,.3) }
+.pmod .actions .confirm{
+  background:linear-gradient(135deg, #3FD7C9, #F4C430); color:#1F1F23; border:0; font-weight:700;
+}
+.pmod .actions .confirm:hover{ transform:translateY(-1px); box-shadow:0 6px 16px rgba(63,215,201,.4) }
+.pmod .actions .confirm:disabled{ opacity:.4; cursor:not-allowed; transform:none; box-shadow:none }
+.pmod .err{margin-top:10px; padding:10px; background:rgba(255,125,160,.10); border:1px solid rgba(196,85,128,.4); border-radius:3px; color:#FF8FB5; font-size:12.5px}
+
+/* 결과 모달 */
+.result-mod{ text-align:center }
+.result-mod .ok-mark{
+  width:64px; height:64px; margin:0 auto 16px; border-radius:50%;
+  background:linear-gradient(135deg, #5FE08A, #3FD7C9);
+  display:grid; place-items:center; font-size:38px; color:#1F1F23;
+  box-shadow:0 0 30px rgba(95,224,138,.4);
+}
+.result-mod .pickup-code{
+  margin:14px 0; padding:18px;
+  background:rgba(244,196,48,.10); border:2px dashed rgba(244,196,48,.6); border-radius:5px;
+  font-family:'JetBrains Mono',monospace; font-size:30px; font-weight:800;
+  letter-spacing:.32em; color:#F4C430; text-align:center;
+}
+.result-mod .pickup-hint{ font-size:11.5px; color:#9aa3b3; margin-bottom:14px }
+
+/* 토스트 */
+.toast{
+  position:fixed; right:24px; bottom:24px; z-index:120;
+  padding:12px 18px; background:#1F1F23; color:#fff; border-radius:4px;
+  box-shadow:0 8px 24px rgba(0,0,0,.5); font-size:13.5px;
+  animation: tin .3s cubic-bezier(.2,.8,.2,1);
+}
+.toast.success{ background:linear-gradient(135deg,#3FD7C9,#1F1F23); border:1px solid #3FD7C9 }
+.toast.err{ background:#C45580 }
+[x-cloak]{display:none}
+
+/* ===== 모바일 ===== */
+@media (max-width:760px){
+  .wrap{ padding:14px 12px 30px; }
+  .hero{ padding:18px; margin-bottom:14px; }
+  .hero .ttl{ font-size:28px; }
+  .hero .sub{ font-size:12px; }
+  .hot-deal{ flex-direction:column; align-items:stretch; gap:10px; padding:16px; text-align:left; }
+  .hot-deal .badge{ font-size:28px; padding:10px 14px; align-self:flex-start; }
+  .hot-deal .pct{ font-size:36px; align-self:flex-end; }
+  .tabs{ overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; flex-wrap:nowrap; }
+  .tabs::-webkit-scrollbar{ display:none }
+  .tabs button{ flex-shrink:0; padding:10px 14px; font-size:12.5px; }
+  .grid{ grid-template-columns: repeat(2, 1fr); gap:10px; }
+  .item-card{ padding:14px 12px; }
+  .item-card .emoji .thumb-img, .pmod .emoji .thumb-img{
+  width:72px; height:72px; object-fit:cover; border-radius:14px;
+  display:inline-block; vertical-align:middle;
+}
+.pmod .emoji .thumb-img{ width:96px; height:96px }
+.item-card .emoji{ font-size:38px; padding:14px 0; margin-bottom:10px; }
+  .item-card .ttl{ font-size:12.5px; }
+  .item-card .desc{ font-size:10.5px; min-height:30px; -webkit-line-clamp:2; }
+  .item-card .price{ font-size:15px; }
+  .item-card .buy{ font-size:11px; padding:5px 8px; }
+  .l-top .balance{ padding:7px 11px; font-size:13px; }
+  .l-top .balance .val{ font-size:13.5px; }
+  .pmod{ padding:22px 18px; }
+  .pmod .emoji{ font-size:52px; }
+  .pmod .ttl{ font-size:20px; }
+  .pmod .pickup-code{ font-size:26px; letter-spacing:.22em; }
+}
+</style>
+</head>
+<body x-data="marketPage()" x-init="boot()">
+
+<header class="l-top">
+  <a href="/lobby.html" class="brand">
+    <span class="mark">◈</span>
+    <div class="name"><b>학원 마켓</b><span>KEVINSAEM · MARKET</span></div>
+  </a>
+  <div class="balance">
+    <span class="lab">CASH</span>
+    <span class="val tnum" x-text="fmt(balance_w)"></span><span class="lab">W</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <a class="back-link" href="/wallet/cash.html">캐시 전환으로</a>
+
+  <section class="hero">
+    <div class="ttl">학원 마켓</div>
+    <div class="sub">캐시(W)로 캐릭터 꾸미기·게임 부스터·학원 굿즈를 구매하세요. 디지털 아이템은 즉시, 학원 굿즈는 6자리 코드로 학원에서 수령.</div>
+  </section>
+
+  <!-- 핫딜 배너 -->
+  <template x-if="hotDeal">
+    <div class="hot-deal" @click="openBuy(hotDeal)">
+      <div class="badge">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2c1 3 4 5 4 9a5 5 0 1 1-10 0c0-2 1.5-3 2-5 1.5 1 2 2 2 3 1-2 1.5-5 2-7Z"/>
+        </svg>
+      </div>
+      <div class="info">
+        <div class="t1">오늘의 할인</div>
+        <div class="t2" x-text="hotDeal.title"></div>
+        <div class="t3" x-text="`정가 ${fmt(hotDeal.price_w)}W → ${fmt(hotDeal.effective_price_w)}W`"></div>
+      </div>
+      <div class="pct" x-text="`-${hot_deal_discount_pct}%`"></div>
+    </div>
+  </template>
+
+  <!-- 탭 -->
+  <div class="tabs">
+    <button :class="{on:tab==='all'}" @click="setTab('all')">전체<span class="cnt" x-text="`(${all.length})`"></span></button>
+    <button :class="{on:tab==='digital'}" @click="setTab('digital')">캐릭터 꾸미기<span class="cnt" x-text="`(${cnt.digital})`"></span></button>
+    <button :class="{on:tab==='booster'}" @click="setTab('booster')">게임 부스터<span class="cnt" x-text="`(${cnt.booster})`"></span></button>
+    <button :class="{on:tab==='reward'}" @click="setTab('reward')">학원 굿즈<span class="cnt" x-text="`(${cnt.reward})`"></span></button>
+  </div>
+
+  <!-- 그리드 -->
+  <div class="grid" x-show="filtered.length > 0">
+    <template x-for="it in filtered" :key="it.id">
+      <div class="item-card"
+           :class="{
+             cant: !canAfford(it) && !it.owned && !it.sold_out,
+             owned: it.owned,
+             sold: it.sold_out,
+           }"
+           @click="openBuy(it)">
+        <span class="chip" :class="`cat-${it.category}`" x-text="catLabel(it.category)"></span>
+        <span class="chip hot" x-show="it.is_hot_deal" style="left:auto; right:10px; top:36px" x-text="`-${it.discount_pct}%`"></span>
+        <span class="stock-warn" x-show="it.is_limited && !it.sold_out && it.stock_left !== null && it.stock_left <= 10"
+              x-text="`남은 ${it.stock_left}`"></span>
+
+        <template x-if="it.image_url">
+          <div class="emoji"><img :src="it.image_url" alt="" class="thumb-img"></div>
+        </template>
+        <template x-if="!it.image_url">
+          <div class="emoji" x-text="it.image_emoji || '◇'"></div>
+        </template>
+        <div class="ttl" x-text="it.title"></div>
+        <div class="desc" x-text="it.description || ''"></div>
+        <div class="row">
+          <span class="price">
+            <span class="old" x-show="it.is_hot_deal" x-text="`${fmt(it.price_w)}W`"></span>
+            <span x-text="`${fmt(it.effective_price_w)}W`"></span>
+          </span>
+          <span class="buy"
+                x-text="it.sold_out ? '품절' : (it.owned ? '보유중' : (canAfford(it) ? '▶ 구매' : '캐시 부족'))"></span>
+        </div>
+      </div>
+    </template>
+  </div>
+
+  <template x-if="filtered.length === 0 && !loading">
+    <div class="empty"><div class="glyph">◇</div>아직 상품이 없어요</div>
+  </template>
+</div>
+
+<!-- 구매 모달 -->
+<template x-if="buying">
+  <div class="pmod-bg" @click.self="closeBuy()">
+    <div class="pmod" x-show="!result">
+      <button class="close" @click="closeBuy()">✕</button>
+      <template x-if="buying.image_url">
+        <div class="emoji"><img :src="buying.image_url" alt="" class="thumb-img"></div>
+      </template>
+      <template x-if="!buying.image_url">
+        <div class="emoji" x-text="buying.image_emoji || '◇'"></div>
+      </template>
+      <div class="ttl" x-text="buying.title"></div>
+      <div class="desc" x-text="buying.description || ''"></div>
+
+      <div class="delivery-info" x-show="buying.delivery_kind === 'manual_approve'">
+        ⓘ 학원 굿즈는 구매 후 <b>6자리 수령 코드</b>가 발급됩니다.<br>학원 카운터에서 이 코드를 보여주면 수령 가능 (사장님 승인 후).
+      </div>
+      <div class="delivery-info" x-show="buying.delivery_kind === 'consumable'" style="background:rgba(255,125,160,.08); border-color:rgba(255,125,160,.3); color:#FF7DA0">
+        ⓘ 부스터는 가방에 적재되며, FUTURE STACK 게임 시작 전에 사용할 수 있어요.
+      </div>
+      <div class="delivery-info" x-show="buying.delivery_kind === 'instant'" style="background:rgba(63,215,201,.08); border-color:rgba(63,215,201,.3); color:#3FD7C9">
+        ⓘ 디지털 아이템은 구매 즉시 가방에 추가됩니다. 가방에서 '장착'으로 적용.
+      </div>
+
+      <div class="row"><span>가격</span><b x-text="`${fmt(buying.effective_price_w)} W`"></b></div>
+      <div class="row" x-show="buying.is_hot_deal"><span>핫딜 할인</span><b style="color:#F4C430" x-text="`-${buying.discount_pct}%`"></b></div>
+      <div class="row"><span>구매 후 잔액</span><b x-text="`${fmt(balance_w - buying.effective_price_w)} W`"></b></div>
+
+      <div class="actions">
+        <button class="cancel" @click="closeBuy()">취소</button>
+        <button class="confirm" :disabled="!canAfford(buying) || buying.sold_out || buying.owned || isSubmitting"
+                @click="doBuy()">
+          <span x-text="isSubmitting ? '구매 중…' : '✓ 구매하기'"></span>
+        </button>
+      </div>
+
+      <div class="err" x-show="err" x-cloak x-text="err"></div>
+    </div>
+
+    <!-- 결과 -->
+    <div class="pmod result-mod" x-show="result" x-cloak>
+      <button class="close" @click="closeAfterResult()">✕</button>
+      <div class="ok-mark">✓</div>
+      <div class="ttl">구매 완료!</div>
+      <div class="desc">
+        <b style="color:#fff" x-text="result?.item_title"></b><br>
+        <span x-text="`-${fmt(result?.paid_w)}W · 잔액 ${fmt(result?.balance_w)}W`"></span>
+      </div>
+
+      <template x-if="result?.pickup_code">
+        <div>
+          <div class="pickup-code" x-text="result.pickup_code"></div>
+          <div class="pickup-hint">
+            ⓘ 학원 카운터에서 이 코드를 보여주세요. 사장님 승인 후 수령 가능.<br>
+            가방에서도 코드를 다시 확인할 수 있어요.
+          </div>
+        </div>
+      </template>
+
+      <div class="actions">
+        <a class="cancel" href="/inventory.html" style="text-decoration:none; text-align:center; padding-top:13px">📦 내 가방으로</a>
+        <button class="confirm" @click="closeAfterResult()">계속 쇼핑</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template x-if="toast">
+  <div class="toast" :class="toast.kind || ''" x-text="toast.text"></div>
+</template>
+
+<script>
+function marketPage(){return{
+  all:[], balance_w:0, hot_deal_id:null, hot_deal_discount_pct:0,
+  tab:'all', loading:true,
+  buying:null, isSubmitting:false, err:'', result:null,
+  toast:null,
+
+  get hotDeal(){ return this.all.find(i => i.id === this.hot_deal_id) || null; },
+  get filtered(){
+    if(this.tab === 'all') return this.all;
+    return this.all.filter(i => i.category === this.tab);
+  },
+  get cnt(){
+    const c = { digital:0, booster:0, reward:0 };
+    for(const i of this.all){ c[i.category] = (c[i.category]||0) + 1; }
+    return c;
+  },
+
+  async boot(){
+    try{
+      await this.refresh();
+    }catch(e){
+      if(e?.status===401){ location.href='/'; return; }
+    }finally{ this.loading=false; }
+  },
+  async refresh(){
+    const d = await this.api('/api/market/items');
+    if(d){
+      this.all = Array.isArray(d.items) ? d.items : [];
+      this.balance_w = d.balance_w || 0;
+      this.hot_deal_id = d.hot_deal_id;
+      this.hot_deal_discount_pct = d.hot_deal_discount_pct || 0;
+    }
+  },
+
+  setTab(t){ this.tab = t; },
+
+  catLabel(c){ return {digital:'디지털', reward:'학원 굿즈', booster:'부스터'}[c] || c; },
+
+  canAfford(it){ return this.balance_w >= it.effective_price_w; },
+
+  openBuy(it){
+    if(it.owned){ this.toast = {kind:'err', text:'이미 보유 중'}; setTimeout(()=>this.toast=null, 2200); return; }
+    if(it.sold_out){ this.toast = {kind:'err', text:'품절'}; setTimeout(()=>this.toast=null, 2200); return; }
+    this.buying = it; this.err = ''; this.result = null;
+  },
+  closeBuy(){ this.buying = null; this.err = ''; this.result = null; },
+  closeAfterResult(){
+    this.buying = null; this.result = null; this.err = '';
+    this.refresh();
+  },
+
+  async doBuy(){
+    if(this.isSubmitting || !this.buying) return;
+    this.isSubmitting = true; this.err = '';
+    try{
+      const r = await this.api('/api/market/purchase', { method:'POST', body:{ item_id:this.buying.id } });
+      this.result = r;
+      this.balance_w = r.balance_w;
+      // 디지털·부스터는 즉시 토스트로 표시 (코드 모달 X)
+    }catch(e){
+      this.err = e?.message || '구매 실패';
+    }finally{ this.isSubmitting = false; }
+  },
+
+  async api(path, opts={}){
+    const res = await fetch(path, {
+      method: opts.method||'GET',
+      credentials:'same-origin',
+      headers: opts.body?{'Content-Type':'application/json'}:undefined,
+      body: opts.body?JSON.stringify(opts.body):undefined,
+    });
+    if(!res.ok){
+      let detail = `HTTP ${res.status}`;
+      try{ const j = await res.json(); detail = j?.detail || detail; }catch(_){}
+      const err = new Error(detail); err.status = res.status; throw err;
+    }
+    if(res.status===204) return null;
+    return res.json();
+  },
+
+  fmt(n){ return (n||0).toLocaleString(); },
+}}
+</script>
+</body>
+</html>
