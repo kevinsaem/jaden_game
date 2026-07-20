@@ -46,6 +46,9 @@ DEVICE_COOKIE_MAX_AGE = 60 * 60 * 24 * 730  # 2년
 _WEEKLY_CAP_P = 300   # 학생 1명이 공유로 버는 주간 상한(확정)
 _SHARE_EXPIRE_DAYS = 180
 
+# 사장님 보고용 슬랙 웹훅 (바이럴 이벤트 알림). requests 미설치 → httpx 사용.
+_SLACK_WEBHOOK_URL = "https://hooks.slack.com/services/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"
+
 # SNS 크롤러/봇 — 페이지 프리페치용. 포인트 지급 대상에서 제외.
 _BOT_UA = (
     "bot", "crawler", "spider", "facebookexternalhit", "kakaotalk-scrap",
@@ -396,6 +399,26 @@ def confirm_view(
         link_url="/inventory.html",
     ))
     db.commit()
+
+    # 사장님 슬랙 알림 — 공유 링크가 외부인에게 실제 조회되어 포인트가 지급된 순간(바이럴 신호).
+    # 실패해도 조회/지급엔 영향 없음. requests 미설치 → httpx 사용.
+    try:
+        import httpx
+        _row = db.execute(text(
+            "SELECT u.name, c.name FROM users u "
+            "LEFT JOIN centers c ON c.id = u.center_id WHERE u.id = :id"
+        ), {"id": share.student_id}).first()
+        _who = (_row[0] if _row and _row[0] else f"#{share.student_id}")
+        _center = (_row[1] if _row and _row[1] else "")
+        _snap = share.public_snapshot or {}
+        _info = " · ".join([x for x in [_snap.get("course"), _snap.get("date")] if x])
+        _msg = ("📣 공유 리포트가 열렸어요! (바이럴)\n"
+                f"• 학생: {_who}{f' ({_center})' if _center else ''}\n"
+                + (f"• 리포트: {_info}\n" if _info else "")
+                + f"• 이번 조회 +{delta}P · 누적 열람 {share.total_view_count}회 · 응원 {share.unique_reward_count}명")
+        httpx.post(_SLACK_WEBHOOK_URL, json={"text": _msg}, timeout=3)
+    except Exception:
+        pass
 
     return JSONResponse({"ok": True, "rewarded": True, "point": delta,
                          "msg": f"🎉 열어봐 주셔서 감사해요! 학생에게 {delta}P가 전해졌어요."})
