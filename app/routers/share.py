@@ -171,12 +171,13 @@ def _render_public_page(share: StudentGameReportShare) -> str:
     course = _html.escape(str(snap.get("course") or ""))
     dt = _html.escape(str(snap.get("date") or ""))
     cheer = _html.escape(str(snap.get("cheer") or ""))
+    cheer_label = _html.escape(str(snap.get("cheer_label") or "부모님의 응원 💌"))
     topics = [(_html.escape(str(t))) for t in (snap.get("topics") or [])][:6]
     topics_html = "".join(f'<span class="chip">{t}</span>' for t in topics) or '<span class="chip">오늘의 수업</span>'
     og_title = f"{center} · {name} 학생의 오늘 수업 🎓"
     og_desc = (cheer[:80] if cheer else f"{name} 학생이 오늘 {(topics[0] if topics else '코딩')}을(를) 배웠어요!")
     cheer_block = (
-        f'<div class="cheer"><div class="cheer-label">부모님의 응원 💌</div>'
+        f'<div class="cheer"><div class="cheer-label">{cheer_label}</div>'
         f'<div class="cheer-msg">{cheer}</div></div>' if cheer else ""
     )
     token = _html.escape(share.share_token)
