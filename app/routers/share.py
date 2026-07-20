@@ -27,6 +27,7 @@ from app.core.config import get_settings
 from app.core.db import get_db
 from app.core.dependencies import get_current_student
 from app.core.point_award import award_point
+from app.core.referral import set_ref_cookie
 from app.core.useragent import is_mobile_ua
 from app.models.notification import StudentGameNotification
 from app.models.report_share import (
@@ -266,6 +267,9 @@ def public_share_landing(
             max_age=DEVICE_COOKIE_MAX_AGE, httponly=True,
             samesite="lax", secure=True,
         )
+    # 소개 귀속 — 외부인이 이 공유로 유입 후 게임웹 가입하면 이 학생이 소개자로 자동 연결.
+    # (기존 referral 엔진: 가입 +10P, 정식등록 시 +300P 자동 지급) first-touch 유지.
+    set_ref_cookie(request, resp, str(share.student_id))
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
