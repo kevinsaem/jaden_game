@@ -32,6 +32,8 @@ NOTIFICATION_KINDS = (
     "like_received",    # 내 작품이 응원(좋아요) 받음
     "referral_signup",  # 내 소개로 친구가 가입
     "referral_enroll",  # 소개한 친구가 정식 등록
+    "share_reward",     # 공유한 리포트를 누군가 열어봐서 포인트 획득
+    "share_prompt",     # 리포트 완성 → 공유하면 포인트 안내
 )
 
 

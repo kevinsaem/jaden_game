@@ -377,13 +377,22 @@ def confirm_view(
         return JSONResponse({"ok": True, "rewarded": False,
                              "msg": "이미 이번 주에 응원해 주셨어요!"})
 
-    # 학생 알림 — 실제 지급된 순간만
+    # 학생 알림 — 실제 지급된 순간만.
+    # 아이가 '엄마·아빠 덕분에 포인트!'를 보고 부모에게 더 공유해달라고 조르게 만드는 게 핵심.
     week_earned = earned + delta
     left = max(0, (_WEEKLY_CAP_P - week_earned) // 10)
+    _by_parent = (share.created_by_role or "parent") == "parent"
+    if _by_parent:
+        _title = f"💛 엄마·아빠가 공유한 리포트를 누군가 봤어요! +{delta}P"
+        _body = (f"이번 주 응원 포인트 {week_earned}P 획득 · 부모님께 고마워요 한마디 어때요?"
+                 + (f" (남은 기회 약 {left}회)" if left else " · 이번 주 상한 도달!"))
+    else:
+        _title = f"🎉 내가 공유한 리포트를 누군가 봤어요! +{delta}P"
+        _body = (f"이번 주 응원 포인트 {week_earned}P 획득"
+                 + (f" · 남은 기회 약 {left}회" if left else " · 이번 주 상한 도달!"))
     db.add(StudentGameNotification(
         user_id=share.student_id, kind="share_reward",
-        title=f"🎉 방금 누군가 리포트를 봤어요! +{delta}P",
-        body=f"이번 주 응원 포인트 {week_earned}P 획득" + (f" · 남은 기회 약 {left}회" if left else " · 이번 주 상한 도달!"),
+        title=_title, body=_body,
         link_url="/inventory.html",
     ))
     db.commit()

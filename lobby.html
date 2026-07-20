@@ -1268,9 +1268,32 @@ a.cur.w:hover{ border-color:#FF7DA0; background:rgba(255,125,160,.08) }
   /* 푸터 — 모바일에선 숨김 (하단 탭바와 겹침) */
   .shell-footer{ display:none !important; }
 }
+/* 개인 소식 축하 토스트 — 공유 조회 보상 등 */
+.news-toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:2000;
+  display:flex;gap:10px;align-items:flex-start;width:min(92vw,420px);
+  padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#fff7e6,#ffe4b8);
+  border:1px solid #ffd06b;box-shadow:0 12px 34px rgba(0,0,0,.32);color:#5a3d00;cursor:pointer;
+  animation:nt-in .3s ease}
+@keyframes nt-in{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+.news-toast .nt-emoji{font-size:24px;line-height:1.1}
+.news-toast .nt-title{font-weight:800;font-size:14px;margin-bottom:2px;line-height:1.35}
+.news-toast .nt-sub{font-size:12px;opacity:.9;line-height:1.4}
+.news-toast .nt-hint{font-size:11px;margin-top:4px;color:#8a6d00}
+.news-toast .nt-x{margin-left:auto;background:none;border:0;color:#5a3d00;font-size:15px;cursor:pointer;opacity:.55;flex-shrink:0}
 </style>
 </head>
 <body x-data="lobby()" x-init="boot()">
+
+<!-- 개인 소식 축하 토스트 — 공유 조회 보상 등 (아이가 부모 공유 성과를 즉시 체감) -->
+<div x-show="newsToast" x-cloak class="news-toast" @click="newsToast=null">
+  <div class="nt-emoji">💛</div>
+  <div style="flex:1;min-width:0">
+    <div class="nt-title" x-text="newsToast && newsToast.title"></div>
+    <div class="nt-sub" x-text="newsToast && newsToast.body"></div>
+    <div class="nt-hint">엄마·아빠께 “고마워요” 한마디 어때요? 더 공유하면 포인트가 쌓여요!</div>
+  </div>
+  <button type="button" class="nt-x" @click.stop="newsToast=null" aria-label="닫기">✕</button>
+</div>
 
 <svg class="defs" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
 <linearGradient id="gJacket" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f63"/><stop offset="1" stop-color="#15172f"/></linearGradient>
@@ -1666,6 +1689,21 @@ a.cur.w:hover{ border-color:#FF7DA0; background:rgba(255,125,160,.08) }
         <div class="empty" x-show="!notices.length">새 공지가 없어요</div>
       </div>
 
+      <!-- 내 소식 (개인 알림 — 공유 조회 보상/소개 등) -->
+      <div class="card" x-show="myNews.length" x-cloak>
+        <div class="head">
+          <span class="label">MY NEWS</span>
+          <span class="num tnum" x-text="myNews.length"></span>
+        </div>
+        <ul class="notice" style="list-style:none;padding:0;margin:0">
+          <template x-for="n in myNews" :key="n.id">
+            <li @click="openNews(n)" style="cursor:pointer" :title="n.title">
+              <span x-text="n.title"></span>
+            </li>
+          </template>
+        </ul>
+      </div>
+
     </div>
   </aside>
 
@@ -1850,6 +1888,10 @@ function lobby(){return{
     {t:'친구 돕기 3회',r:150,done:false},
     {t:'퀴즈 1회 풀기',r:120,done:false}],
   notices:[],
+  myNews:[],            // 개인 알림 (공유 조회 보상/소개 등) [{id,kind,title,body,link_url,is_read,created_at}]
+  myNewsUnread:0,
+  newsToast:null,       // 로그인 시 새 소식 축하 토스트 {title, body} | null
+  _newsToastTimer:null,
   noticeModal:null,     // 공지 상세 모달 {id, title, content, notice_type, created_at, view_count} | null
   noticeLoading:false,
   todayMissions:[],     // T.2: 오늘 등록한 미션 리스트
@@ -2236,6 +2278,24 @@ function lobby(){return{
       }
     }
 
+    // 개인 소식(공유 조회 보상 등) — 아이가 '엄마·아빠 덕분에 포인트!'를 보고 부모에게 더 공유를 조르게
+    try {
+      const nz = await this.api('/api/game/notifications?limit=20');
+      this.myNews = Array.isArray(nz.items) ? nz.items : [];
+      this.myNewsUnread = nz.unread_count || 0;
+      if (this.myNewsUnread > 0) {
+        const fresh = this.myNews.find(n => !n.is_read) || this.myNews[0];
+        if (fresh) {
+          this.newsToast = { title: fresh.title, body: fresh.body };
+          clearTimeout(this._newsToastTimer);
+          this._newsToastTimer = setTimeout(()=>{ this.newsToast = null; }, 9000);
+          // 서버에 읽음 처리 (다음 로그인 때 또 안 뜨게)
+          this.api('/api/game/notifications/read', { method:'POST' }).catch(()=>{});
+          this.myNewsUnread = 0;
+        }
+      }
+    } catch(e){ /* 알림 없음/미로그인 무시 */ }
+
     // 시즌 EXP 바 애니메이션 (Phase 2에서 실데이터로)
     setTimeout(()=>{ if(this.$refs.xp) this.$refs.xp.style.width='66%' }, 300);
   },
@@ -2252,6 +2312,9 @@ function lobby(){return{
   },
 
   fmt(n){return (n||0).toLocaleString()},
+
+  // 내 소식 클릭 → 지정된 앱 내 경로로 이동
+  openNews(n){ if(n && n.link_url){ location.href = n.link_url; } },
 
   // ── 공지 읽음 추적 (localStorage, 사용자별 키) ──
   _noticeReadKey(){
