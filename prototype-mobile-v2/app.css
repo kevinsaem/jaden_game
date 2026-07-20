@@ -1,0 +1,443 @@
+/* ============================================================
+ * 케빈샘 학습 게임 — 모바일 프로토타입 · 공통 컴포넌트 (라이트)
+ * 톤: 토스/인스타 · 화이트 배경 + 헤어라인 + 다크 CTA
+ * ============================================================ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--pm-bg);
+  color: var(--pm-ink-hi);
+  font-family: var(--pm-font-sans);
+  font-size: var(--pm-fs-body);
+  line-height: var(--pm-lh-body);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
+body {
+  min-height: 100vh;
+  padding-bottom: calc(var(--pm-tab-h) + env(safe-area-inset-bottom, 0px));
+}
+body.no-tabs { padding-bottom: 0; }
+
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; cursor: pointer; }
+
+/* ============================================================
+ * Layout
+ * ============================================================ */
+.pm-page { min-height: 100vh; padding-top: env(safe-area-inset-top, 0px); }
+.pm-content { padding: 0 var(--pm-content-x); }
+.pm-section { padding: var(--pm-s6) 0; }
+.pm-section + .pm-section { padding-top: 0; }
+
+/* ============================================================
+ * Header — sticky, blurred white
+ * ============================================================ */
+.pm-header {
+  position: sticky; top: 0; z-index: 40;
+  height: var(--pm-header-h);
+  padding: 0 var(--pm-content-x);
+  display: flex; align-items: center; justify-content: space-between;
+  background: rgba(255,255,255,.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--pm-dur) var(--pm-ease);
+}
+.pm-header.scrolled { border-bottom-color: var(--pm-line); }
+.pm-header-left, .pm-header-right { display: flex; align-items: center; gap: var(--pm-s2); }
+.pm-header-title {
+  font-size: var(--pm-fs-title);
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: var(--pm-ink-hi);
+}
+
+.pm-header .who { display: flex; align-items: center; gap: var(--pm-s3); }
+.pm-header .who .avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: linear-gradient(135deg, #14A19A, var(--pm-cyan));
+  display: grid; place-items: center;
+  font-weight: 700; font-size: 14px; color: #FFFFFF;
+}
+.pm-header .who .name { font-size: var(--pm-fs-lead); font-weight: 700; color: var(--pm-ink-hi); }
+.pm-header .who .sub {
+  font-size: var(--pm-fs-caption); color: var(--pm-ink-low);
+  letter-spacing: .04em; font-weight: 500;
+}
+
+/* Icon button */
+.pm-iconbtn {
+  position: relative;
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  border: none; background: transparent;
+  color: var(--pm-ink-hi);
+  border-radius: 12px;
+  transition: background var(--pm-dur-fast) var(--pm-ease);
+}
+.pm-iconbtn:active { background: var(--pm-surface-2); }
+.pm-iconbtn svg { width: 22px; height: 22px; }
+.pm-iconbtn .dot {
+  position: absolute; top: 8px; right: 8px;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--pm-cyan);
+  border: 2px solid #fff;
+}
+
+/* ============================================================
+ * Section head
+ * ============================================================ */
+.pm-sec-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: var(--pm-s3);
+}
+.pm-sec-head .label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pm-ink-hi);
+  letter-spacing: -.01em;
+}
+.pm-sec-head .more {
+  font-size: 12.5px;
+  color: var(--pm-ink-low);
+  font-weight: 500;
+}
+
+/* ============================================================
+ * Card — white with hairline
+ * ============================================================ */
+.pm-card {
+  background: var(--pm-surface);
+  border: 1px solid var(--pm-line);
+  border-radius: var(--pm-r);
+  padding: var(--pm-s5);
+}
+.pm-card.compact { padding: var(--pm-s4); }
+.pm-card.flat { background: transparent; border: none; padding: 0; }
+.pm-card.link { transition: transform var(--pm-dur-fast) var(--pm-ease); }
+.pm-card.link:active { transform: scale(.99); background: var(--pm-bg-2); }
+
+/* ============================================================
+ * Chip / Pill
+ * ============================================================ */
+.pm-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: var(--pm-fs-caption); font-weight: 700;
+  padding: 4px 10px; border-radius: var(--pm-r-pill);
+  background: var(--pm-surface-2); color: var(--pm-ink);
+  letter-spacing: .02em;
+}
+.pm-chip.cyan { background: var(--pm-cyan-soft); color: var(--pm-cyan-deep); }
+.pm-chip.gold { background: var(--pm-gold-soft); color: var(--pm-gold-deep); }
+.pm-chip.success { background: var(--pm-success-soft); color: var(--pm-success); }
+.pm-chip.pink { background: var(--pm-pink-soft); color: var(--pm-pink); }
+.pm-chip.dot::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%;
+  background: currentColor; display: inline-block;
+}
+
+/* Tier badge */
+.pm-tier {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: var(--pm-fs-caption); font-weight: 700;
+  padding: 4px 10px; border-radius: var(--pm-r-pill);
+  background: var(--pm-cyan-soft); color: var(--pm-cyan-deep);
+}
+.pm-tier.gold { background: var(--pm-gold-soft); color: var(--pm-gold-deep); }
+
+/* ============================================================
+ * Progress bar
+ * ============================================================ */
+.pm-progress {
+  display: block;
+  height: 6px;
+  background: var(--pm-surface-2);
+  border-radius: var(--pm-r-pill);
+  overflow: hidden;
+}
+.pm-progress > i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #14A19A, var(--pm-cyan));
+  border-radius: inherit;
+  transition: width var(--pm-dur) var(--pm-ease);
+}
+.pm-progress.gold > i {
+  background: linear-gradient(90deg, #C9A100, var(--pm-gold));
+}
+.pm-progress-row {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-bottom: var(--pm-s2);
+  font-size: var(--pm-fs-label);
+}
+.pm-progress-row .lbl { color: var(--pm-ink-low); font-weight: 500; }
+.pm-progress-row .val {
+  color: var(--pm-ink-hi); font-family: var(--pm-font-mono);
+  font-size: 13px; font-weight: 600;
+}
+
+/* ============================================================
+ * Button — Toss-style dark primary
+ * ============================================================ */
+.pm-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 54px;
+  padding: 0 var(--pm-s5);
+  border-radius: var(--pm-r);
+  border: 1px solid transparent;
+  font-size: 15.5px; font-weight: 700;
+  background: var(--pm-surface-2);
+  color: var(--pm-ink-hi);
+  transition: transform var(--pm-dur-fast) var(--pm-ease),
+              background var(--pm-dur-fast) var(--pm-ease);
+}
+.pm-btn:active { transform: scale(.98); }
+.pm-btn.block { width: 100%; }
+.pm-btn.primary {
+  background: var(--pm-ink-hi);       /* Toss/Insta 다크 CTA */
+  color: #fff;
+}
+.pm-btn.primary:active { background: #000; }
+.pm-btn.cyan {
+  background: var(--pm-cyan);
+  color: #071414;
+}
+.pm-btn.ghost {
+  background: var(--pm-surface);
+  border-color: var(--pm-line-strong);
+  color: var(--pm-ink-hi);
+}
+.pm-btn.link {
+  background: transparent; min-height: 40px; padding: 0 8px;
+  color: var(--pm-cyan-deep); font-weight: 700;
+}
+
+/* ============================================================
+ * Input — Toss-style solid gray
+ * ============================================================ */
+.pm-field {
+  display: block;
+  position: relative;
+  background: var(--pm-bg-2);
+  border: 1px solid transparent;
+  border-radius: var(--pm-r);
+  padding: 14px 16px 10px;
+  transition: border-color var(--pm-dur-fast) var(--pm-ease),
+              background var(--pm-dur-fast) var(--pm-ease),
+              box-shadow var(--pm-dur-fast) var(--pm-ease);
+}
+.pm-field:focus-within {
+  background: #fff;
+  border-color: var(--pm-ink-hi);
+}
+.pm-field .lbl {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--pm-ink-low);
+  letter-spacing: .02em;
+}
+.pm-field input {
+  width: 100%;
+  border: none; outline: none; background: transparent;
+  color: var(--pm-ink-hi);
+  font-size: 17px;
+  font-family: inherit;
+  padding: 4px 0 0;
+  font-weight: 600;
+}
+.pm-field input::placeholder { color: var(--pm-ink-dim); font-weight: 500; }
+.pm-field.mono input {
+  font-family: var(--pm-font-mono);
+  letter-spacing: .3em;
+  font-size: 20px;
+}
+
+/* ============================================================
+ * List row
+ * ============================================================ */
+.pm-list { display: flex; flex-direction: column; }
+.pm-list > .row {
+  display: flex; align-items: center; gap: var(--pm-s3);
+  padding: 14px 0;
+  border-bottom: 1px solid var(--pm-line);
+}
+.pm-list > .row:last-child { border-bottom: none; }
+.pm-list > .row .lead { flex: 1; min-width: 0; }
+.pm-list > .row .t {
+  font-size: 15px; font-weight: 600; color: var(--pm-ink-hi);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pm-list > .row .m {
+  font-size: 12.5px; color: var(--pm-ink-low); margin-top: 2px; font-weight: 500;
+}
+.pm-list > .row .r {
+  font-family: var(--pm-font-mono);
+  font-size: 14px; font-weight: 700;
+  color: var(--pm-ink);
+}
+.pm-list > .row .r.plus { color: var(--pm-cyan-deep); }
+.pm-list > .row .r.minus { color: var(--pm-danger); }
+
+.pm-list > .row .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--pm-cyan);
+  flex-shrink: 0;
+}
+.pm-list > .row .dot.gold  { background: var(--pm-gold); }
+.pm-list > .row .dot.pink  { background: var(--pm-pink); }
+.pm-list > .row .dot.violet { background: var(--pm-violet); }
+.pm-list > .row .dot.success { background: var(--pm-success); }
+.pm-list > .row .dot.dim   { background: var(--pm-ink-dim); }
+
+/* ============================================================
+ * Segmented tabs
+ * ============================================================ */
+.pm-seg {
+  display: flex;
+  background: var(--pm-surface-2);
+  border-radius: var(--pm-r);
+  padding: 4px;
+  gap: 2px;
+}
+.pm-seg button {
+  flex: 1;
+  min-height: 40px;
+  border: none;
+  background: transparent;
+  color: var(--pm-ink-low);
+  font-size: 13.5px;
+  font-weight: 700;
+  border-radius: 10px;
+  transition: background var(--pm-dur-fast) var(--pm-ease),
+              color var(--pm-dur-fast) var(--pm-ease),
+              box-shadow var(--pm-dur-fast) var(--pm-ease);
+}
+.pm-seg button[aria-selected="true"] {
+  background: #fff;
+  color: var(--pm-ink-hi);
+  box-shadow: 0 1px 3px rgba(0,0,0,.05);
+}
+
+/* Segment content — show/hide by data attribute */
+.pm-seg-content [data-panel] { display: none; }
+.pm-seg-content [data-panel].active { display: block; }
+
+/* ============================================================
+ * Bottom tab bar
+ * ============================================================ */
+.pm-tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+  height: calc(var(--pm-tab-h) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  display: flex;
+  background: rgba(255,255,255,.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--pm-line);
+}
+.pm-tabbar a {
+  flex: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px;
+  color: var(--pm-ink-low);
+  font-size: 10.5px; font-weight: 600;
+  letter-spacing: .02em;
+  min-height: var(--pm-touch-min);
+}
+.pm-tabbar a svg { width: 22px; height: 22px; stroke-width: 1.8; }
+.pm-tabbar a[aria-current="page"] {
+  color: var(--pm-ink-hi);
+}
+.pm-tabbar a[aria-current="page"] svg {
+  color: var(--pm-ink-hi);
+}
+
+/* ============================================================
+ * Toast (인터랙션 피드백)
+ * ============================================================ */
+.pm-toast {
+  position: fixed;
+  left: 50%; bottom: calc(var(--pm-tab-h) + 24px);
+  transform: translateX(-50%) translateY(20px);
+  z-index: 200;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--pm-ink-hi);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0,0,0,.18);
+  opacity: 0;
+  transition: opacity .2s ease, transform .2s ease;
+  pointer-events: none;
+  max-width: calc(100vw - 40px);
+}
+.pm-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ============================================================
+ * Mini sheet modal (from bottom)
+ * ============================================================ */
+.pm-sheet-scrim {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(20,25,35,.4);
+  opacity: 0; pointer-events: none;
+  transition: opacity .2s ease;
+}
+.pm-sheet-scrim.show { opacity: 1; pointer-events: auto; }
+.pm-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 101;
+  background: #fff;
+  border-radius: 20px 20px 0 0;
+  padding: var(--pm-s5) var(--pm-s5) calc(var(--pm-s6) + env(safe-area-inset-bottom, 0));
+  transform: translateY(100%);
+  transition: transform .28s var(--pm-ease);
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.pm-sheet.show { transform: translateY(0); }
+.pm-sheet .grabber {
+  width: 40px; height: 4px; border-radius: 999px;
+  background: var(--pm-surface-2);
+  margin: 0 auto var(--pm-s4);
+}
+.pm-sheet .sheet-title {
+  font-size: 17px; font-weight: 800;
+  margin: 0 0 var(--pm-s2);
+  letter-spacing: -.01em;
+}
+.pm-sheet .sheet-desc {
+  font-size: 14px; color: var(--pm-ink); margin: 0 0 var(--pm-s4);
+}
+
+/* ============================================================
+ * Helpers
+ * ============================================================ */
+.mono { font-family: var(--pm-font-mono); }
+.muted { color: var(--pm-ink-low); }
+.dim   { color: var(--pm-ink-dim); }
+.cyan  { color: var(--pm-cyan-deep); }
+.gold  { color: var(--pm-gold-deep); }
+.ink-hi { color: var(--pm-ink-hi); }
+
+.row-between { display: flex; justify-content: space-between; align-items: center; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-s3); }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--pm-s3); }
+
+.divider { height: 1px; background: var(--pm-line); border: none; margin: var(--pm-s5) 0; }
+
+/* Section spacer (Toss-style gray gap) */
+.pm-gap {
+  height: 12px;
+  background: var(--pm-bg-2);
+  margin: 0 calc(var(--pm-content-x) * -1);
+}

@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>미션 만들기 · 케빈샘 AI 코딩학원</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.19/index.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+  <style>
+    body.no-tabs { padding-bottom: 0; }
+    .hd-title { font-size: var(--pm-fs-title); font-weight: 800; letter-spacing: -.01em; }
+    .intro { padding: var(--pm-s5) 0 var(--pm-s4); }
+    .intro h1 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; margin: 0 0 6px; }
+    .intro p { margin: 0; font-size: 13.5px; color: var(--pm-ink-low); font-weight: 500; }
+    .intro p b { color: var(--pm-cyan-deep); font-family: var(--pm-font-mono); }
+
+    /* ── 1단계: 미션 카드 그리드 (한 줄 3개) ── */
+    #view-select .pm-content, #view-time .pm-content { padding-bottom: 168px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .mcard { position: relative; border: 1.5px solid var(--pm-line); border-radius: 12px; background: #fff;
+      padding: 11px 10px 10px; min-height: 96px; display: flex; flex-direction: column; justify-content: space-between;
+      cursor: pointer; transition: border-color var(--pm-dur-fast) var(--pm-ease), background var(--pm-dur-fast) var(--pm-ease); }
+    .mcard.sel { border-color: var(--pm-cyan); background: var(--pm-cyan-soft); }
+    .mcard.hide { display: none; }
+    .mcard .nm { font-size: 12.5px; font-weight: 700; color: var(--pm-ink-hi); line-height: 1.32;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: break-all; }
+    .mcard .tags { display: flex; align-items: center; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+    .mcard .tg { font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 5px; letter-spacing: .01em; }
+    .mcard .tg.recent { background: var(--pm-cyan-soft); color: var(--pm-cyan-deep); }
+    .mcard.sel .tg.recent { background: #fff; }
+    .mcard .tg.cat { background: var(--pm-surface-2); color: var(--pm-ink-low); }
+    .mcard .tg.cat.plaza { background: var(--pm-gold-soft); color: var(--pm-gold-deep); }
+    .mcard .chk { position: absolute; top: 7px; right: 7px; width: 18px; height: 18px; border-radius: 50%;
+      background: var(--pm-cyan); display: none; place-items: center; }
+    .mcard.sel .chk { display: grid; }
+    .mcard .chk::after { content: ''; width: 4px; height: 7px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-top: -2px; }
+
+    .skel { text-align: center; color: var(--pm-ink-dim); font-size: 14px; padding: 40px 0; }
+    .empty-q { text-align: center; color: var(--pm-ink-low); font-size: 13.5px; padding: 24px 0; font-weight: 500; }
+
+    /* 하단 도크 공통 */
+    .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+      background: rgba(255,255,255,.97); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--pm-line); padding: 12px var(--pm-content-x) calc(14px + env(safe-area-inset-bottom, 0px)); }
+
+    /* 검색 (카드 하단, 1단계 도크) */
+    .search { position: relative; margin-bottom: 10px; }
+    .search input { width: 100%; box-sizing: border-box; background: var(--pm-bg-2); border: 1px solid transparent;
+      border-radius: 12px; padding: 12px 14px 12px 40px; font-size: 15px; font-family: inherit; color: var(--pm-ink-hi); outline: none; }
+    .search input:focus { background: #fff; border-color: var(--pm-ink-hi); }
+    .search input::placeholder { color: var(--pm-ink-dim); }
+    .search .ic { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--pm-ink-dim); }
+    .search .ic svg { width: 18px; height: 18px; display: block; }
+
+    /* ── 2단계: 시간 설정 리스트 ── */
+    .tlist { display: flex; flex-direction: column; gap: 10px; }
+    .trow { display: flex; align-items: center; gap: 12px; border: 1px solid var(--pm-line); border-radius: 14px; background: #fff; padding: 14px; }
+    .trow .tn { flex: 1; min-width: 0; }
+    .trow .tn .t { font-size: 15px; font-weight: 700; color: var(--pm-ink-hi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .trow .tn .c { font-size: 12px; color: var(--pm-ink-low); margin-top: 2px; font-weight: 500; }
+    .steps { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .steps .stp { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--pm-line-strong);
+      background: #fff; color: var(--pm-ink-hi); font-size: 18px; font-weight: 700; display: grid; place-items: center; line-height: 1; }
+    .steps .stp:active { background: var(--pm-surface-2); }
+    .steps .mn { font-family: var(--pm-font-mono); font-size: 14px; font-weight: 700; color: var(--pm-ink-hi); min-width: 42px; text-align: center; }
+
+    .dock-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+    .dock-lbl { font-size: 13px; color: var(--pm-ink-low); font-weight: 600; }
+    .dock-lbl b { color: var(--pm-ink-hi); }
+    .dock-val { font-family: var(--pm-font-mono); font-size: 15px; font-weight: 700; color: var(--pm-ink-hi); }
+    .dock-val.match b { color: var(--pm-cyan-deep); }
+    .dock-val.over b { color: var(--pm-danger); }
+    .dock-bar { height: 6px; background: var(--pm-surface-2); border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+    .dock-bar > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#14A19A,var(--pm-cyan)); transition: width var(--pm-dur) var(--pm-ease); }
+    .dock-bar.over > i { background: var(--pm-danger); }
+    .dock-hint { font-size: 12px; color: var(--pm-ink-low); font-weight: 500; text-align: center; margin-top: 8px; min-height: 15px; }
+    .dock-hint.ok { color: var(--pm-cyan-deep); font-weight: 700; }
+  </style>
+</head>
+<body data-page="today" class="no-tabs">
+  <div class="pm-page">
+    <header class="pm-header">
+      <div class="pm-header-left">
+        <button class="pm-iconbtn" id="back" aria-label="뒤로">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <span class="hd-title">미션 만들기</span>
+      </div>
+    </header>
+
+    <!-- 1단계: 선택 -->
+    <div id="view-select">
+      <div class="pm-content">
+        <section class="intro">
+          <h1>오늘 배울 미션을 골라요</h1>
+          <p>여러 개 골라도 돼요 · 최근에 한 순서로 보여드려요</p>
+        </section>
+        <div id="grid" class="grid"></div>
+        <div class="skel" id="skel">불러오는 중…</div>
+        <div class="empty-q" id="empty" style="display:none">검색 결과가 없어요</div>
+      </div>
+      <div class="dock">
+        <div class="search">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg></span>
+          <input id="q" type="search" inputmode="search" placeholder="이름·초성으로 찾기 (예: ㅇㅌㄹ)" autocomplete="off" />
+        </div>
+        <button class="pm-btn primary block" id="next" disabled style="opacity:.4">다음</button>
+      </div>
+    </div>
+
+    <!-- 2단계: 시간 설정 -->
+    <div id="view-time" style="display:none">
+      <div class="pm-content">
+        <section class="intro">
+          <h1>시간을 정해요</h1>
+          <p>오늘 배정 시간 <b id="budget-lbl">90분</b>에 맞춰 나눠요.</p>
+        </section>
+        <div id="tlist" class="tlist"></div>
+      </div>
+      <div class="dock">
+        <div class="dock-row">
+          <span class="dock-lbl">선택 <b id="cnt">0</b>개 · 합계</span>
+          <span class="dock-val" id="sumwrap"><b id="sum">0</b> / <span id="budget-num">90</span>분</span>
+        </div>
+        <div class="dock-bar" id="bar"><i id="barfill" style="width:0%"></i></div>
+        <button class="pm-btn primary block" id="start" disabled style="opacity:.4">오늘의 학습 시작하기</button>
+        <div class="dock-hint" id="hint">시간을 90분에 맞춰주세요</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+    const CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+    function chosung(str){ let o=''; for (const ch of String(str)){ const c=ch.charCodeAt(0);
+      o += (c>=0xAC00 && c<=0xD7A3) ? CHO[Math.floor((c-0xAC00)/588)] : ch; } return o; }
+    function matchName(name, q){ if(!q) return true; const n=name.toLowerCase(), ql=q.toLowerCase();
+      return n.includes(ql) || chosung(name).includes(q); }
+
+    const state = { budget: 90, pool: [], sessions: [], mode: 'free', sessionId: null,
+                    sel: {}, min: {}, q: '', view: 'select' };
+
+    async function safeJson(p){ try{ const r=await fetch(p,{credentials:'same-origin'}); return r.ok? r.json():null; }catch(e){ return null; } }
+
+    function buildPool(ctx){
+      const pool = [];
+      for (const t of ((ctx.textbooks && ctx.textbooks.items) || [])) {
+        if (t.title === '연구노트 작성') continue;
+        const level = ({basic:'기초',intermediate:'중급',advanced:'심화'})[t.level] || '';
+        pool.push({ ref:`textbook:${t.id}`, type:'textbook', name:t.title,
+                    desc: [level, t.category].filter(Boolean).join(' · '), minutes: t.suggested_minutes || 25 });
+      }
+      const myName = ctx.me && ctx.me.name;
+      for (const p of ((ctx.plaza && ctx.plaza.items) || [])) {
+        if (myName && p.author_name === myName) continue;
+        pool.push({ ref:`plaza:${p.id}`, type:'plaza', name:p.title,
+                    desc: p.author_name ? `${p.author_name} 작품` : '광장 작품', minutes: 25 });
+      }
+      const counts = (ctx.popularity && ctx.popularity.counts) || {};
+      const recent = (ctx.recent && ctx.recent.refs) || [];
+      pool.forEach(c => { c.pop = counts[c.ref] || 0; c.recentIdx = recent.indexOf(c.ref); });
+      pool.sort((a,b) => {
+        const ar=a.recentIdx>=0, br=b.recentIdx>=0;
+        if (ar && br) return a.recentIdx - b.recentIdx;
+        if (ar !== br) return ar ? -1 : 1;
+        if (b.pop !== a.pop) return b.pop - a.pop;
+        return (a.name||'').localeCompare(b.name||'','ko');
+      });
+      return pool;
+    }
+
+    // ── 1단계 렌더 ──
+    function renderGrid(){
+      const q = state.q.trim();
+      let shown = 0;
+      $('#grid').innerHTML = state.pool.map(c => {
+        const vis = matchName(c.name, q);
+        if (vis) shown++;
+        const sel = !!state.sel[c.ref];
+        const recentTag = c.recentIdx>=0 ? '<span class="tg recent">최근</span>' : '';
+        const catTag = `<span class="tg cat${c.type==='plaza'?' plaza':''}">${c.type==='plaza'?'광장':'교재'}</span>`;
+        return `<div class="mcard${sel?' sel':''}${vis?'':' hide'}" role="button" tabindex="0" data-ref="${esc(c.ref)}">`
+          + `<span class="chk"></span>`
+          + `<span class="nm">${esc(c.name)}</span>`
+          + `<span class="tags">${recentTag}${catTag}</span></div>`;
+      }).join('');
+      $('#empty').style.display = shown ? 'none' : 'block';
+      document.querySelectorAll('.mcard').forEach(el => {
+        el.addEventListener('click', () => {
+          const ref = el.dataset.ref;
+          if (state.sel[ref]) delete state.sel[ref]; else state.sel[ref] = true;
+          el.classList.toggle('sel', !!state.sel[ref]);
+          updateNext();
+        });
+      });
+      updateNext();
+    }
+    function updateNext(){
+      const n = Object.keys(state.sel).length;
+      const btn = $('#next');
+      btn.disabled = n === 0;
+      btn.style.opacity = n === 0 ? '.4' : '1';
+      btn.textContent = n === 0 ? '다음' : `다음 (${n}개)`;
+    }
+
+    // ── 1→2 전환: 시간 자동 분배(합계=배정시간) ──
+    function autoMinutes(refs){
+      const unit = 5, totalUnits = Math.round(state.budget / unit), n = refs.length;
+      const res = {};
+      if (n > totalUnits) { refs.forEach(r => res[r] = unit); return res; } // 너무 많으면 5분씩
+      const base = Math.floor(totalUnits / n), rem = totalUnits - base * n;
+      refs.forEach((r, i) => res[r] = (base + (i < rem ? 1 : 0)) * unit);
+      return res;
+    }
+
+    function renderTime(){
+      const refs = Object.keys(state.sel);
+      state.min = autoMinutes(refs);
+      $('#tlist').innerHTML = refs.map(ref => {
+        const c = state.pool.find(x => x.ref === ref) || { name: ref, type: '' };
+        const cat = c.type === 'plaza' ? '광장' : '교재';
+        return `<div class="trow" data-ref="${esc(ref)}">`
+          + `<div class="tn"><div class="t">${esc(c.name)}</div><div class="c">${cat}</div></div>`
+          + `<div class="steps"><button class="stp" data-step="-1">−</button>`
+          + `<span class="mn"><span class="mn-v">${state.min[ref]}</span>분</span>`
+          + `<button class="stp" data-step="1">+</button></div></div>`;
+      }).join('');
+      document.querySelectorAll('#tlist .stp').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const row = btn.closest('.trow'); const ref = row.dataset.ref;
+          let m = (state.min[ref] || 0) + parseInt(btn.dataset.step,10)*5;
+          m = Math.max(5, Math.min(120, m));
+          state.min[ref] = m;
+          row.querySelector('.mn-v').textContent = m;
+          recompute();
+        });
+      });
+      recompute();
+    }
+
+    function recompute(){
+      const refs = Object.keys(state.sel);
+      let sum = 0; refs.forEach(r => sum += (state.min[r] || 0));
+      $('#sum').textContent = sum; $('#cnt').textContent = refs.length;
+      $('#barfill').style.width = Math.min(100, Math.round(sum/state.budget*100)) + '%';
+      const sw=$('#sumwrap'), bar=$('#bar'), hint=$('#hint'), start=$('#start');
+      sw.classList.remove('match','over'); bar.classList.remove('over'); hint.classList.remove('ok');
+      if (sum===state.budget){ sw.classList.add('match'); hint.classList.add('ok'); hint.textContent='딱 맞아요! 바로 시작할 수 있어요'; start.disabled=false; start.style.opacity='1'; }
+      else if (sum>state.budget){ sw.classList.add('over'); bar.classList.add('over'); hint.textContent=`${sum-state.budget}분 초과 · ${state.budget}분에 맞춰주세요`; start.disabled=true; start.style.opacity='.4'; }
+      else { hint.textContent=`${state.budget-sum}분 더 채워주세요`; start.disabled=true; start.style.opacity='.4'; }
+    }
+
+    function showView(v){
+      state.view = v;
+      $('#view-select').style.display = v==='select' ? '' : 'none';
+      $('#view-time').style.display = v==='time' ? '' : 'none';
+      window.scrollTo(0, 0);
+    }
+
+    $('#back').addEventListener('click', () => {
+      if (state.view === 'time') showView('select');
+      else location.href = 'lobby.html';
+    });
+    $('#next').addEventListener('click', () => {
+      if (!Object.keys(state.sel).length) return;
+      renderTime(); showView('time');
+    });
+    $('#q').addEventListener('input', (e) => { state.q = e.target.value || ''; renderGrid(); });
+
+    async function start(){
+      if ($('#start').disabled) return;
+      const refs = Object.keys(state.sel);
+      const minutes_map = {}; refs.forEach(r => minutes_map[r] = state.min[r]);
+      const btn=$('#start'); btn.disabled=true; btn.style.opacity='.5'; btn.textContent='저장 중…';
+      try {
+        const r = await fetch('/api/game/mission/today', {
+          method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ mission_refs: refs, minutes_map, mode: state.mode, session_id: state.sessionId }),
+        });
+        if (!r.ok){ const d=await r.json().catch(()=>({})); pmToast((d&&(d.detail||d.error))||'저장에 실패했어요'); return; }
+        pmToast('오늘의 학습을 시작해요! 화이팅 💪');
+        setTimeout(()=> location.replace('lobby.html'), 900);
+      } catch(e){ pmToast('연결에 문제가 있어요'); }
+      finally { btn.disabled=false; btn.style.opacity='1'; btn.textContent='오늘의 학습 시작하기'; }
+    }
+    $('#start').addEventListener('click', start);
+
+    async function load(){
+      const me = await safeJson('/api/auth/me');
+      if (!me) { location.replace('login.html'); return; }
+      const [lobby, textbooks, plaza, popularity, recent] = await Promise.all([
+        safeJson('/api/game/lobby'), safeJson('/api/game/textbooks'),
+        safeJson('/api/game/plaza/items?limit=60&sort=latest'),
+        safeJson('/api/game/mission/popularity?days=30'), safeJson('/api/game/mission/recent?limit=12'),
+      ]);
+      state.budget = (lobby && Number(lobby.class_minutes)) || 90;
+      state.sessions = (lobby && lobby.today_sessions) || [];
+      state.mode = state.sessions.length ? 'regular' : 'free';
+      state.sessionId = state.sessions.length ? ((state.sessions.find(s=>s.is_active)||state.sessions[0]).session_id) : null;
+      state.pool = buildPool({ me, textbooks, plaza, popularity, recent });
+      $('#budget-lbl').textContent = state.budget + '분';
+      $('#budget-num').textContent = state.budget;
+      $('#skel').style.display = 'none';
+      renderGrid();
+    }
+    load();
+  </script>
+</body>
+</html>

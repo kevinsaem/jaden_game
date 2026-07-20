@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>로그인 · 케빈샘 학습 게임</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.19/index.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+  <style>
+    body.no-tabs { padding-bottom: 0; }
+    .login-page {
+      min-height: 100vh;
+      padding: env(safe-area-inset-top, 0px) var(--pm-content-x) env(safe-area-inset-bottom, 20px);
+      display: flex; flex-direction: column;
+    }
+    .login-top {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: var(--pm-s3) 0;
+    }
+    .login-hero {
+      flex: 1;
+      display: flex; flex-direction: column;
+      justify-content: center;
+      padding: var(--pm-s6) 0;
+    }
+    .mark {
+      width: 48px; height: 48px;
+      display: grid; place-items: center;
+      background: var(--pm-ink-hi);
+      border-radius: 14px;
+      color: #fff;
+      margin-bottom: var(--pm-s6);
+    }
+    .mark svg { width: 22px; height: 22px; }
+    h1.title {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -.02em;
+      margin: 0 0 var(--pm-s2);
+      line-height: 1.2;
+      color: var(--pm-ink-hi);
+    }
+    .subtitle {
+      font-size: 15px;
+      color: var(--pm-ink-low);
+      margin: 0 0 var(--pm-s8);
+      font-weight: 500;
+    }
+    .form { display: flex; flex-direction: column; gap: var(--pm-s3); }
+    .actions { margin-top: var(--pm-s6); }
+    .bottom {
+      display: flex; justify-content: center; gap: 6px;
+      padding: var(--pm-s5) 0 var(--pm-s3);
+      font-size: 13.5px; color: var(--pm-ink-low);
+    }
+    .bottom a { color: var(--pm-ink-hi); font-weight: 700; }
+    .hint {
+      text-align: center; font-size: 12px; color: var(--pm-ink-dim);
+      margin-top: var(--pm-s5);
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body class="no-tabs">
+  <div class="login-page">
+
+    <div class="login-top">
+      <a href="index.html" style="font-size:12px; color: var(--pm-ink-low); font-weight:700; letter-spacing:.02em;">← 프로토타입 홈</a>
+      <span class="pm-chip">01 · LOGIN</span>
+    </div>
+
+    <div class="login-hero">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+          <path d="M12 3l7.5 4.5v9L12 21l-7.5-4.5v-9L12 3z"/>
+          <path d="M12 8v8M8 10v4M16 10v4"/>
+        </svg>
+      </div>
+
+      <h1 class="title">케빈샘 학습 게임</h1>
+      <p class="subtitle">AI 코딩 학원 · 오늘을 기록해요</p>
+
+      <div class="form">
+        <label class="pm-field">
+          <span class="lbl">이름</span>
+          <input id="i-name" type="text" name="name" placeholder="김세훈" autocomplete="username" value="테스트학생" />
+        </label>
+
+        <label class="pm-field mono">
+          <span class="lbl">PIN 4자리</span>
+          <input id="i-pin" type="tel" name="pin" placeholder="••••" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" value="1234" />
+        </label>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="pm-btn primary block" id="btn-login">로그인</button>
+      </div>
+
+      <div class="hint">테스트 계정 · 테스트학생 / 1234</div>
+    </div>
+
+    <div class="bottom">
+      <span>처음 오셨나요?</span>
+      <a href="#" id="btn-signup">회원가입</a>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    document.getElementById('btn-login').addEventListener('click', () => {
+      const name = document.getElementById('i-name').value.trim();
+      const pin = document.getElementById('i-pin').value.trim();
+      if (!name) return pmToast('이름을 입력해주세요');
+      if (pin.length !== 4) return pmToast('PIN 4자리를 입력해주세요');
+      pmToast('로그인 성공 · 로비로 이동합니다');
+      setTimeout(() => location.href = 'lobby.html', 700);
+    });
+    document.getElementById('btn-signup').addEventListener('click', (e) => {
+      e.preventDefault();
+      pmToast('회원가입 화면은 다음 단계에 시안 추가 예정');
+    });
+  </script>
+</body>
+</html>

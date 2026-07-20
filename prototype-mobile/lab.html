@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>나의 연구실 · 케빈샘 학습 게임</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.19/index.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+  <style>
+    /* Cover — 라이트 그라디언트 + 은은한 비커 모티프 */
+    .cover {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      border-radius: var(--pm-r);
+      overflow: hidden;
+      background:
+        radial-gradient(60% 80% at 30% 20%, rgba(63,215,201,.22), transparent 70%),
+        radial-gradient(50% 70% at 80% 80%, rgba(244,196,48,.18), transparent 70%),
+        linear-gradient(135deg, #F0FBFA 0%, #FFF8E5 100%);
+      border: 1px solid var(--pm-line);
+      margin: var(--pm-s5) 0;
+    }
+    .cover .cover-motif {
+      position: absolute; left: 50%; top: 46%;
+      transform: translate(-50%, -50%);
+      width: 128px; height: auto; opacity: .5; pointer-events: none;
+    }
+    .cover .public-chip { position: absolute; top: 12px; right: 12px; z-index: 2; }
+    .cover .cover-edit {
+      position: absolute; bottom: 12px; right: 12px; z-index: 2;
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11.5px; font-weight: 700; color: var(--pm-ink-hi);
+      background: rgba(255,255,255,.9);
+      border: 1px solid rgba(255,255,255,.6);
+      box-shadow: var(--pm-elev-1);
+      padding: 6px 11px; border-radius: 999px;
+    }
+    .cover .cover-edit:active { background: #fff; }
+    .cover .cover-edit svg { width: 13px; height: 13px; }
+
+    /* Profile */
+    .profile {
+      display: flex; align-items: center; gap: var(--pm-s4);
+      margin-top: -50px;
+      position: relative; z-index: 3;
+      padding: 0 var(--pm-s2);
+    }
+    .profile .avatar {
+      width: 68px; height: 68px; border-radius: 22px;
+      background: linear-gradient(135deg, #14A19A, var(--pm-cyan));
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 24px; color: #fff;
+      border: 4px solid #fff;
+      box-shadow: 0 4px 16px rgba(20,25,35,.08);
+    }
+    .profile .body { flex: 1; min-width: 0; padding-top: var(--pm-s6); }
+    .profile .name-row { display: flex; align-items: center; gap: 8px; }
+    .profile .name {
+      font-size: 22px; font-weight: 800; letter-spacing: -.01em;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      color: var(--pm-ink-hi);
+    }
+    .profile .tier-chip {
+      flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 800; letter-spacing: .02em;
+      color: var(--pm-gold-deep); background: var(--pm-gold-soft);
+      padding: 4px 9px; border-radius: 999px;
+    }
+    .profile .tier-chip svg { width: 12px; height: 12px; }
+    .profile .slug {
+      font-family: var(--pm-font-mono); font-size: 12.5px; color: var(--pm-ink-low);
+      margin-top: 3px; font-weight: 600;
+    }
+
+    /* Stats strip — 탭 이동 가능 */
+    .lab-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      background: var(--pm-bg-2);
+      border-radius: var(--pm-r);
+      margin-top: var(--pm-s5);
+      overflow: hidden;
+    }
+    .lab-stats > button {
+      padding: var(--pm-s4) var(--pm-s2); text-align: center;
+      border: none; background: transparent;
+      transition: background .15s ease;
+    }
+    .lab-stats > button + button { border-left: 1px solid var(--pm-line); }
+    .lab-stats > button:active { background: var(--pm-surface-2); }
+    .lab-stats .v {
+      font-family: var(--pm-font-mono); font-size: 20px; font-weight: 700;
+      color: var(--pm-ink-hi);
+    }
+    .lab-stats .k {
+      font-size: 11.5px; color: var(--pm-ink-low); margin-top: 2px;
+      font-weight: 500;
+    }
+
+    /* Note list */
+    .note-group + .note-group { margin-top: var(--pm-s5); }
+    .note-group .g-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 0 var(--pm-s1) var(--pm-s3);
+    }
+    .note-group .g-head .g-t {
+      font-size: 13.5px; font-weight: 700; color: var(--pm-ink-hi);
+    }
+    .note-group .g-head .g-n {
+      font-size: 11.5px; color: var(--pm-ink-low);
+      font-family: var(--pm-font-mono); font-weight: 700;
+    }
+    .note-group .g-head .g-n.done { color: var(--pm-success); }
+    .note-card {
+      display: block;
+      padding: var(--pm-s4);
+      background: var(--pm-surface);
+      border: 1px solid var(--pm-line);
+      border-radius: var(--pm-r);
+      cursor: pointer;
+      transition: transform .15s ease, background .15s ease;
+    }
+    .note-card:active { transform: scale(.99); background: var(--pm-bg-2); }
+    .note-card + .note-card { margin-top: var(--pm-s3); }
+    .note-card .h { display: flex; align-items: center; gap: var(--pm-s2); }
+    .note-card .ep {
+      font-family: var(--pm-font-mono);
+      font-size: 11px; font-weight: 800; letter-spacing: .08em;
+      color: var(--pm-cyan-deep);
+      background: var(--pm-cyan-soft);
+      padding: 3px 8px; border-radius: 999px;
+    }
+    .note-card .dt {
+      font-family: var(--pm-font-mono); font-size: 11.5px; color: var(--pm-ink-low);
+      margin-left: auto; font-weight: 600;
+    }
+    .note-card .t-row { display: flex; align-items: flex-start; gap: var(--pm-s2); }
+    .note-card .t-row .col { flex: 1; min-width: 0; }
+    .note-card .chev { flex-shrink: 0; color: var(--pm-ink-dim); align-self: center; }
+    .note-card .chev svg { width: 18px; height: 18px; display: block; }
+    .note-card .t {
+      margin: var(--pm-s3) 0 var(--pm-s1);
+      font-size: 15.5px; font-weight: 700; color: var(--pm-ink-hi);
+    }
+    .note-card .m {
+      font-size: 13px; color: var(--pm-ink);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden;
+      font-weight: 500;
+    }
+
+    /* Works grid — 카테고리 색 + 상태 뱃지 */
+    .works-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-s3); }
+    .work-card {
+      position: relative;
+      background: var(--pm-surface);
+      border: 1px solid var(--pm-line);
+      border-radius: var(--pm-r);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform .15s ease;
+    }
+    .work-card:active { transform: scale(.99); }
+    .work-card .th {
+      aspect-ratio: 4/3;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, #F0FBFA, #FFF8E5);
+    }
+    .work-card .th svg { width: 34px; height: 34px; }
+    .work-card[data-cat="game"] .th { background: linear-gradient(135deg, #E5FAF7, #D3F4EF); color: var(--pm-cyan-deep); }
+    .work-card[data-cat="web"]  .th { background: linear-gradient(135deg, #EFEAFF, #E3DBFF); color: var(--pm-violet); }
+    .work-card .w-status {
+      position: absolute; top: 8px; right: 8px; z-index: 2;
+      font-size: 10px; font-weight: 800; letter-spacing: .02em;
+      padding: 3px 8px; border-radius: 999px;
+    }
+    .work-card .w-status.live   { background: var(--pm-success-soft); color: var(--pm-success); }
+    .work-card .w-status.review { background: var(--pm-gold-soft); color: var(--pm-gold-deep); }
+    .work-card .body { padding: var(--pm-s3); }
+    .work-card .body .t {
+      font-size: 13.5px; font-weight: 700; color: var(--pm-ink-hi);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .work-card .body .m { font-size: 11.5px; color: var(--pm-ink-low); margin-top: 3px; font-weight: 500; }
+
+    /* Assets tab reuse pm-list */
+    .lab-assets .row .v {
+      font-family: var(--pm-font-mono); font-weight: 700; font-size: 15px;
+    }
+    .lab-assets .row.link-row { cursor: pointer; }
+  </style>
+</head>
+<body data-page="lab">
+  <div class="pm-page">
+
+    <!-- HEADER -->
+    <header class="pm-header">
+      <div class="pm-header-left">
+        <a href="lobby.html" class="pm-iconbtn" aria-label="뒤로">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+        </a>
+        <span class="pm-header-title">나의 연구실</span>
+      </div>
+      <div class="pm-header-right">
+        <button class="pm-iconbtn" id="btn-share" aria-label="공유">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/>
+            <path d="M8 11l8-5M8 13l8 5"/>
+          </svg>
+        </button>
+        <button class="pm-iconbtn" id="btn-settings" aria-label="설정">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 3v2M12 19v2M5 12H3M21 12h-2M18.4 5.6l-1.4 1.4M7 17l-1.4 1.4M18.4 18.4L17 17M7 7L5.6 5.6"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="pm-content">
+
+      <!-- COVER -->
+      <div class="cover">
+        <!-- 은은한 비커 모티프 -->
+        <svg class="cover-motif" viewBox="0 0 120 90" fill="none" stroke="#14A19A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M48 16h24" />
+          <path d="M52 16v22L34 70a6 6 0 0 0 5 9h42a6 6 0 0 0 5-9L68 38V16" />
+          <path d="M44 58h32" />
+          <circle cx="56" cy="66" r="2.4" fill="#14A19A" stroke="none" />
+          <circle cx="66" cy="70" r="1.8" fill="#F4C430" stroke="none" />
+          <circle cx="60" cy="72" r="1.4" fill="#14A19A" stroke="none" />
+        </svg>
+        <span class="pm-chip success public-chip">
+          <span class="dot"></span> 공개
+        </span>
+        <button class="cover-edit" id="btn-cover">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          꾸미기
+        </button>
+      </div>
+
+      <!-- PROFILE -->
+      <div class="profile">
+        <div class="avatar">세</div>
+        <div class="body">
+          <div class="name-row">
+            <div class="name">세훈의 연구실</div>
+            <span class="tier-chip">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17l-6.1 3.6 1.4-6.8L2.2 9.1l6.9-.8Z"/></svg>
+              실버
+            </span>
+          </div>
+          <div class="slug">/lab/sehun</div>
+        </div>
+      </div>
+
+      <div class="lab-stats">
+        <button data-go="0"><div class="v">12</div><div class="k">노트</div></button>
+        <button data-go="1"><div class="v">3</div><div class="k">작품</div></button>
+        <button data-go="2"><div class="v">47</div><div class="k">방문</div></button>
+      </div>
+
+      <!-- TABS -->
+      <section class="pm-section" style="padding-bottom: var(--pm-s4)">
+        <div class="pm-seg" role="tablist">
+          <button role="tab" aria-selected="true">노트</button>
+          <button role="tab" aria-selected="false">작품</button>
+          <button role="tab" aria-selected="false">자산</button>
+        </div>
+      </section>
+
+      <!-- CONTENT (탭별) -->
+      <section class="pm-section pm-seg-content" style="padding-top:0">
+
+        <!-- 노트 탭 -->
+        <div data-panel="0" class="active">
+          <div class="note-group">
+            <div class="g-head">
+              <span class="g-t">파이썬 게임 12주</span>
+              <span class="g-n">6 / 12</span>
+            </div>
+            <article class="note-card">
+              <div class="h">
+                <span class="ep">회차 06</span>
+                <span class="dt">07 · 08</span>
+              </div>
+              <div class="t-row">
+                <div class="col">
+                  <div class="t">while 반복문으로 별 찍기 완성</div>
+                  <div class="m">for는 알겠는데 while이 어색했다. 조건이 언제 끝나는지 잘 안 잡혀서 결국 카운트 변수를 하나 두고 관리했다.</div>
+                </div>
+                <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+              </div>
+            </article>
+            <article class="note-card">
+              <div class="h">
+                <span class="ep">회차 05</span>
+                <span class="dt">07 · 03</span>
+              </div>
+              <div class="t-row">
+                <div class="col">
+                  <div class="t">함수 매개변수 · 반환값 정리</div>
+                  <div class="m">인자 없는 함수, 있는 함수, 반환 있는 함수 3가지로 나눠서 예제 만들었음.</div>
+                </div>
+                <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+              </div>
+            </article>
+          </div>
+
+          <div class="note-group">
+            <div class="g-head">
+              <span class="g-t">스크래치 기초 6주</span>
+              <span class="g-n done">6 / 6 · 완주</span>
+            </div>
+            <article class="note-card">
+              <div class="h">
+                <span class="ep">회차 06</span>
+                <span class="dt">06 · 24</span>
+              </div>
+              <div class="t-row">
+                <div class="col">
+                  <div class="t">벽돌 깨기 게임 완성</div>
+                  <div class="m">공 튀길 때 각도 계산이 어려웠는데 x·y 속도로 나눠서 처리하니까 됐다.</div>
+                </div>
+                <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- 작품 탭 -->
+        <div data-panel="1">
+          <div class="works-grid">
+            <div class="work-card" data-cat="game">
+              <div class="th">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="4"/><path d="M7 11v2M6 12h2"/><circle cx="16" cy="11.5" r="1"/><circle cx="18.5" cy="13.5" r="1"/></svg>
+              </div>
+              <span class="w-status live">전시중</span>
+              <div class="body">
+                <div class="t">우주 슈팅게임 v2</div>
+                <div class="m">게임 · 2026.07.08</div>
+              </div>
+            </div>
+            <div class="work-card" data-cat="web">
+              <div class="th">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M7 6.5h.01M9.5 6.5h.01"/></svg>
+              </div>
+              <span class="w-status review">심사중</span>
+              <div class="body">
+                <div class="t">우리반 시간표</div>
+                <div class="m">웹 · 2026.06.22</div>
+              </div>
+            </div>
+            <div class="work-card" data-cat="game">
+              <div class="th">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="4"/><path d="M7 11v2M6 12h2"/><circle cx="16" cy="11.5" r="1"/><circle cx="18.5" cy="13.5" r="1"/></svg>
+              </div>
+              <span class="w-status live">전시중</span>
+              <div class="body">
+                <div class="t">엔트리 벽돌깨기</div>
+                <div class="m">게임 · 2026.06.05</div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top: var(--pm-s5); text-align: center;">
+            <button class="pm-btn ghost block" id="btn-new-work">+ 새 작품 등록하기</button>
+          </div>
+        </div>
+
+        <!-- 자산 탭 -->
+        <div data-panel="2">
+          <div class="pm-card lab-assets">
+            <div class="pm-list">
+              <div class="row link-row" data-go-wallet>
+                <span class="dot"></span>
+                <div class="lead">
+                  <div class="t">활동 포인트 P</div>
+                  <div class="m">누적 활동 포인트</div>
+                </div>
+                <div class="v">1,180 P</div>
+              </div>
+              <div class="row link-row" data-go-wallet>
+                <span class="dot gold"></span>
+                <div class="lead">
+                  <div class="t">재료비 C</div>
+                  <div class="m">재료 잔액</div>
+                </div>
+                <div class="v">42,000 원</div>
+              </div>
+              <div class="row link-row" data-go-wallet>
+                <span class="dot pink"></span>
+                <div class="lead">
+                  <div class="t">캐시 W</div>
+                  <div class="m">P → W 전환 (준비 중)</div>
+                </div>
+                <div class="v">0 W</div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top: var(--pm-s4); text-align: center;">
+            <a class="pm-btn ghost block" href="wallet.html">지갑에서 자세히 보기</a>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- BOTTOM TABS -->
+    <nav class="pm-tabbar">
+      <a href="lobby.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+        로비
+      </a>
+      <a href="plaza.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="7" r="2.5"/><path d="M15 20c0-2.5 2-4 4-4s2.5 1 2.5 3"/></svg>
+        광장
+      </a>
+      <a href="lab.html" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v6l-5 9a3 3 0 0 0 3 4h10a3 3 0 0 0 3-4l-5-9V3"/><path d="M8 3h8"/></svg>
+        연구실
+      </a>
+      <a href="grow.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M17 8h4v4"/></svg>
+        성장
+      </a>
+      <a href="wallet.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M3 10h18"/><circle cx="16" cy="14" r="1.3"/></svg>
+        지갑
+      </a>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    // 탭 전환 (노트/작품/자산) — 섹션=.pm-seg-content 구조라 app.js 자동탐색이 실패 → 직접 연결
+    const segBtns = [...document.querySelectorAll('.pm-seg button')];
+    const panels = [...document.querySelectorAll('.pm-seg-content [data-panel]')];
+    function goTab(i) {
+      segBtns.forEach((b, k) => b.setAttribute('aria-selected', k === i ? 'true' : 'false'));
+      panels.forEach(p => p.classList.toggle('active', p.dataset.panel === String(i)));
+    }
+    segBtns.forEach((b, i) => b.addEventListener('click', () => goTab(i)));
+    // 통계(노트/작품/방문) → 해당 탭으로 이동
+    document.querySelectorAll('.lab-stats [data-go]').forEach(b => {
+      b.addEventListener('click', () => goTab(parseInt(b.dataset.go, 10)));
+    });
+
+    document.getElementById('btn-cover').addEventListener('click', () => {
+      pmSheet({
+        title: '대문 꾸미기',
+        desc: '프리셋 9종 중 고르거나 직접 이미지를 올릴 수 있어요. (업로드는 멘토 승인 후 공개)',
+        actions: [
+          { label: '프리셋 고르기', style: 'primary', onClick: () => pmToast('프리셋 선택은 다음 시안') },
+          { label: '이미지 올리기', style: 'ghost', onClick: () => pmToast('업로드는 다음 시안') },
+          { label: '닫기', style: 'ghost' },
+        ],
+      });
+    });
+    document.getElementById('btn-share').addEventListener('click', async () => {
+      const url = 'https://game.kevinsaem.com/lab/sehun';
+      if (navigator.share) {
+        try { await navigator.share({ title: '세훈의 연구실', url }); }
+        catch(_) { /* cancelled */ }
+      } else {
+        try { await navigator.clipboard.writeText(url); pmToast('링크 복사 완료'); }
+        catch(_) { pmToast('링크: ' + url); }
+      }
+    });
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      pmSheet({
+        title: '연구실 설정',
+        desc: '공개/비공개, 프로필, 대문 이미지 등을 수정합니다.',
+        actions: [
+          { label: '공개 → 비공개로 전환', style: 'ghost', onClick: () => pmToast('비공개 전환은 다음 시안') },
+          { label: '취소', style: 'ghost' },
+        ],
+      });
+    });
+    document.getElementById('btn-new-work').addEventListener('click', () => {
+      pmToast('새 작품 등록 화면은 다음 시안 예정');
+    });
+    document.querySelectorAll('.note-card').forEach(el => {
+      el.addEventListener('click', () => pmToast('노트 상세는 다음 시안 예정'));
+    });
+    document.querySelectorAll('.work-card').forEach(el => {
+      el.addEventListener('click', () => pmToast('작품 상세는 다음 시안 예정'));
+    });
+    document.querySelectorAll('[data-go-wallet]').forEach(el => {
+      el.addEventListener('click', () => { location.href = 'wallet.html'; });
+    });
+    document.querySelectorAll('[data-nav]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        pmToast('메이커 광장 시안은 다음 단계');
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="/assets/mobile.css">
+<script defer src="/assets/mobile.js"></script>
+<title>건의·오류 신고 · 케빈샘AI코딩학원</title>
+<link rel="icon" type="image/png" href="/assets/favicon/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="/assets/shell.css">
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{background:linear-gradient(180deg,#070a10 0%,#0a0d14 100%); color:#C8D0E0; font-family:'Pretendard',sans-serif}
+
+.l-top{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:18px clamp(24px,3vw,52px); max-width:1700px; margin:0 auto;
+  border-bottom:1px solid rgba(255,255,255,.08);
+  background:rgba(7,10,16,.78); backdrop-filter:blur(8px);
+  position:sticky; top:0; z-index:50;
+}
+.l-top .brand{display:flex;align-items:center;gap:14px;text-decoration:none}
+.l-top .brand .mark{width:42px;height:46px;display:grid;place-items:center;background:linear-gradient(135deg,#13161f,#070a10);border:1px solid rgba(63,215,201,.3);color:#3FD7C9;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font-weight:800;font-size:16px}
+.l-top .brand .name b{font-size:15px;letter-spacing:.04em;color:#fff;display:block;font-weight:800}
+.l-top .brand .name span{font-size:10.5px;letter-spacing:.32em;color:#9aa3b3}
+
+.back-link{display:inline-flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.16em;color:#9aa3b3;text-decoration:none;margin-bottom:14px}
+.back-link::before{content:"◀"; font-size:10px}
+.back-link:hover{color:#3FD7C9}
+
+.wrap{max-width:900px; margin:0 auto; padding:32px clamp(20px,3vw,52px) 60px}
+
+.hero{
+  background:linear-gradient(135deg, rgba(63,215,201,.10), rgba(244,196,48,.05));
+  border:1px solid rgba(63,215,201,.25); border-radius:6px;
+  padding:24px 28px; margin-bottom:22px;
+}
+.hero .ttl{font-family:'Pretendard',sans-serif;font-weight:800;font-size:28px;color:#fff;margin-bottom:6px;letter-spacing:-.01em}
+.hero .sub{font-size:13.5px;color:#9aa3b3;line-height:1.5}
+
+.card{
+  background:linear-gradient(165deg,rgba(18,24,32,.85),rgba(8,12,18,.95));
+  border:1px solid rgba(255,255,255,.08);border-radius:8px;
+  padding:22px 24px;margin-bottom:18px;
+}
+.card .head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.06);
+}
+.card .head .label{font-family:'Pretendard',sans-serif;font-weight:800;font-size:15px;color:#fff;letter-spacing:-.01em}
+.card .head .hint{font-size:12px;color:#9aa3b3}
+
+/* 작성 폼 */
+.form-row{margin-bottom:14px}
+.form-row label{display:block;font-size:12.5px;color:#9aa3b3;margin-bottom:6px;letter-spacing:.04em}
+.form-row label .req{color:#FF7DA0}
+.kind-row{display:flex;gap:8px;flex-wrap:wrap}
+.kind-row button{
+  flex:1 1 calc(50% - 4px);min-width:120px;
+  padding:12px 14px;background:rgba(255,255,255,.04);
+  border:1.5px solid rgba(255,255,255,.10);border-radius:6px;
+  color:#9aa3b3;font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;
+  cursor:pointer;transition:all .15s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.kind-row button:hover{border-color:rgba(63,215,201,.4);color:#fff}
+.kind-row button.on{
+  background:rgba(63,215,201,.12);border-color:#3FD7C9;color:#3FD7C9;
+  box-shadow:0 0 12px rgba(63,215,201,.25);
+}
+.form-row input,
+.form-row textarea{
+  width:100%;padding:12px 14px;font-size:14px;
+  background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.10);
+  border-radius:6px;color:#fff;font-family:'Pretendard',sans-serif;
+  resize:vertical;
+}
+.form-row input:focus,
+.form-row textarea:focus{outline:none;border-color:#3FD7C9;background:rgba(63,215,201,.05)}
+.form-row .cnt{font-size:11px;color:#6E7385;text-align:right;margin-top:4px;font-family:'JetBrains Mono',monospace}
+.submit-row{display:flex;gap:10px;align-items:center}
+.btn-primary{
+  flex:1;padding:14px;font-size:14px;font-weight:800;letter-spacing:.04em;
+  background:linear-gradient(135deg,#3FD7C9,#5BE5D8);color:#062320;
+  border:0;border-radius:6px;cursor:pointer;
+  box-shadow:0 6px 18px rgba(63,215,201,.35);
+}
+.btn-primary:hover:not(:disabled){transform:translateY(-1px)}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* 글 목록 */
+.empty{padding:42px 20px;text-align:center;color:#6E7385;font-size:13.5px}
+.fb-item{
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:6px;
+  padding:16px 18px;margin-bottom:10px;
+}
+.fb-item .top-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.fb-item .chip{
+  font-size:10.5px;font-weight:700;letter-spacing:.04em;
+  padding:3px 8px;border-radius:10px;
+  font-family:'Pretendard',sans-serif;
+}
+.fb-item .chip.bug{background:rgba(255,125,160,.15);color:#FF7DA0;border:1px solid rgba(255,125,160,.4)}
+.fb-item .chip.suggestion{background:rgba(63,215,201,.15);color:#3FD7C9;border:1px solid rgba(63,215,201,.4)}
+.fb-item .chip.question{background:rgba(244,196,48,.15);color:#F4C430;border:1px solid rgba(244,196,48,.4)}
+.fb-item .chip.other{background:rgba(255,255,255,.08);color:#9aa3b3;border:1px solid rgba(255,255,255,.15)}
+.fb-item .status-chip{font-size:10px;letter-spacing:.12em;padding:2px 7px;border-radius:2px;font-family:'JetBrains Mono',monospace}
+.fb-item .status-chip.open{background:rgba(244,196,48,.10);color:#F4C430;border:1px solid rgba(244,196,48,.3)}
+.fb-item .status-chip.answered{background:rgba(95,224,138,.12);color:#5FE08A;border:1px solid rgba(95,224,138,.4)}
+.fb-item .status-chip.closed{background:rgba(255,255,255,.04);color:#6E7385;border:1px solid rgba(255,255,255,.08)}
+.fb-item .time{font-size:11px;color:#6E7385;font-family:'JetBrains Mono',monospace;margin-left:auto}
+.fb-item .ttl{font-size:14.5px;font-weight:700;color:#fff;margin-bottom:6px;line-height:1.4}
+.fb-item .body{font-size:13px;color:#B0B6C5;line-height:1.6;white-space:pre-wrap}
+.fb-item .page-url{font-size:11px;color:#6E7385;font-family:'JetBrains Mono',monospace;margin-top:6px;word-break:break-all}
+.fb-item .reply{
+  margin-top:12px;padding:12px 14px;
+  background:rgba(95,224,138,.06);border-left:3px solid #5FE08A;border-radius:4px;
+}
+.fb-item .reply .lbl{font-size:11px;font-weight:700;letter-spacing:.12em;color:#5FE08A;margin-bottom:6px;font-family:'Pretendard',sans-serif}
+.fb-item .reply .txt{font-size:13px;color:#fff;line-height:1.6;white-space:pre-wrap}
+.fb-item .reply .when{font-size:10.5px;color:#9aa3b3;margin-top:6px;font-family:'JetBrains Mono',monospace}
+
+/* 토스트 */
+.toast{
+  position:fixed;right:24px;bottom:24px;z-index:120;
+  padding:12px 18px;background:#1F1F23;color:#fff;border-radius:4px;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:13.5px;
+  animation:tin .3s cubic-bezier(.2,.8,.2,1);
+}
+.toast.success{background:linear-gradient(135deg,#3FD7C9,#1F1F23);border:1px solid #3FD7C9}
+.toast.err{background:#C45580}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+[x-cloak]{display:none}
+
+@media (max-width:760px){
+  .wrap{padding:14px 12px 30px}
+  .hero{padding:18px;margin-bottom:14px}
+  .hero .ttl{font-size:22px}
+  .card{padding:16px 14px}
+  .kind-row button{flex:1 1 calc(50% - 4px);font-size:12px;padding:10px 8px}
+}
+</style>
+</head>
+<body x-data="feedbackPage()" x-init="boot()">
+
+<header class="l-top">
+  <a href="/lobby.html" class="brand">
+    <span class="mark">◈</span>
+    <div class="name"><b>건의·오류 신고</b><span>KEVINSAEM · FEEDBACK</span></div>
+  </a>
+</header>
+
+<div class="wrap">
+  <a class="back-link" href="/lobby.html">로비로</a>
+
+  <section class="hero">
+    <div class="ttl">건의·오류 신고</div>
+    <div class="sub">웹사이트에서 오류·이상한 점 발견했거나, 개선 제안·질문이 있으면 자유롭게 적어주세요.<br>사장님이 직접 확인하고 답변드립니다. (본인 글만 보입니다)</div>
+  </section>
+
+  <!-- 작성 폼 -->
+  <section class="card">
+    <div class="head">
+      <span class="label">새 글 작성</span>
+      <span class="hint">사장님께 바로 알림 갑니다</span>
+    </div>
+
+    <div class="form-row">
+      <label>분류 <span class="req">*</span></label>
+      <div class="kind-row">
+        <button type="button" :class="{on: form.kind==='bug'}"        @click="form.kind='bug'">🐛 오류 신고</button>
+        <button type="button" :class="{on: form.kind==='suggestion'}" @click="form.kind='suggestion'">💡 개선 제안</button>
+        <button type="button" :class="{on: form.kind==='question'}"   @click="form.kind='question'">❓ 질문</button>
+        <button type="button" :class="{on: form.kind==='other'}"      @click="form.kind='other'">📌 기타</button>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label>제목 <span class="req">*</span> <span style="color:#6E7385;font-size:11px;margin-left:6px">(2~60자)</span></label>
+      <input type="text" x-model.trim="form.title" maxlength="60" placeholder="예) 미션 카드 클릭이 안 돼요">
+      <div class="cnt"><span x-text="form.title.length"></span> / 60</div>
+    </div>
+
+    <div class="form-row">
+      <label>내용 <span class="req">*</span> <span style="color:#6E7385;font-size:11px;margin-left:6px">(5~500자, 상황·재현 방법 적어주면 좋아요)</span></label>
+      <textarea rows="6" x-model.trim="form.body" maxlength="500"
+                placeholder="언제·어디서·어떤 일이 있었는지 자유롭게 적어주세요. 화면 사진은 카톡으로 따로 보내주셔도 좋아요."></textarea>
+      <div class="cnt"><span x-text="form.body.length"></span> / 500</div>
+    </div>
+
+    <div class="submit-row">
+      <button class="btn-primary" :disabled="!canSubmit || submitting" @click="submit">
+        <span x-text="submitting ? '전송 중…' : '✓ 사장님께 보내기'"></span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 본인 글 + 답변 -->
+  <section class="card">
+    <div class="head">
+      <span class="label">내가 보낸 글</span>
+      <span class="hint" x-text="items.length ? `총 ${items.length}건` : ''"></span>
+    </div>
+    <template x-if="!loading && items.length === 0">
+      <div class="empty">
+        아직 보낸 글이 없어요.<br>
+        <span style="font-size:12px;color:#4A4F60">위 폼으로 첫 글을 작성해 보세요.</span>
+      </div>
+    </template>
+    <template x-for="it in items" :key="it.id">
+      <div class="fb-item">
+        <div class="top-row">
+          <span class="chip" :class="it.kind" x-text="kindLabel(it.kind)"></span>
+          <span class="status-chip" :class="it.status" x-text="statusLabel(it.status)"></span>
+          <span class="time" x-text="fmtTime(it.created_at)"></span>
+        </div>
+        <div class="ttl" x-text="it.title"></div>
+        <div class="body" x-text="it.body"></div>
+        <div class="page-url" x-show="it.page_url" x-text="`발생 페이지: ${it.page_url}`"></div>
+
+        <template x-if="it.admin_reply">
+          <div class="reply">
+            <div class="lbl">사장님 답변</div>
+            <div class="txt" x-text="it.admin_reply"></div>
+            <div class="when" x-show="it.admin_replied_at" x-text="`답변: ${fmtTime(it.admin_replied_at)}`"></div>
+          </div>
+        </template>
+      </div>
+    </template>
+  </section>
+</div>
+
+<template x-if="toast">
+  <div class="toast" :class="toast.kind || ''" x-text="toast.text"></div>
+</template>
+
+<script>
+function feedbackPage(){return{
+  form:{ kind:'bug', title:'', body:'' },
+  items:[], loading:true, submitting:false, toast:null,
+
+  get canSubmit(){
+    return !!this.form.kind &&
+      this.form.title.length >= 2 && this.form.title.length <= 60 &&
+      this.form.body.length >= 5 && this.form.body.length <= 500;
+  },
+
+  async boot(){
+    try{ await this.refresh(); }
+    catch(e){ if(e?.status===401){ location.href='/'; return; } }
+    finally{ this.loading=false; }
+  },
+
+  async refresh(){
+    const d = await this.api('/api/feedback/me');
+    if(d) this.items = Array.isArray(d.items) ? d.items : [];
+  },
+
+  async submit(){
+    if(!this.canSubmit || this.submitting) return;
+    this.submitting = true;
+    try{
+      // 페이지 URL — 이전 페이지(로비 등) 또는 referrer (대부분 lobby에서 진입)
+      const page_url = document.referrer || '';
+      await this.api('/api/feedback', {
+        method:'POST',
+        body:{
+          kind: this.form.kind,
+          title: this.form.title,
+          body: this.form.body,
+          page_url: page_url || undefined,
+        },
+      });
+      this.form = { kind:'bug', title:'', body:'' };
+      this.toast = { kind:'success', text:'✓ 사장님께 알림 전송됨' };
+      setTimeout(()=>this.toast=null, 2800);
+      await this.refresh();
+    }catch(e){
+      this.toast = { kind:'err', text: e?.message || '전송 실패' };
+      setTimeout(()=>this.toast=null, 3000);
+    }finally{
+      this.submitting = false;
+    }
+  },
+
+  kindLabel(k){ return {bug:'🐛 오류', suggestion:'💡 제안', question:'❓ 질문', other:'📌 기타'}[k] || k; },
+  statusLabel(s){ return {open:'답변 대기', answered:'답변 완료', closed:'종료'}[s] || s; },
+
+  fmtTime(iso){
+    if(!iso) return '';
+    try{
+      const d = new Date(iso);
+      if(isNaN(d)) return iso;
+      const m = String(d.getMonth()+1).padStart(2,'0');
+      const day = String(d.getDate()).padStart(2,'0');
+      const hh = String(d.getHours()).padStart(2,'0');
+      const mm = String(d.getMinutes()).padStart(2,'0');
+      return `${d.getFullYear()}.${m}.${day} ${hh}:${mm}`;
+    }catch(_){ return iso; }
+  },
+
+  async api(path, opts={}){
+    const r = await fetch(path, {
+      method: opts.method||'GET',
+      credentials:'same-origin',
+      headers: opts.body?{'Content-Type':'application/json'}:undefined,
+      body: opts.body?JSON.stringify(opts.body):undefined,
+    });
+    if(!r.ok){
+      let detail = `HTTP ${r.status}`;
+      try{ const j = await r.json(); detail = j?.detail || detail; }catch(_){}
+      const err = new Error(detail); err.status = r.status; throw err;
+    }
+    if(r.status===204) return null;
+    return r.json();
+  },
+}}
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d1e18"/>
+      <stop offset="1" stop-color="#050810"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="35%" r="55%">
+      <stop offset="0" stop-color="#3FD7C9" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#3FD7C9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="340" fill="url(#bg)"/>
+  <circle cx="310" cy="140" r="220" fill="url(#glow)"/>
+  <!-- 회로 격자 배경 -->
+  <g stroke="rgba(63,215,201,0.18)" stroke-width="1.2" fill="none">
+    <path d="M60 220 h80 v-40 h100 v40 h120 v-60 h100"/>
+    <path d="M60 260 h180 v-30 h140 v30 h140"/>
+    <path d="M80 130 v-40 h100 v40"/>
+  </g>
+  <!-- 회로 노드 -->
+  <g fill="#F4C430">
+    <circle cx="140" cy="180" r="4"/>
+    <circle cx="240" cy="220" r="4"/>
+    <circle cx="360" cy="180" r="4"/>
+    <circle cx="480" cy="230" r="4"/>
+    <circle cx="180" cy="90" r="4"/>
+  </g>
+  <!-- 중앙 마이크로칩 -->
+  <g transform="translate(240,120)">
+    <rect x="0" y="0" width="120" height="80" rx="4"
+          fill="#0f131c" stroke="#3FD7C9" stroke-width="2"/>
+    <text x="60" y="46" fill="#3FD7C9" font-family="monospace" font-size="14" font-weight="700"
+          text-anchor="middle">MCU</text>
+    <!-- 핀들 -->
+    <g fill="none" stroke="#3FD7C9" stroke-width="2">
+      <line x1="-8" y1="16" x2="0" y2="16"/>
+      <line x1="-8" y1="32" x2="0" y2="32"/>
+      <line x1="-8" y1="48" x2="0" y2="48"/>
+      <line x1="-8" y1="64" x2="0" y2="64"/>
+      <line x1="120" y1="16" x2="128" y2="16"/>
+      <line x1="120" y1="32" x2="128" y2="32"/>
+      <line x1="120" y1="48" x2="128" y2="48"/>
+      <line x1="120" y1="64" x2="128" y2="64"/>
+    </g>
+  </g>
+  <!-- LED -->
+  <circle cx="450" cy="130" r="10" fill="#F4C430" opacity="0.85"/>
+  <circle cx="450" cy="130" r="16" fill="none" stroke="#F4C430" stroke-width="1" opacity="0.4"/>
+</svg>

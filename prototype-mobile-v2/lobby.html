@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>홈 · 케빈샘 학습</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.19/index.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+  <style>
+    /* 로딩 스켈레톤 */
+    body.loading .after-load { visibility: hidden; }
+    .skeleton { display: none; }
+    body.loading .skeleton { display: block; padding: var(--pm-s6) 0; color: var(--pm-ink-dim); font-size: 14px; text-align: center; }
+
+    /* 인사말 + 활동 포인트 */
+    .hello { padding: var(--pm-s5) 0 var(--pm-s3); }
+    .hello h1 { font-size: 24px; font-weight: 800; letter-spacing: -.02em; margin: 0 0 16px; }
+    .pt-box { display: flex; align-items: center; justify-content: space-between;
+      background: var(--pm-cyan-soft); border-radius: 14px; padding: 15px 18px; }
+    .pt-lbl { font-size: 13.5px; font-weight: 700; color: var(--pm-cyan-deep); }
+    .pt-val { font-family: var(--pm-font-mono); font-size: 24px; font-weight: 800; color: var(--pm-cyan-deep); letter-spacing: -.01em; }
+
+    /* 오늘의 학습: 타임라인 */
+    .learn { padding: var(--pm-s5) var(--pm-s5) var(--pm-s4); }
+    .tl { list-style: none; margin: 0; padding: 0; }
+    .tl-item { position: relative; display: flex; gap: 14px; padding-bottom: 20px; }
+    .tl-item:last-child { padding-bottom: 0; }
+    .tl-item::before { content: ''; position: absolute; left: 9px; top: 24px; bottom: 0; width: 2px; background: var(--pm-line); }
+    .tl-item:last-child::before { display: none; }
+    .tl-node { position: relative; z-index: 1; flex-shrink: 0; width: 20px; height: 20px; margin-top: 1px;
+      border-radius: 50%; background: #fff; border: 2px solid var(--pm-line-strong); }
+    .tl-item[data-st="done"] .tl-node { background: var(--pm-cyan); border-color: var(--pm-cyan); }
+    .tl-item[data-st="done"] .tl-node::after { content: ''; position: absolute; left: 6px; top: 3px;
+      width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    .tl-body { flex: 1; min-width: 0; }
+    .tl-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tl-name { font-size: 15px; font-weight: 700; color: var(--pm-ink-hi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tl-item[data-st="wait"] .tl-name { color: var(--pm-ink-low); font-weight: 600; }
+    .tl-st { font-size: 11.5px; font-weight: 700; flex-shrink: 0; }
+    .tl-item[data-st="done"] .tl-st { color: var(--pm-success); }
+    .tl-item[data-st="wait"] .tl-st { color: var(--pm-ink-dim); }
+    .tl-meta { font-size: 12.5px; color: var(--pm-ink-low); margin-top: 3px; font-weight: 500; }
+    .tl-thread { margin-top: 11px; background: var(--pm-bg-2); border-radius: 12px; padding: 12px 14px; }
+    .th-lbl { font-size: 11px; font-weight: 800; color: var(--pm-cyan-deep); }
+    .th-txt { font-size: 13.5px; line-height: 1.6; color: var(--pm-ink); font-weight: 500; margin-top: 4px; }
+    .th-imgs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .th-imgs img { width: 58px; height: 58px; border-radius: 8px; object-fit: cover; border: 1px solid var(--pm-line); }
+    .learn-sum { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--pm-line); font-size: 12.5px; color: var(--pm-ink-low); font-weight: 600; }
+    .learn-sum b { color: var(--pm-ink-hi); font-family: var(--pm-font-mono); }
+    .report-cta { display: flex; align-items: center; justify-content: center; gap: 6px;
+      margin-top: 14px; padding: 13px; border-radius: 12px; background: var(--pm-ink-hi); color: #fff;
+      font-size: 14.5px; font-weight: 700; transition: transform var(--pm-dur-fast) var(--pm-ease); }
+    .report-cta:active { transform: scale(.99); }
+    .report-cta.done { background: var(--pm-surface-2); color: var(--pm-ink-hi); }
+    .reset-mission { display: block; margin: 10px auto 0; background: none; border: none;
+      color: var(--pm-ink-low); font-size: 12.5px; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 6px; }
+    .reset-mission:active { color: var(--pm-danger); }
+
+    /* 빈 상태 (오늘 학습 없음) */
+    .learn-empty { text-align: center; padding: var(--pm-s4) var(--pm-s3) var(--pm-s3); }
+    .learn-empty p { margin: 0 0 14px; color: var(--pm-ink-low); font-size: 14px; font-weight: 500; line-height: 1.6; }
+    .learn-empty .cta { display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      background: var(--pm-ink-hi); color: #fff; font-weight: 700; font-size: 14.5px;
+      padding: 13px 22px; border-radius: 12px; }
+
+    /* 공지 */
+    .notice-row { display: flex; align-items: center; gap: var(--pm-s3); padding: 14px var(--pm-s5);
+      background: var(--pm-surface); border: 1px solid var(--pm-line); border-radius: var(--pm-r); cursor: pointer; transition: background .15s ease; }
+    .notice-row:active { background: var(--pm-bg-2); }
+    .notice-row .n-tag { font-size: 10.5px; font-weight: 800; color: var(--pm-cyan-deep);
+      padding: 3px 8px; border-radius: 5px; background: var(--pm-cyan-soft); letter-spacing: .04em; }
+    .notice-row .n-t { flex: 1; font-size: 14.5px; font-weight: 700; color: var(--pm-ink-hi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .notice-empty { padding: 14px var(--pm-s5); border: 1px solid var(--pm-line); border-radius: var(--pm-r); color: var(--pm-ink-low); font-size: 13.5px; font-weight: 500; }
+
+    /* 성장 진입 */
+    .grow-entry { display: flex; align-items: center; gap: var(--pm-s3); padding: var(--pm-s4) var(--pm-s5); }
+    .grow-entry .ge-ic { width: 38px; height: 38px; flex-shrink: 0; border-radius: 11px; display: grid; place-items: center; background: var(--pm-cyan-soft); color: var(--pm-cyan-deep); }
+    .grow-entry .ge-ic svg { width: 20px; height: 20px; }
+    .grow-entry .ge-body { flex: 1; min-width: 0; }
+    .grow-entry .ge-t { font-size: 14px; font-weight: 700; color: var(--pm-ink-hi); }
+    .grow-entry .ge-m { font-size: 11.5px; color: var(--pm-ink-low); margin-top: 2px; font-weight: 500; }
+    .grow-entry .ge-m b { color: var(--pm-cyan-deep); font-family: var(--pm-font-mono); font-weight: 700; }
+    .grow-entry .ge-go { color: var(--pm-ink-dim); font-size: 20px; }
+
+    /* 알림 벨 배지 + 목록 */
+    .notif-badge { position: absolute; top: 1px; right: 1px; min-width: 16px; height: 16px; padding: 0 4px;
+      border-radius: 999px; background: var(--pm-danger); color: #fff; font-size: 10px; font-weight: 800;
+      display: grid; place-items: center; font-family: var(--pm-font-mono); line-height: 1; }
+    .notif-list { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; max-height: 62vh; overflow-y: auto; }
+    .notif-item { display: flex; gap: 11px; padding: 13px 14px; background: var(--pm-bg-2); border-radius: 12px; }
+    .notif-item.unread { background: var(--pm-cyan-soft); }
+    .notif-ic { font-size: 20px; line-height: 1.1; flex-shrink: 0; }
+    .notif-tx { flex: 1; min-width: 0; }
+    .notif-t { font-size: 14px; font-weight: 700; color: var(--pm-ink-hi); }
+    .notif-b { font-size: 12.5px; color: var(--pm-ink-low); margin-top: 3px; font-weight: 500; line-height: 1.5; }
+    .notif-empty { text-align: center; padding: 34px 0; color: var(--pm-ink-low); font-size: 13.5px; font-weight: 500; }
+    .notif-sheet-t { font-size: 18px; font-weight: 800; letter-spacing: -.01em; margin: 0 0 14px; color: var(--pm-ink-hi); }
+  </style>
+</head>
+<body data-page="lobby" class="loading">
+  <div class="pm-page">
+
+    <!-- HEADER -->
+    <header class="pm-header">
+      <div class="pm-header-left">
+        <div class="who">
+          <div class="avatar" id="hdr-avatar">·</div>
+          <div>
+            <div class="name" id="hdr-name">···</div>
+            <div class="sub" id="hdr-sub">불러오는 중…</div>
+          </div>
+        </div>
+      </div>
+      <div class="pm-header-right">
+        <button class="pm-iconbtn" id="btn-notif" aria-label="알림" style="position:relative">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>
+          </svg>
+          <span class="notif-badge" id="notif-badge" style="display:none"></span>
+        </button>
+        <button class="pm-iconbtn" id="btn-logout" aria-label="로그아웃">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5"/><path d="M15 12H5"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="pm-content">
+      <div class="skeleton">불러오는 중…</div>
+
+      <div class="after-load">
+        <!-- 인사말 + 오늘 목표 -->
+        <section class="hello">
+          <h1 id="hello-title">···</h1>
+          <div class="pt-box">
+            <span class="pt-lbl">활동 포인트</span>
+            <span class="pt-val" id="pt-val">0P</span>
+          </div>
+        </section>
+
+        <!-- 오늘의 학습 -->
+        <section class="pm-section">
+          <div class="pm-sec-head">
+            <span class="label">오늘의 학습</span>
+            <span class="mission-date mono muted" id="today-date"></span>
+          </div>
+          <div class="pm-card learn" id="learn-card">
+            <!-- JS가 채움 -->
+          </div>
+        </section>
+
+        <!-- 공지 -->
+        <section class="pm-section">
+          <div class="pm-sec-head"><span class="label">공지</span></div>
+          <div id="notice-slot"></div>
+        </section>
+
+        <!-- 성장 진입 -->
+        <section class="pm-section" style="padding-top:0">
+          <a class="pm-card link grow-entry" href="grow.html">
+            <div class="ge-ic">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M17 8h4v4"/></svg>
+            </div>
+            <div class="ge-body">
+              <div class="ge-t">성장 기록</div>
+              <div class="ge-m" id="grow-msg">포인트·자산 보기</div>
+            </div>
+            <span class="ge-go">›</span>
+          </a>
+        </section>
+      </div>
+    </div>
+
+    <!-- BOTTOM TABS -->
+    <nav class="pm-tabbar">
+      <a href="lobby.html" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+        홈
+      </a>
+      <a href="plaza.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 14l5-4 4 3 4-4 5 4"/></svg>
+        광장
+      </a>
+      <a href="lab.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h9l5 5v13"/><path d="M14 3v6h6"/></svg>
+        연구실
+      </a>
+      <a href="grow.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M17 8h4v4"/></svg>
+        성장
+      </a>
+      <a href="shop.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 11a2 2 0 0 1-2 1.8H9A2 2 0 0 1 7 19L6 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>
+        쇼핑
+      </a>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+    async function api(path) {
+      const r = await fetch(path, { credentials: 'same-origin' });
+      if (r.status === 401 || r.status === 403) { location.replace('login.html'); throw new Error('unauth'); }
+      return r;
+    }
+
+    // ── 미션 초기화 (테스트용) ──
+    // true: 리포트를 써도 '미션 초기화' 버튼 항상 노출 (지금 테스트 단계)
+    // false: 리포트가 하나라도 작성되면 버튼 숨김 (실서비스 전환 시 이 값만 false로)
+    const RESET_TESTING = true;
+
+    function confirmReset() {
+      pmSheet({
+        title: '오늘 미션을 초기화할까요?',
+        desc: '오늘 만든 미션과 작성한 리포트가 모두 지워지고, 처음부터 다시 만들 수 있어요.',
+        actions: [
+          { label: '초기화하기', style: 'primary', onClick: resetToday },
+          { label: '취소', style: 'ghost' },
+        ],
+      });
+    }
+    async function resetToday() {
+      try {
+        const r = await fetch('/api/game/mission/today', { method: 'DELETE', credentials: 'same-origin' });
+        if (r.status === 401 || r.status === 403) { location.replace('login.html'); return; }
+        if (!r.ok) { pmToast('초기화에 실패했어요'); return; }
+        pmToast('오늘 미션·리포트를 초기화했어요');
+        setTimeout(() => location.reload(), 700);
+      } catch (e) { pmToast('연결에 문제가 있어요'); }
+    }
+
+    function renderHeader(lobby) {
+      const display = lobby.nickname || lobby.user_name || '학생';
+      $('#hdr-avatar').textContent = display.slice(0, 1);
+      $('#hdr-name').textContent = display;
+      const tier = lobby.tier ? lobby.tier.name_ko || lobby.tier.label : '';
+      const streak = lobby.streak_days > 0 ? `${lobby.streak_days}일 연속` : '오늘 시작';
+      $('#hdr-sub').textContent = [tier, streak].filter(Boolean).join(' · ');
+      $('#hello-title').textContent = `오늘도 왔네, ${display}`;
+    }
+
+    function renderPoints(lobby) {
+      $('#pt-val').textContent = (lobby.balance_p || 0).toLocaleString() + 'P';
+    }
+
+    function renderGrow(lobby) {
+      const t = lobby.tier;
+      let msg = '포인트·자산 보기';
+      if (t) {
+        if (t.next_label && t.to_next != null) {
+          msg = `${esc(t.name_ko || t.label)} → ${esc(t.next_label)}까지 <b>${t.to_next}P</b> · 포인트·자산 보기`;
+        } else {
+          msg = `${esc(t.name_ko || t.label)} · 최고 등급 · 포인트·자산 보기`;
+        }
+      }
+      $('#grow-msg').innerHTML = msg;
+    }
+
+    function renderNotice(lobby) {
+      const slot = $('#notice-slot');
+      const n = (lobby.notices || [])[0];
+      if (!n) { slot.innerHTML = '<div class="notice-empty">새 공지가 없어요</div>'; return; }
+      const div = document.createElement('div');
+      div.className = 'notice-row';
+      div.innerHTML = `<span class="n-tag">${n.notice_type === 'urgent' ? '긴급' : 'NEW'}</span>`
+        + `<span class="n-t">${esc(n.title)}</span>`;
+      div.addEventListener('click', () => openNotice(n.id));
+      slot.innerHTML = ''; slot.appendChild(div);
+    }
+
+    function renderLearn(lobby, rep) {
+      const card = $('#learn-card');
+      const missions = (rep && rep.missions) || [];
+      const items = (rep && rep.items) || [];
+      const bodyByRef = {};
+      const imgsByRef = {};
+      items.forEach(it => {
+        if (it.body && it.body.trim()) bodyByRef[it.mission_ref] = it.body.trim();
+        if (it.image_urls && it.image_urls.length) imgsByRef[it.mission_ref] = it.image_urls;
+      });
+
+      // 날짜
+      const d = new Date();
+      const wd = ['일','월','화','수','목','금','토'][d.getDay()];
+      $('#today-date').textContent = `${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${wd}`;
+
+      if (!missions.length) {
+        const msg = lobby.free_practice_allowed
+          ? '오늘은 정해진 수업이 없어요.<br>배우고 싶은 걸 골라 학습해볼까요?'
+          : '오늘 학습을 아직 정하지 않았어요.';
+        card.innerHTML = `<div class="learn-empty"><p>${msg}</p>`
+          + `<a class="cta" href="today.html">미션 만들기</a></div>`;
+        return;
+      }
+
+      let totalMin = 0, doneCnt = 0;
+      const rows = missions.map(m => {
+        const min = m.minutes || 0; totalMin += min;
+        const body = bodyByRef[m.ref];
+        const done = !!body; if (done) doneCnt++;
+        const meta = [min ? min + '분' : '', catLabel(m.cat)].filter(Boolean).join(' · ');
+        return `<li class="tl-item" data-st="${done ? 'done' : 'wait'}">`
+          + `<span class="tl-node"></span>`
+          + `<div class="tl-body">`
+          + `<div class="tl-top"><span class="tl-name">${esc(m.name)}</span>`
+          + `<span class="tl-st">${done ? '완료' : '예정'}</span></div>`
+          + `<div class="tl-meta">${esc(meta)}</div>`
+          + (body ? `<div class="tl-thread"><div class="th-lbl">내 리포트</div><div class="th-txt">${esc(body)}</div>`
+              + ((imgsByRef[m.ref] || []).length
+                  ? `<div class="th-imgs">${imgsByRef[m.ref].map(u => `<img src="${esc(u)}" alt="" loading="lazy" />`).join('')}</div>` : '')
+              + `</div>` : '')
+          + `</div></li>`;
+      }).join('');
+
+      const allDone = doneCnt >= missions.length;
+      const ctaLabel = doneCnt === 0 ? '오늘 리포트 작성하기'
+        : (allDone ? '리포트 다시 보기·수정' : `리포트 이어쓰기 (${doneCnt}/${missions.length})`);
+      // 미션 초기화 버튼 — 테스트 중엔 항상 노출.
+      // 실서비스 전환 시 RESET_TESTING=false 로 바꾸면 리포트가 하나라도 작성되면 숨겨진다.
+      const showReset = RESET_TESTING || doneCnt === 0;
+      card.innerHTML = `<ol class="tl">${rows}</ol>`
+        + `<div class="learn-sum">오늘 학습 <b>${missions.length}</b>개 · 합계 <b>${totalMin}</b>분`
+        + (doneCnt ? ` · 리포트 <b>${doneCnt}</b>개 작성` : '') + `</div>`
+        + `<a class="report-cta${allDone ? ' done' : ''}" href="report.html">${ctaLabel}</a>`
+        + (showReset ? `<button class="reset-mission" id="btn-reset">미션 초기화</button>` : '');
+      const rb = card.querySelector('#btn-reset');
+      if (rb) rb.addEventListener('click', confirmReset);
+    }
+
+    function catLabel(cat) {
+      if (!cat) return '';
+      if (cat.includes('textbook')) return '교재';
+      if (cat.includes('plaza')) return '갤러리';
+      if (cat.includes('code')) return '코딩';
+      return '학습';
+    }
+
+    // ── 개인 알림함 ──
+    function renderNotifBadge(n) {
+      const b = $('#notif-badge');
+      if (n > 0) { b.textContent = n > 9 ? '9+' : n; b.style.display = 'grid'; }
+      else b.style.display = 'none';
+    }
+    function notifIcon(kind) {
+      return kind === 'plaza_featured' ? '🏆' : (kind === 'plaza_rank_up' ? '📈' : '✨');
+    }
+    async function openNotifications() {
+      let list = [];
+      try {
+        const d = await (await api('/api/game/notifications')).json();
+        list = d.items || [];
+      } catch (e) { if (String(e && e.message) !== 'unauth') pmToast('알림을 불러오지 못했어요'); return; }
+
+      const scrim = document.createElement('div'); scrim.className = 'pm-sheet-scrim';
+      const sheet = document.createElement('div'); sheet.className = 'pm-sheet';
+      const body = list.length
+        ? `<div class="notif-list">` + list.map(it =>
+            `<div class="notif-item${it.is_read ? '' : ' unread'}"><span class="notif-ic">${notifIcon(it.kind)}</span>`
+            + `<div class="notif-tx"><div class="notif-t">${esc(it.title)}</div>`
+            + (it.body ? `<div class="notif-b">${esc(it.body)}</div>` : '') + `</div></div>`).join('') + `</div>`
+        : `<div class="notif-empty">아직 알림이 없어요</div>`;
+      sheet.innerHTML = `<div class="grabber"></div><h3 class="notif-sheet-t">알림</h3>` + body;
+      document.body.appendChild(scrim); document.body.appendChild(sheet);
+      requestAnimationFrame(() => { scrim.classList.add('show'); sheet.classList.add('show'); });
+      function close() { scrim.classList.remove('show'); sheet.classList.remove('show'); setTimeout(() => { scrim.remove(); sheet.remove(); }, 300); }
+      scrim.addEventListener('click', close);
+
+      // 열면 안읽음 → 읽음 처리, 배지 제거
+      if (list.some(it => !it.is_read)) {
+        try { await fetch('/api/game/notifications/read', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
+        renderNotifBadge(0);
+      }
+    }
+    $('#btn-notif').addEventListener('click', openNotifications);
+
+    async function openNotice(id) {
+      try {
+        const r = await api(`/api/game/notices/${id}`);
+        const n = await r.json();
+        pmSheet({
+          title: n.title || '공지',
+          desc: n.content || '내용이 없어요.',
+          actions: [{ label: '닫기', style: 'ghost' }],
+        });
+      } catch (e) {}
+    }
+
+    async function load() {
+      try {
+        const meR = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (!meR.ok) { location.replace('login.html'); return; }
+
+        const [lobbyR, repR] = await Promise.all([
+          api('/api/game/lobby'),
+          fetch('/api/game/report/today', { credentials: 'same-origin' }),
+        ]);
+        const lobby = await lobbyR.json();
+        const rep = repR.ok ? await repR.json() : { missions: [], items: [] };
+
+        renderHeader(lobby);
+        renderPoints(lobby);
+        renderLearn(lobby, rep);
+        renderNotice(lobby);
+        renderGrow(lobby);
+        renderNotifBadge(lobby.unread_notifications || 0);
+
+        document.body.classList.remove('loading');
+      } catch (e) {
+        if (String(e && e.message) !== 'unauth') {
+          document.body.classList.remove('loading');
+          $('#learn-card') && ($('#learn-card').innerHTML = '<div class="learn-empty"><p>불러오지 못했어요. 새로고침 해주세요.</p></div>');
+        }
+      }
+    }
+
+    $('#btn-logout').addEventListener('click', () => {
+      pmSheet({
+        title: '로그아웃할까요?',
+        desc: '오늘 학습 기록은 안전하게 저장돼 있어요.',
+        actions: [
+          { label: '로그아웃', style: 'primary', onClick: async () => {
+            try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
+            location.replace('login.html');
+          } },
+          { label: '취소', style: 'ghost' },
+        ],
+      });
+    });
+
+    // 아직 안 만든 화면 — 옛 폴더로 안 튀고 안내만
+    document.querySelectorAll('[data-soon]').forEach(el => {
+      el.addEventListener('click', (e) => { e.preventDefault(); pmToast('이 화면은 곧 준비할게요 🙂'); });
+    });
+
+    load();
+  </script>
+</body>
+</html>

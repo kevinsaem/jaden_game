@@ -42,6 +42,7 @@ class SignupRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=50, description="실명")
     phone: str = Field(..., description="휴대폰 010-XXXX-XXXX")
     pin: str = Field(..., min_length=4, max_length=4, description="4자리 PIN")
+    center_id: int = Field(..., gt=0, description="소속 캠퍼스 id (가입 첫 화면에서 선택)")
     grade: str = Field(..., description="초1~고3 또는 성인")
     parent_phone: Optional[str] = Field(None, description="학부모 휴대폰")
     school_name: Optional[str] = Field(None, max_length=100)
@@ -76,6 +77,8 @@ class UserPublic(BaseModel):
     enrollment_status: Optional[str] = None
     has_game_profile: bool = False
     character_id: Optional[int] = None
+    center_id: Optional[int] = None
+    center_name: Optional[str] = None  # 소속 캠퍼스명 (로비 푸터 표기용)
 
 
 class AuthResponse(BaseModel):

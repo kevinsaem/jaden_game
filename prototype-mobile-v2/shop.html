@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>쇼핑 · 케빈샘 학습</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.19/index.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+  <style>
+    body.loading .after-load { visibility: hidden; }
+    .skeleton { display: none; }
+    body.loading .skeleton { display: block; padding: var(--pm-s7) 0; color: var(--pm-ink-dim); font-size: 14px; text-align: center; }
+
+    .pm-content { padding-bottom: calc(var(--pm-tab-h) + 28px); }
+
+    /* 헤더 우측 캐시 잔액 pill */
+    .wpill { display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: var(--pm-r-pill);
+      background: var(--pm-violet-soft); color: var(--pm-violet); font-family: var(--pm-font-mono);
+      font-weight: 800; font-size: 14px; border: none; letter-spacing: -.01em; }
+    .wpill .u { font-size: 11px; opacity: .8; }
+    .wpill .ic { width: 16px; height: 16px; display: block; }
+
+    /* 서브 세그먼트 */
+    .seg-wrap { padding-top: var(--pm-s4); position: sticky; top: var(--pm-header-h); z-index: 30;
+      background: var(--pm-bg); padding-bottom: var(--pm-s2); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* 핫딜 배너 */
+    .deal { margin-top: var(--pm-s4); display: flex; align-items: center; gap: 14px; padding: 14px 16px;
+      border-radius: var(--pm-r-lg); background: linear-gradient(120deg,#FFF3E6,#FFE9E9); border: 1px solid #FAD6C0; }
+    .deal .emj { font-size: 34px; line-height: 1; }
+    .deal .txt { flex: 1; min-width: 0; }
+    .deal .k { font-family: var(--pm-font-mono); font-size: 10.5px; font-weight: 800; color: var(--pm-danger); letter-spacing: .06em; }
+    .deal .nm { font-size: 14.5px; font-weight: 800; color: var(--pm-ink-hi); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .deal .pr { font-family: var(--pm-font-mono); margin-top: 3px; font-size: 13px; }
+    .deal .pr .old { text-decoration: line-through; color: var(--pm-ink-low); margin-right: 6px; font-weight: 600; }
+    .deal .pr .new { color: var(--pm-danger); font-weight: 800; }
+    .deal .buy { flex-shrink: 0; }
+
+    /* 카테고리 칩 */
+    .cats { display: flex; gap: 7px; overflow-x: auto; margin-top: var(--pm-s4); padding-bottom: 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .cats::-webkit-scrollbar { display: none; }
+    .cats button { flex: 0 0 auto; font-size: 12.5px; font-weight: 700; padding: 8px 14px; border-radius: var(--pm-r-pill);
+      background: var(--pm-surface-2); color: var(--pm-ink); border: none; white-space: nowrap; }
+    .cats button[aria-selected="true"] { background: var(--pm-ink-hi); color: #fff; }
+
+    /* 상품 그리드 */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-top: var(--pm-s4); }
+    .prod { background: var(--pm-surface); border: 1px solid var(--pm-line); border-radius: var(--pm-r);
+      padding: 11px; display: flex; flex-direction: column; gap: 6px; position: relative; }
+    .prod .thumb { height: 72px; border-radius: 11px; background: var(--pm-surface-2); display: grid; place-items: center; font-size: 34px; overflow: hidden; }
+    .prod .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .prod .pn { font-size: 13px; font-weight: 700; color: var(--pm-ink-hi); line-height: 1.3; min-height: 34px; }
+    .prod .prow { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+    .prod .pr { font-family: var(--pm-font-mono); font-size: 15px; font-weight: 800; color: var(--pm-ink-hi); }
+    .prod .pr .w { color: var(--pm-violet); }
+    .prod .old { font-family: var(--pm-font-mono); font-size: 11.5px; text-decoration: line-through; color: var(--pm-ink-dim); font-weight: 600; }
+    .prod .cbadge { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; }
+    .prod .cbadge span { font-family: var(--pm-font-mono); font-size: 9.5px; font-weight: 800; padding: 3px 5px; border-radius: 6px; }
+    .badge-hot { background: var(--pm-danger); color: #fff; }
+    .badge-lim { background: var(--pm-gold-soft); color: var(--pm-gold-deep); }
+    .badge-low { background: var(--pm-danger-soft); color: var(--pm-danger); }
+    .prod .pbtn { margin-top: 2px; height: 38px; border-radius: 10px; border: none; font-size: 13px; font-weight: 800;
+      background: var(--pm-ink-hi); color: #fff; }
+    .prod .pbtn:active { background: #000; }
+    .prod .pbtn.own { background: var(--pm-cyan-soft); color: var(--pm-cyan-deep); }
+    .prod .pbtn.out { background: var(--pm-surface-2); color: var(--pm-ink-dim); }
+    .prod .pbtn.short { background: var(--pm-violet-soft); color: var(--pm-violet); }
+
+    .empty { text-align: center; color: var(--pm-ink-low); font-size: 13.5px; font-weight: 500; padding: 44px 0; }
+
+    /* 내 캐시 패널 */
+    .balcard { margin-top: var(--pm-s4); background: linear-gradient(135deg,#3a2b7a,#6a49d6); border-radius: var(--pm-r-lg);
+      padding: 20px; color: #fff; }
+    .balcard .l { font-size: 12.5px; font-weight: 600; opacity: .85; }
+    .balcard .big { font-family: var(--pm-font-mono); font-size: 38px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; margin-top: 3px; }
+    .balcard .big .u { font-size: 18px; opacity: .8; margin-left: 2px; }
+    .balcard .p { font-size: 12px; opacity: .82; margin-top: 6px; }
+    .balcard .p b { font-family: var(--pm-font-mono); font-weight: 700; }
+
+    /* 포인트 버는 법 진입 */
+    .earn-entry { display: flex; align-items: center; gap: 12px; margin-top: var(--pm-s3); padding: 13px 15px;
+      background: var(--pm-cyan-soft); border-radius: var(--pm-r); }
+    .earn-entry .ee-ic { width: 24px; height: 24px; flex-shrink: 0; color: var(--pm-cyan-deep); }
+    .earn-entry .ee-b { flex: 1; min-width: 0; }
+    .earn-entry .ee-t { display: block; font-size: 14px; font-weight: 800; color: var(--pm-cyan-deep); }
+    .earn-entry .ee-s { display: block; font-size: 11.5px; color: var(--pm-cyan-deep); opacity: .8; font-weight: 600; margin-top: 1px; }
+    .earn-entry .ee-go { color: var(--pm-cyan-deep); font-size: 18px; opacity: .7; }
+
+    .sec-lbl { font-size: 13px; font-weight: 700; color: var(--pm-ink-hi); margin: var(--pm-s5) 0 var(--pm-s2); }
+
+    .conv { padding: var(--pm-s5); margin-top: var(--pm-s4); }
+    .conv h3 { font-size: 15px; font-weight: 800; margin: 0 0 4px; letter-spacing: -.01em; }
+    .conv .desc { font-size: 12.5px; color: var(--pm-ink-low); font-weight: 500; margin: 0 0 16px; }
+    .conv .stepper { display: flex; align-items: center; gap: 14px; justify-content: center; margin-bottom: 14px; }
+    .conv .stp { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--pm-line-strong); background: #fff;
+      color: var(--pm-ink-hi); font-size: 22px; font-weight: 700; display: grid; place-items: center; line-height: 1; }
+    .conv .stp:active { background: var(--pm-surface-2); }
+    .conv .stp:disabled { opacity: .35; }
+    .conv .pin { text-align: center; }
+    .conv .pin .p { font-family: var(--pm-font-mono); font-size: 30px; font-weight: 800; color: var(--pm-ink-hi); }
+    .conv .pin .p .u { font-size: 15px; color: var(--pm-ink-low); }
+    .conv .arrow { font-size: 13px; color: var(--pm-violet); font-weight: 700; margin-top: 2px; }
+    .conv .chips { display: flex; gap: 6px; margin: 4px 0 16px; }
+    .conv .chips button { flex: 1; min-height: 38px; border: 1px solid var(--pm-line-strong); background: #fff; border-radius: 10px;
+      font-size: 12.5px; font-weight: 700; color: var(--pm-ink); }
+    .conv .chips button:active { background: var(--pm-surface-2); }
+    .conv .limit { text-align: center; font-size: 11.5px; color: var(--pm-ink-low); font-weight: 500; margin-top: 12px; min-height: 15px; }
+    .conv .limit.warn { color: var(--pm-danger); font-weight: 700; }
+
+    /* 내 가방 */
+    .bagrow { display: flex; align-items: center; gap: 12px; padding: 13px; background: var(--pm-surface);
+      border: 1px solid var(--pm-line); border-radius: var(--pm-r); margin-bottom: 9px; }
+    .bagrow .be { width: 46px; height: 46px; flex-shrink: 0; border-radius: 12px; background: var(--pm-surface-2); display: grid; place-items: center; font-size: 24px; overflow: hidden; }
+    .bagrow .be img { width: 100%; height: 100%; object-fit: cover; }
+    .bagrow .bb { flex: 1; min-width: 0; }
+    .bagrow .bn { font-size: 14px; font-weight: 700; color: var(--pm-ink-hi); }
+    .bagrow .bs { font-size: 11.5px; color: var(--pm-ink-low); font-weight: 500; margin-top: 2px; }
+    .bagrow .bs .code { font-family: var(--pm-font-mono); font-weight: 800; letter-spacing: .1em; color: var(--pm-violet); font-size: 14px; }
+    .bagrow .bact { flex-shrink: 0; }
+    .minibtn { border: 1px solid var(--pm-line-strong); background: #fff; color: var(--pm-ink-hi); font-size: 12px;
+      font-weight: 700; padding: 8px 12px; border-radius: 10px; }
+    .minibtn:active { background: var(--pm-surface-2); }
+    .minibtn.on { background: var(--pm-cyan-deep); color: #fff; border-color: var(--pm-cyan-deep); }
+    .minibtn:disabled { opacity: .5; }
+    .stpill { font-size: 11px; font-weight: 800; padding: 6px 10px; border-radius: var(--pm-r-pill); white-space: nowrap; }
+    .stpill.wait { background: var(--pm-gold-soft); color: var(--pm-gold-deep); }
+    .stpill.done { background: var(--pm-success-soft); color: var(--pm-success); }
+
+    /* 구매 결과 시트 */
+    .rs-scrim { position: fixed; inset: 0; background: rgba(15,20,30,.44); z-index: 60; opacity: 0; transition: opacity .28s var(--pm-ease); }
+    .rs-scrim.show { opacity: 1; }
+    .rs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; background: var(--pm-bg);
+      border-radius: 22px 22px 0 0; padding: 20px 20px calc(24px + env(safe-area-inset-bottom,0px));
+      transform: translateY(100%); transition: transform .3s var(--pm-ease); box-shadow: 0 -8px 40px rgba(0,0,0,.18);
+      text-align: center; }
+    .rs.show { transform: translateY(0); }
+    .rs .grab { width: 38px; height: 4px; border-radius: 999px; background: var(--pm-line-strong); margin: 0 auto 14px; }
+    .rs .rbadge { width: 66px; height: 66px; border-radius: 50%; background: var(--pm-success-soft); display: grid; place-items: center; margin: 0 auto 14px; }
+    .rs .rbadge svg { width: 36px; height: 36px; }
+    .rs .rbadge.gift { background: var(--pm-violet-soft); }
+    .rs .rttl { font-size: 20px; font-weight: 800; color: var(--pm-ink-hi); }
+    .rs .rsub { font-size: 13px; color: var(--pm-ink); margin-top: 6px; line-height: 1.5; }
+    .rs .codebox { margin-top: 18px; background: var(--pm-bg-2); border: 1.5px dashed var(--pm-violet); border-radius: var(--pm-r); padding: 16px; }
+    .rs .codebox .cl { font-size: 11px; color: var(--pm-ink-low); font-weight: 700; letter-spacing: .1em; }
+    .rs .codebox .cc { font-family: var(--pm-font-mono); font-size: 36px; font-weight: 800; letter-spacing: .16em; color: var(--pm-violet); margin-top: 4px; }
+    .rs .ractions { display: flex; gap: 10px; margin-top: 20px; }
+    .rs .ractions .pm-btn { flex: 1; }
+  </style>
+</head>
+<body data-page="shop" class="loading">
+  <div class="pm-page">
+
+    <header class="pm-header">
+      <div class="pm-header-left"><span class="pm-header-title">쇼핑</span></div>
+      <div class="pm-header-right">
+        <button class="wpill" id="wpill" title="내 캐시">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="currentColor" fill-opacity=".16"/><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.5"/><path d="M12 7.6l1.28 2.7 2.92.4-2.12 2.03.52 2.94L12 16.9l-2.62 1.37.52-2.94-2.12-2.03 2.92-.4z" fill="currentColor"/></svg><span id="wpill-amt">0</span><span class="u">W</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="pm-content">
+      <div class="skeleton">불러오는 중…</div>
+
+      <div class="after-load">
+        <!-- 서브 세그먼트 -->
+        <div class="seg-wrap">
+          <div class="pm-seg" id="seg">
+            <button data-tab="store" aria-selected="true">상점</button>
+            <button data-tab="cash" aria-selected="false">내 캐시</button>
+            <button data-tab="bag" aria-selected="false">내 가방</button>
+          </div>
+        </div>
+
+        <!-- ① 상점 -->
+        <div class="panel active" data-panel="store">
+          <div id="deal-wrap"></div>
+          <div class="cats" id="cats">
+            <button data-cat="all" aria-selected="true">전체</button>
+            <button data-cat="digital" aria-selected="false">디지털</button>
+            <button data-cat="booster" aria-selected="false">부스터</button>
+            <button data-cat="reward" aria-selected="false">실물보상</button>
+          </div>
+          <div class="grid" id="grid"></div>
+          <div class="empty" id="store-empty" style="display:none">지금은 판매 중인 상품이 없어요</div>
+        </div>
+
+        <!-- ② 내 캐시 -->
+        <div class="panel" data-panel="cash">
+          <div class="balcard">
+            <div class="l">내 캐시</div>
+            <div class="big"><span id="cash-w">0</span><span class="u">W</span></div>
+            <div class="p">바꿀 수 있는 포인트 <b id="cash-p">0</b>P</div>
+          </div>
+
+          <a class="earn-entry" href="point-guide.html">
+            <svg class="ee-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z" fill="currentColor" fill-opacity=".2"/><path d="M12 2.5l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M18.6 15.4l.55 1.6 1.6.55-1.6.55-.55 1.6-.55-1.6-1.6-.55 1.6-.55z" fill="currentColor"/></svg>
+            <span class="ee-b"><span class="ee-t">포인트 버는 법</span><span class="ee-s">무엇을 하면 포인트를 받는지 보기</span></span>
+            <span class="ee-go">›</span>
+          </a>
+
+          <div class="pm-card conv">
+            <h3>포인트를 캐시로 바꾸기</h3>
+            <p class="desc" id="conv-desc">10P = 1W · 되돌릴 수 없어요</p>
+            <div class="stepper">
+              <button class="stp" id="minus">−</button>
+              <div class="pin">
+                <div class="p"><span id="conv-p">0</span><span class="u">P</span></div>
+                <div class="arrow">↓ <span id="conv-w">0</span>W 받아요</div>
+              </div>
+              <button class="stp" id="plus">＋</button>
+            </div>
+            <div class="chips" id="chips">
+              <button data-amt="100">100P</button>
+              <button data-amt="500">500P</button>
+              <button data-amt="1000">1000P</button>
+              <button data-amt="max">가능한 만큼</button>
+            </div>
+            <button class="pm-btn primary block" id="do-convert" disabled style="opacity:.4">바꾸기</button>
+            <div class="limit" id="conv-limit"></div>
+          </div>
+
+          <div class="sec-lbl">캐시 내역</div>
+          <div class="pm-list" id="w-log"></div>
+        </div>
+
+        <!-- ③ 내 가방 -->
+        <div class="panel" data-panel="bag">
+          <div id="bag-list"></div>
+          <div class="empty" id="bag-empty" style="display:none">아직 가방이 비어 있어요<br>상점에서 마음에 드는 걸 골라보세요</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="pm-tabbar">
+      <a href="lobby.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>홈</a>
+      <a href="plaza.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 14l5-4 4 3 4-4 5 4"/></svg>광장</a>
+      <a href="lab.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h9l5 5v13"/><path d="M14 3v6h6"/></svg>연구실</a>
+      <a href="grow.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M17 8h4v4"/></svg>성장</a>
+      <a href="shop.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 11a2 2 0 0 1-2 1.8H9A2 2 0 0 1 7 19L6 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>쇼핑</a>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+    const nf = (n) => (Number(n) || 0).toLocaleString();
+
+    async function api(path, opts) {
+      const r = await fetch(path, Object.assign({ credentials: 'same-origin' }, opts || {}));
+      if (r.status === 401 || r.status === 403) { location.replace('login.html'); throw new Error('unauth'); }
+      return r;
+    }
+    function fmtDate(iso) {
+      try { const d = new Date(iso); return `${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`; }
+      catch (e) { return ''; }
+    }
+
+    const CAT_LABEL = { digital: '디지털', booster: '부스터', reward: '실물보상' };
+    const state = { tab: 'store', cat: 'all', market: null, cash: null, inventory: null, convP: 0, busy: false };
+
+    // ═══════════ 헤더 캐시 잔액 ═══════════
+    function renderWpill() {
+      const w = state.market ? state.market.balance_w : (state.cash ? state.cash.balance_w : 0);
+      $('#wpill-amt').textContent = nf(w);
+    }
+
+    // ═══════════ ① 상점 ═══════════
+    function thumbHtml(it) {
+      if (it.image_url) return `<img src="${esc(it.image_url)}" alt="" />`;
+      return esc(it.image_emoji || '🎁');
+    }
+    function priceHtml(it) {
+      if (it.is_hot_deal && it.effective_price_w < it.price_w) {
+        return `<span class="old">${nf(it.price_w)}W</span><span class="pr"><span class="w">${nf(it.effective_price_w)}</span>W</span>`;
+      }
+      return `<span class="pr"><span class="w">${nf(it.effective_price_w)}</span>W</span>`;
+    }
+    function badgesHtml(it) {
+      const b = [];
+      if (it.is_hot_deal) b.push(`<span class="badge-hot">-${it.discount_pct}%</span>`);
+      if (it.is_limited && it.stock_left != null && it.stock_left > 0 && it.stock_left <= 10) b.push(`<span class="badge-low">${it.stock_left}개 남음</span>`);
+      else if (it.is_limited && it.stock_left != null && it.stock_left > 10) b.push(`<span class="badge-lim">한정</span>`);
+      return b.length ? `<div class="cbadge">${b.join('')}</div>` : '';
+    }
+    function buttonHtml(it, balW) {
+      if (it.sold_out) return `<button class="pbtn out" disabled>품절</button>`;
+      if (it.owned) return `<button class="pbtn own" disabled>보유중</button>`;
+      if (balW < it.effective_price_w) return `<button class="pbtn short" data-short="1" data-id="${it.id}">캐시 부족</button>`;
+      return `<button class="pbtn" data-buy="1" data-id="${it.id}">구매</button>`;
+    }
+    function renderStore() {
+      const d = state.market; if (!d) return;
+      // 핫딜 배너
+      const hot = d.items.find(x => x.is_hot_deal);
+      const dw = $('#deal-wrap');
+      if (hot) {
+        dw.innerHTML = `<div class="deal">
+          <span class="emj">${hot.image_url ? '🔥' : esc(hot.image_emoji || '🔥')}</span>
+          <div class="txt">
+            <div class="k">오늘의 특가 · ${hot.discount_pct}% OFF</div>
+            <div class="nm">${esc(hot.title)}</div>
+            <div class="pr"><span class="old">${nf(hot.price_w)}W</span><span class="new">${nf(hot.effective_price_w)}W</span></div>
+          </div>
+          <div class="buy">${buttonHtml(hot, d.balance_w)}</div>
+        </div>`;
+      } else { dw.innerHTML = ''; }
+
+      const list = state.cat === 'all' ? d.items : d.items.filter(x => x.category === state.cat);
+      const grid = $('#grid');
+      if (!list.length) { grid.innerHTML = ''; $('#store-empty').style.display = 'block'; }
+      else {
+        $('#store-empty').style.display = 'none';
+        grid.innerHTML = list.map(it => `<div class="prod">
+          ${badgesHtml(it)}
+          <div class="thumb">${thumbHtml(it)}</div>
+          <div class="pn">${esc(it.title)}</div>
+          <div class="prow">${priceHtml(it)}</div>
+          ${buttonHtml(it, d.balance_w)}
+        </div>`).join('');
+      }
+      bindStoreButtons();
+      renderWpill();
+    }
+    function bindStoreButtons() {
+      document.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => confirmPurchase(parseInt(b.dataset.id, 10))));
+      document.querySelectorAll('[data-short]').forEach(b => b.addEventListener('click', () => {
+        pmToast('캐시가 부족해요. 포인트를 바꿔보세요');
+        switchTab('cash');
+      }));
+    }
+    document.querySelectorAll('#cats button').forEach(b => b.addEventListener('click', () => {
+      state.cat = b.dataset.cat;
+      document.querySelectorAll('#cats button').forEach(x => x.setAttribute('aria-selected', x === b ? 'true' : 'false'));
+      renderStore();
+    }));
+
+    // ═══════════ 구매 ═══════════
+    function confirmPurchase(id) {
+      const it = state.market.items.find(x => x.id === id);
+      if (!it) return;
+      const after = state.market.balance_w - it.effective_price_w;
+      pmSheet({
+        title: it.title,
+        desc: `${nf(it.effective_price_w)}W · 구매 후 남는 캐시 ${nf(after)}W`,
+        actions: [
+          { label: `${nf(it.effective_price_w)}W로 구매하기`, style: 'primary', onClick: () => doPurchase(id) },
+          { label: '다음에', style: 'ghost' },
+        ],
+      });
+    }
+    async function doPurchase(id) {
+      if (state.busy) return; state.busy = true;
+      try {
+        const r = await api('/api/market/purchase', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ item_id: id }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { pmToast((d && d.detail) || '지금은 살 수 없어요'); await reloadMarket(); return; }
+        // 잔액·재고·보유 갱신
+        await Promise.all([reloadMarket(), reloadCash(), reloadInventory()]);
+        renderActive();
+        showResult(d);
+      } catch (e) { if (String(e && e.message) !== 'unauth') pmToast('연결에 문제가 있어요'); }
+      finally { state.busy = false; }
+    }
+    const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#12B886" fill-opacity=".16"/><path d="M7.3 12.4l3.1 3 6.3-6.8" stroke="#12B886" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const ICON_GIFT = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10" width="15" height="9.5" rx="1.5" fill="#7C4DFF" fill-opacity=".16"/><rect x="4.5" y="10" width="15" height="9.5" rx="1.5" stroke="#7C4DFF" stroke-width="1.5"/><rect x="3.2" y="6.8" width="17.6" height="3.4" rx="1" fill="#7C4DFF" fill-opacity=".3"/><rect x="3.2" y="6.8" width="17.6" height="3.4" rx="1" stroke="#7C4DFF" stroke-width="1.4"/><path d="M12 6.8v12.7" stroke="#7C4DFF" stroke-width="1.5"/><path d="M12 6.8C11.2 4.6 8.4 4.4 8.4 6.1c0 1.2 2.1 1 3.6.7zM12 6.8c.8-2.2 3.6-2.4 3.6-.7 0 1.2-2.1 1-3.6.7z" fill="#7C4DFF" fill-opacity=".55"/></svg>';
+
+    function showResult(d) {
+      const scrim = document.createElement('div'); scrim.className = 'rs-scrim';
+      const rs = document.createElement('div'); rs.className = 'rs';
+      let badge = ICON_CHECK, badgeCls = '', ttl = '구매 완료!', sub = '', code = '';
+      if (d.delivery_kind === 'instant') { sub = '바로 사용할 수 있어요.<br>가방에서 장착해보세요.'; }
+      else if (d.delivery_kind === 'consumable') { sub = '가방에 담겼어요.<br>필요할 때 가방에서 사용하세요.'; }
+      else if (d.delivery_kind === 'manual_approve') {
+        badge = ICON_GIFT; badgeCls = 'gift'; ttl = '주문 완료!'; sub = '학원 카운터에서 아래 코드를<br>보여주고 상품을 받으세요.';
+        code = `<div class="codebox"><div class="cl">수령 코드</div><div class="cc">${esc(d.pickup_code || '------')}</div></div>`;
+      }
+      rs.innerHTML = `<div class="grab"></div><div class="rbadge ${badgeCls}">${badge}</div>
+        <div class="rttl">${ttl}</div><div class="rsub">${sub}</div>${code}
+        <div class="ractions">
+          <button class="pm-btn ghost block" data-close>확인</button>
+          <button class="pm-btn primary block" data-bag>가방 보기</button>
+        </div>`;
+      document.body.appendChild(scrim); document.body.appendChild(rs);
+      requestAnimationFrame(() => { scrim.classList.add('show'); rs.classList.add('show'); });
+      function close() { scrim.classList.remove('show'); rs.classList.remove('show'); setTimeout(() => { scrim.remove(); rs.remove(); }, 300); }
+      scrim.addEventListener('click', close);
+      rs.querySelector('[data-close]').addEventListener('click', close);
+      rs.querySelector('[data-bag]').addEventListener('click', () => { close(); switchTab('bag'); });
+    }
+
+    // ═══════════ ② 내 캐시 (전환) ═══════════
+    function convLimits() {
+      const d = state.cash;
+      const balP = d ? d.balance_p : 0;
+      const remainW = d ? Math.max(0, d.daily_convert_limit_w - d.today_converted_w) : 0;
+      const maxByLimitP = remainW * (d ? d.rate_p_to_w : 10);
+      const maxP = Math.min(Math.floor(balP / 10) * 10, maxByLimitP);
+      return { balP, remainW, maxP };
+    }
+    function renderCash() {
+      const d = state.cash; if (!d) return;
+      $('#cash-w').textContent = nf(d.balance_w);
+      $('#cash-p').textContent = nf(d.balance_p);
+      const dsc = $('#conv-desc');
+      if (dsc) dsc.textContent = `10P = 1W · 하루 ${nf(d.daily_convert_limit_w)}W까지 · 되돌릴 수 없어요`;
+      renderConvert();
+      // 캐시 내역
+      $('#w-log').innerHTML = d.items.length ? d.items.map(it => {
+        const plus = it.delta_w >= 0;
+        const kindLabel = { convert: '포인트 전환', purchase: '상점 구매', refund: '환불', bonus: '보너스' }[it.kind] || it.kind;
+        return `<div class="row"><span class="lead"><span class="t">${esc(kindLabel)}</span>`
+          + `<span class="m">${fmtDate(it.occurred_at)}${it.note ? ' · ' + esc(it.note) : ''}</span></span>`
+          + `<span class="r ${plus ? 'plus' : 'minus'}">${(plus ? '+' : '') + it.delta_w}W</span></div>`;
+      }).join('') : '<div class="empty">아직 캐시 내역이 없어요</div>';
+    }
+    function renderConvert() {
+      const d = state.cash; if (!d) return;
+      const { maxP, remainW } = convLimits();
+      if (state.convP > maxP) state.convP = maxP;
+      $('#conv-p').textContent = nf(state.convP);
+      $('#conv-w').textContent = nf(Math.floor(state.convP / 10));
+      $('#minus').disabled = state.convP <= 0;
+      $('#plus').disabled = state.convP >= maxP;
+      const btn = $('#do-convert');
+      const ok = state.convP >= 10 && state.convP <= maxP;
+      btn.disabled = !ok; btn.style.opacity = ok ? '1' : '.4';
+      const lim = $('#conv-limit');
+      if (maxP < 10) { lim.className = 'limit warn'; lim.textContent = remainW <= 0 ? '오늘 전환 한도를 다 썼어요' : '전환할 포인트가 부족해요'; }
+      else { lim.className = 'limit'; lim.textContent = `오늘 ${nf(remainW)}W 더 바꿀 수 있어요`; }
+    }
+    $('#minus').addEventListener('click', () => { state.convP = Math.max(0, state.convP - 10); renderConvert(); });
+    $('#plus').addEventListener('click', () => { state.convP = state.convP + 10; renderConvert(); });
+    document.querySelectorAll('#chips button').forEach(b => b.addEventListener('click', () => {
+      const { maxP } = convLimits();
+      state.convP = b.dataset.amt === 'max' ? maxP : Math.min(parseInt(b.dataset.amt, 10), maxP);
+      renderConvert();
+    }));
+    $('#do-convert').addEventListener('click', async () => {
+      const amt = state.convP;
+      if (amt < 10 || state.busy) return; state.busy = true;
+      const btn = $('#do-convert'); btn.disabled = true; btn.style.opacity = '.5'; btn.textContent = '바꾸는 중…';
+      try {
+        const r = await api('/api/wallet/convert', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ amount_p: amt }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { pmToast((d && d.detail) || '전환에 실패했어요'); return; }
+        pmToast(`${nf(amt)}P를 ${nf(d.received_w)}W로 바꿨어요!`);
+        state.convP = 0;
+        await Promise.all([reloadCash(), reloadMarket()]);
+        renderActive(); renderWpill();
+      } catch (e) { if (String(e && e.message) !== 'unauth') pmToast('연결에 문제가 있어요'); }
+      finally { state.busy = false; btn.textContent = '바꾸기'; }
+    });
+
+    // ═══════════ ③ 내 가방 ═══════════
+    function renderBag() {
+      const d = state.inventory; if (!d) return;
+      const list = d.items || [];
+      if (!list.length) { $('#bag-list').innerHTML = ''; $('#bag-empty').style.display = 'block'; return; }
+      $('#bag-empty').style.display = 'none';
+      $('#bag-list').innerHTML = list.map(it => {
+        const emj = it.image_emoji ? esc(it.image_emoji) : '🎁';
+        let sub = '', act = '';
+        if (it.delivery_kind === 'instant') {
+          sub = it.is_equipped ? '장착 중' : '장착할 수 있어요';
+          act = `<button class="minibtn ${it.is_equipped ? 'on' : ''}" data-equip="${it.id}">${it.is_equipped ? '해제' : '장착'}</button>`;
+        } else if (it.delivery_kind === 'consumable') {
+          sub = `${nf(it.qty)}개 보유`;
+          act = `<button class="minibtn" data-use="${it.id}" ${it.qty <= 0 ? 'disabled' : ''}>사용</button>`;
+        } else if (it.delivery_kind === 'manual_approve') {
+          if (it.pickup_code && it.purchase_status === 'pending') {
+            sub = `수령 코드 <span class="code">${esc(it.pickup_code)}</span>`;
+            act = `<span class="stpill wait">수령 대기</span>`;
+          } else {
+            sub = '학원에서 수령 완료';
+            act = `<span class="stpill done">수령 완료</span>`;
+          }
+        }
+        return `<div class="bagrow"><div class="be">${emj}</div>
+          <div class="bb"><div class="bn">${esc(it.title)}</div><div class="bs">${sub}</div></div>
+          <div class="bact">${act}</div></div>`;
+      }).join('');
+      document.querySelectorAll('[data-equip]').forEach(b => b.addEventListener('click', () => invAction(b.dataset.equip, 'equip')));
+      document.querySelectorAll('[data-use]').forEach(b => b.addEventListener('click', () => invAction(b.dataset.use, 'use')));
+    }
+    async function invAction(invId, kind) {
+      if (state.busy) return; state.busy = true;
+      try {
+        const r = await api(`/api/market/inventory/${invId}/${kind}`, { method: 'POST' });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { pmToast((d && d.detail) || '처리하지 못했어요'); }
+        else if (kind === 'use') pmToast('1개 사용했어요');
+        else pmToast(d.is_equipped ? '장착했어요' : '해제했어요');
+        await Promise.all([reloadInventory(), reloadMarket()]);
+        renderActive();
+      } catch (e) { if (String(e && e.message) !== 'unauth') pmToast('연결에 문제가 있어요'); }
+      finally { state.busy = false; }
+    }
+
+    // ═══════════ 탭 전환 ═══════════
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.dataset.panel === tab));
+      renderActive();
+      window.scrollTo(0, 0);
+    }
+    document.querySelectorAll('#seg button').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    $('#wpill').addEventListener('click', () => switchTab('cash'));
+
+    function renderActive() {
+      if (state.tab === 'store') renderStore();
+      else if (state.tab === 'cash') renderCash();
+      else if (state.tab === 'bag') renderBag();
+      renderWpill();
+    }
+
+    // ═══════════ 로드 ═══════════
+    async function reloadMarket() { state.market = await (await api('/api/market/items?category=all')).json(); }
+    async function reloadCash() { state.cash = await (await api('/api/wallet/cash')).json(); }
+    async function reloadInventory() { state.inventory = await (await api('/api/market/inventory')).json(); }
+
+    async function load() {
+      try {
+        const meR = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (!meR.ok) { location.replace('login.html'); return; }
+        await Promise.all([reloadMarket(), reloadCash(), reloadInventory()]);
+        renderStore(); renderCash(); renderBag();
+        const q = new URLSearchParams(location.search).get('tab');
+        switchTab(['store', 'cash', 'bag'].includes(q) ? q : 'store');
+        document.body.classList.remove('loading');
+      } catch (e) {
+        if (String(e && e.message) !== 'unauth') {
+          document.body.classList.remove('loading');
+          $('.after-load').innerHTML = '<div class="empty">불러오지 못했어요. 새로고침 해주세요.</div>';
+        }
+      }
+    }
+    load();
+  </script>
+</body>
+</html>

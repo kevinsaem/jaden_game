@@ -39,3 +39,15 @@ def get_current_student(
             detail="학생만 접근 가능합니다",
         )
     return user
+
+
+def get_current_reviewer(
+    user: User = Depends(get_current_user),
+) -> User:
+    """작품 심사 권한자만 (멘토·시니어멘토·관리자)."""
+    if not user.is_reviewer:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="심사 권한이 없습니다",
+        )
+    return user

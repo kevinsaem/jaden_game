@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e1a26"/>
+      <stop offset="1" stop-color="#050810"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="55%" cy="35%" r="55%">
+      <stop offset="0" stop-color="#3FD7C9" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#3FD7C9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="340" fill="url(#bg)"/>
+  <circle cx="330" cy="140" r="220" fill="url(#glow)"/>
+  <!-- 브래킷 [ ] -->
+  <g stroke="rgba(255,255,255,0.14)" stroke-width="3" fill="none" stroke-linecap="round">
+    <path d="M180 70 h-30 v200 h30"/>
+    <path d="M420 70 h30 v200 h-30"/>
+  </g>
+  <!-- 파이썬 스네이크 (곡선) -->
+  <g stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M220 100 Q260 120 300 140 T380 180 Q420 200 400 240"
+          stroke="#3FD7C9" opacity="0.9"/>
+    <path d="M240 220 Q280 200 320 180 T400 140"
+          stroke="#F4C430" opacity="0.85"/>
+  </g>
+  <!-- 뱀 눈 -->
+  <circle cx="222" cy="102" r="4" fill="#F4C430"/>
+  <circle cx="402" cy="242" r="4" fill="#3FD7C9"/>
+</svg>

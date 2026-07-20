@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>작품 심사 — 케빈샘AI코딩학원</title>
+<link rel="icon" type="image/png" href="assets/favicon/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{font-family:'Pretendard',sans-serif;color:#1a1f28;background:#F5F2EA;line-height:1.5}
+body{min-height:100vh}
+
+.wrap{max-width:1280px;margin:0 auto;padding:24px 24px 80px}
+.top{
+  display:flex; align-items:baseline; justify-content:space-between;
+  border-bottom:2px solid #1a1f28; padding-bottom:12px; margin-bottom:24px;
+}
+.top .ttl{font-size:24px; font-weight:800; letter-spacing:-.01em}
+.top .ttl b{color:#B8943C}
+.top .meta{font-family:'Menlo',monospace; font-size:11px; color:#6a5a3a; letter-spacing:.06em}
+.top .meta a{color:#B8943C; text-decoration:none; margin-left:10px}
+
+.grid{display:grid; grid-template-columns:380px 1fr; gap:20px}
+@media (max-width:900px){ .grid{grid-template-columns:1fr} }
+
+/* 좌: 큐 */
+.queue{background:#fff; border:1px solid #E8E2D2; border-radius:6px; padding:14px; min-height:300px}
+.queue h2{font-size:13px; letter-spacing:.14em; color:#5C4A1F; margin-bottom:10px; font-family:'Menlo',monospace}
+.queue h2 .cnt{color:#B8943C; margin-left:6px}
+.queue .empty{padding:40px 10px; text-align:center; color:#9A8C66; font-size:13px}
+.qitem{
+  border:1px solid #E8E2D2; border-radius:5px; padding:10px 12px; margin-bottom:8px;
+  cursor:pointer; transition:border-color .15s, background .15s;
+}
+.qitem:hover{border-color:#B8943C; background:#FFFCF2}
+.qitem.active{border-color:#B8943C; background:#FBF3D6}
+.qitem .qttl{font-weight:700; font-size:14px; color:#1a1f28; margin-bottom:3px}
+.qitem .qsub{font-size:11px; color:#6a5a3a}
+.qitem .qchip{
+  display:inline-block; font-family:'Menlo',monospace; font-size:9px; letter-spacing:.12em;
+  padding:2px 6px; border-radius:2px; background:#eef6ff; color:#1a4f7a; border:1px solid #5AA8FF;
+  margin-left:4px;
+}
+.qitem .qchip.under{background:#fff3d4; border-color:#F4C430; color:#7a5f1a}
+
+/* 우: 디테일 */
+.detail{background:#fff; border:1px solid #E8E2D2; border-radius:6px; padding:22px}
+.detail .ph{padding:60px 20px; text-align:center; color:#9A8C66; font-size:14px}
+.detail .head{display:flex; align-items:flex-start; gap:16px; margin-bottom:18px}
+.detail .head .thumb{
+  width:140px; aspect-ratio:16/10; background:#F2EEE0; border-radius:5px;
+  flex-shrink:0; overflow:hidden; display:grid; place-items:center;
+}
+.detail .head .thumb img{width:100%; height:100%; object-fit:cover}
+.detail .head .thumb .holder{font-family:'Teko',sans-serif; font-size:50px; color:#B8943C; opacity:.5}
+.detail .head .info{flex:1; min-width:0}
+.detail .head .info .t{font-size:20px; font-weight:800; color:#1a1f28; letter-spacing:-.01em}
+.detail .head .info .s{font-size:13px; color:#6a5a3a; margin-top:4px}
+.detail .head .info .by{font-family:'Menlo',monospace; font-size:11px; color:#9A8C66; margin-top:6px}
+.detail .meta-grid{
+  display:grid; grid-template-columns:120px 1fr; gap:6px 14px;
+  font-size:13px; margin-bottom:16px;
+}
+.detail .meta-grid .k{color:#9A8C66; font-family:'Menlo',monospace; font-size:11px; letter-spacing:.08em; align-self:center}
+.detail .meta-grid .v{color:#1a1f28; word-break:break-all}
+.detail .meta-grid .v a{color:#B8943C; text-decoration:none}
+.detail .meta-grid .v a:hover{text-decoration:underline}
+.detail .desc{
+  font-size:13.5px; color:#1a1f28; padding:12px 14px;
+  background:#FBF8EC; border:1px solid #E8E2D2; border-radius:4px; margin-bottom:16px;
+  white-space:pre-wrap;
+}
+.detail .tagrow{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px}
+.detail .tagrow .tg{
+  font-size:11px; padding:3px 8px; border-radius:99px;
+  background:#F4EBD3; color:#5C4A1F;
+}
+
+/* 액션 */
+.actions{display:flex; gap:10px; margin-top:18px; padding-top:18px; border-top:1px solid #E8E2D2}
+.actions textarea{
+  flex:1; padding:9px 11px; border:1px solid #C9BC8F; border-radius:4px;
+  font-size:13px; font-family:inherit; min-height:42px; resize:vertical;
+}
+.actions .btn{
+  font-size:13px; padding:9px 18px; border-radius:4px; cursor:pointer; border:1px solid #C9BC8F;
+  font-weight:600; white-space:nowrap;
+}
+.actions .approve{background:#0a7c3e; color:#fff; border-color:#0a7c3e}
+.actions .approve:hover{background:#076331}
+.actions .reject{background:#a23a3a; color:#fff; border-color:#a23a3a}
+.actions .reject:hover{background:#841f1f}
+.actions .btn:disabled{opacity:.4; cursor:not-allowed}
+
+/* 심사 이력 */
+.history{margin-top:22px; padding-top:18px; border-top:1px solid #E8E2D2}
+.history h3{font-size:12px; letter-spacing:.14em; color:#5C4A1F; margin-bottom:10px; font-family:'Menlo',monospace}
+.hrow{display:flex; gap:10px; padding:8px 0; border-top:1px dashed #E8E2D2; font-size:12.5px}
+.hrow:first-of-type{border-top:0}
+.hrow .d{font-family:'Menlo',monospace; color:#9A8C66; font-size:11px; min-width:130px}
+.hrow .who{font-weight:600; min-width:90px}
+.hrow .dec.approved{color:#0a7c3e}
+.hrow .dec.rejected{color:#a23a3a}
+.hrow .c{flex:1; color:#5C4A1F}
+
+/* 토스트 */
+.toast{
+  position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+  background:#1a1f28; color:#fff; padding:11px 22px; border-radius:5px;
+  font-size:13px; box-shadow:0 8px 28px rgba(0,0,0,.3); z-index:200;
+}
+
+.access-deny{
+  max-width:520px; margin:120px auto; padding:40px;
+  background:#fff; border-radius:6px; text-align:center;
+  border:1px solid #E8E2D2;
+}
+.access-deny h2{font-size:20px; margin-bottom:10px; color:#a23a3a}
+.access-deny p{font-size:14px; color:#5C4A1F; margin-bottom:18px}
+.access-deny a{color:#B8943C; text-decoration:none; font-weight:600}
+</style>
+</head>
+<body x-data="reviewApp()" x-init="boot()">
+
+<template x-if="auth.denied">
+  <div class="access-deny">
+    <h2>심사 권한이 없어요</h2>
+    <p>이 페이지는 멘토·관리자 계정만 접근할 수 있습니다.</p>
+    <a href="/lobby.html">← 로비로 돌아가기</a>
+  </div>
+</template>
+
+<template x-if="!auth.denied">
+<div class="wrap">
+
+  <div class="top">
+    <div>
+      <div class="ttl">작품 <b>심사 대시보드</b></div>
+      <div style="font-size:13px; color:#6a5a3a; margin-top:4px" x-text="`심사 대기 ${queue.length}건`"></div>
+    </div>
+    <div class="meta">
+      <span x-text="me?.name || ''"></span> 멘토
+      <a href="/lobby.html">로비 →</a>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <!-- 좌: 큐 -->
+    <div class="queue">
+      <h2>심사 대기 큐 <span class="cnt" x-text="`(${queue.length})`"></span></h2>
+      <template x-if="queue.length===0">
+        <div class="empty">심사 대기 작품이 없어요</div>
+      </template>
+      <template x-for="w in queue" :key="w.id">
+        <div class="qitem" :class="{active: selected?.id === w.id}" @click="select(w.id)">
+          <div class="qttl" x-text="w.title"></div>
+          <div class="qsub">
+            <span x-text="dateLabel(w.submitted_at)"></span>
+            <span class="qchip" :class="{under: w.status==='under_review'}"
+                  x-text="w.status==='under_review' ? '심사 중' : '대기'"></span>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <!-- 우: 디테일 -->
+    <div class="detail">
+      <template x-if="!selected">
+        <div class="ph">← 왼쪽 목록에서 작품을 선택하세요</div>
+      </template>
+
+      <template x-if="selected">
+        <div>
+          <div class="head">
+            <div class="thumb">
+              <template x-if="selected.thumbnail_url">
+                <img :src="selected.thumbnail_url" :alt="selected.title">
+              </template>
+              <template x-if="!selected.thumbnail_url">
+                <span class="holder" x-text="(selected.title||'?').charAt(0)"></span>
+              </template>
+            </div>
+            <div class="info">
+              <div class="t" x-text="selected.title"></div>
+              <div class="s" x-text="selected.summary || '소개 미입력'"></div>
+              <div class="by">제출: <span x-text="dateLabel(selected.submitted_at)"></span></div>
+            </div>
+          </div>
+
+          <div class="meta-grid">
+            <div class="k">카테고리</div>
+            <div class="v" x-text="selected.category || '(미지정)'"></div>
+            <div class="k">접속 URL</div>
+            <div class="v">
+              <a :href="selected.external_url" target="_blank" rel="noopener"
+                 x-text="selected.external_url || '(없음)'"></a>
+            </div>
+            <div class="k">상태</div>
+            <div class="v" x-text="selected.status"></div>
+          </div>
+
+          <template x-if="selected.stack_tags && selected.stack_tags.length">
+            <div class="tagrow">
+              <template x-for="t in selected.stack_tags" :key="t">
+                <span class="tg" x-text="t"></span>
+              </template>
+            </div>
+          </template>
+
+          <template x-if="selected.description">
+            <div class="desc" x-text="selected.description"></div>
+          </template>
+
+          <div class="actions">
+            <textarea x-model="reviewComment" placeholder="심사 메모·코멘트 (반려 시 필수)"></textarea>
+            <button class="btn approve" @click="approve()" :disabled="busy">승인</button>
+            <button class="btn reject" @click="reject()" :disabled="busy">반려</button>
+          </div>
+
+          <template x-if="reviews.length > 0">
+            <div class="history">
+              <h3>심사 이력 (<span x-text="reviews.length"></span>건)</h3>
+              <template x-for="h in reviews" :key="h.id">
+                <div class="hrow">
+                  <div class="d" x-text="dateLabel(h.created_at)"></div>
+                  <div class="who" x-text="h.reviewer_name || '?'"></div>
+                  <div class="dec" :class="h.decision" x-text="h.decision==='approved' ? '승인' : '반려'"></div>
+                  <div class="c" x-text="h.comment || ''"></div>
+                </div>
+              </template>
+            </div>
+          </template>
+        </div>
+      </template>
+    </div>
+  </div>
+</div>
+</template>
+
+<template x-if="toast">
+  <div class="toast" x-text="toast"></div>
+</template>
+
+<script>
+function reviewApp(){return{
+  me:null,
+  auth:{denied:false},
+  queue:[],
+  selected:null,
+  reviews:[],
+  reviewComment:'',
+  busy:false,
+  toast:'',
+
+  async api(path, opts={}){
+    const r = await fetch(path, {
+      method: opts.method || 'GET',
+      credentials: 'same-origin',
+      headers: opts.body ? {'Content-Type':'application/json'} : {},
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+    });
+    if(!r.ok){
+      let detail = '';
+      try{ detail = (await r.json())?.detail || ''; }catch(_){}
+      const err = new Error(detail || `HTTP ${r.status}`);
+      err.status = r.status; err.detail = detail;
+      throw err;
+    }
+    if(r.status===204) return null;
+    return await r.json();
+  },
+
+  async boot(){
+    try{
+      this.me = await this.api('/api/auth/me');
+    }catch(e){
+      if(e.status === 401){ location.href = '/'; return; }
+    }
+    await this.loadQueue();
+  },
+
+  async loadQueue(){
+    try{
+      const data = await this.api('/api/lab/works/pending');
+      this.queue = data?.items || [];
+    }catch(e){
+      if(e.status === 403){ this.auth.denied = true; return; }
+      this.flash('큐 로딩 실패');
+    }
+  },
+
+  async select(id){
+    this.busy = true;
+    this.reviewComment = '';
+    try{
+      this.selected = await this.api(`/api/lab/works/${id}/admin`);
+      this.reviews = await this.api(`/api/lab/works/${id}/reviews`);
+      // queue에서 상태도 동기화
+      const q = this.queue.find(x=>x.id===id);
+      if(q) q.status = this.selected.status;
+    }catch(e){ this.flash('상세 로딩 실패'); }
+    this.busy = false;
+  },
+
+  async approve(){
+    if(!this.selected || this.busy) return;
+    if(!confirm(`"${this.selected.title}" 작품을 승인할까요? 즉시 광장에 게재되고 출품자에게 100P 적립됩니다.`)) return;
+    this.busy = true;
+    try{
+      await this.api(`/api/lab/works/${this.selected.id}/approve`, {
+        method:'POST', body:{comment: this.reviewComment || null},
+      });
+      this.flash('승인 완료 · 출품자에게 +100P');
+      const sid = this.selected.id;
+      this.selected = null; this.reviews = [];
+      await this.loadQueue();
+      // 다음 항목 자동 선택
+      if(this.queue.length > 0) await this.select(this.queue[0].id);
+    }catch(e){ this.flash(e.detail || '승인 실패'); }
+    this.busy = false;
+  },
+
+  async reject(){
+    if(!this.selected || this.busy) return;
+    if(!this.reviewComment || this.reviewComment.trim().length < 2){
+      this.flash('반려 사유를 입력해 주세요'); return;
+    }
+    if(!confirm(`"${this.selected.title}" 작품을 반려할까요?\n학생은 사유를 보고 수정 후 재출품할 수 있어요.`)) return;
+    this.busy = true;
+    try{
+      await this.api(`/api/lab/works/${this.selected.id}/reject`, {
+        method:'POST', body:{reason: this.reviewComment.trim()},
+      });
+      this.flash('반려 완료 · 학생에게 사유 전달');
+      this.selected = null; this.reviews = []; this.reviewComment = '';
+      await this.loadQueue();
+      if(this.queue.length > 0) await this.select(this.queue[0].id);
+    }catch(e){ this.flash(e.detail || '반려 실패'); }
+    this.busy = false;
+  },
+
+  flash(msg){
+    this.toast = msg;
+    setTimeout(()=>{this.toast=''}, 2400);
+  },
+
+  dateLabel(s){
+    if(!s) return '';
+    try{
+      const d = new Date(s);
+      const m = String(d.getMonth()+1).padStart(2,'0');
+      const day = String(d.getDate()).padStart(2,'0');
+      const hh = String(d.getHours()).padStart(2,'0');
+      const mm = String(d.getMinutes()).padStart(2,'0');
+      return `${d.getFullYear()}.${m}.${day} ${hh}:${mm}`;
+    }catch(_){ return s }
+  },
+}}
+</script>
+
+</body>
+</html>

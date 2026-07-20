@@ -2,7 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="/assets/mobile.css">
+<script defer src="/assets/mobile.js"></script>
 <title>로비 · 케빈샘AI코딩학원</title>
 <link rel="icon" type="image/png" href="assets/favicon/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon/favicon.png">
@@ -11,7 +13,12 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="assets/app.css">
 <script defer src="assets/sound.js"></script>
+<script defer src="assets/bgm.js"></script>
+<script defer src="/assets/help-kevin.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
 <style>
 *{box-sizing:border-box}
 html,body{overflow:hidden}
@@ -29,7 +36,7 @@ body::before{
 }
 body::after{
   content:""; position:fixed; inset:0; pointer-events:none; z-index:1;
-  background:radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,.55) 100%);
+  background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.30) 100%);
 }
 
 /* ===== 헤더 (shell-top + 자산/벨/기어) ===== */
@@ -50,13 +57,13 @@ body::after{
   font-weight:800; font-size:16px;
   box-shadow:inset 0 0 12px rgba(63,215,201,.15);
 }
-.lobby-top .brand .name b{font-size:14px;letter-spacing:.1em;color:var(--ink-hi);display:block;line-height:1.15;font-weight:800;font-family:'Pretendard',sans-serif}
-.lobby-top .brand .name span{font-size:9.5px;letter-spacing:.46em;color:var(--ink-low);font-family:'Pretendard',sans-serif}
+.lobby-top .brand .name b{font-size:15px;letter-spacing:.1em;color:var(--ink-hi);display:block;line-height:1.15;font-weight:800;font-family:'Pretendard',sans-serif}
+.lobby-top .brand .name span{font-size:10.5px;letter-spacing:.46em;color:var(--ink-low);font-family:'Pretendard',sans-serif}
 
 .gnb{display:flex;align-items:center;gap:6px}
 .gnb a{
-  font-family:'Teko',sans-serif; font-size:13px; letter-spacing:.32em;
-  padding:8px 14px; color:var(--ink-low); border-radius:3px;
+  font-family:'Teko',sans-serif; font-size:15px; letter-spacing:.32em;
+  padding:9px 16px; color:var(--ink-low); border-radius:3px;
   text-decoration:none; transition:color .15s, background .15s;
 }
 .gnb a:hover{color:var(--ink-hi); background:rgba(255,255,255,.04)}
@@ -69,15 +76,36 @@ body::after{
 }
 
 .lobby-top .right{display:flex;align-items:center;gap:14px}
+/* 헤더 인사 — Phase 1 */
+.greet{
+  display:flex; flex-direction:column; align-items:flex-end; gap:2px;
+  padding-right:6px; margin-right:4px;
+  border-right:1px solid var(--line); padding-right:14px;
+}
+.greet .hi{font-size:15px; color:var(--ink); font-weight:500; line-height:1.2}
+.greet .hi .who{color:var(--ink-hi); font-weight:700}
+.greet .meta{
+  display:flex; align-items:center; gap:6px;
+  font-family:'JetBrains Mono',monospace; font-size:11px;
+  color:var(--ink-low); letter-spacing:.16em;
+}
+.greet .meta .sep{opacity:.5}
+.greet .meta .role{color:var(--cyan)}
+@media (max-width:900px){ .greet{display:none} }
 .cur{
-  display:inline-flex; align-items:center; gap:6px;
-  padding:7px 12px;
+  display:inline-flex; align-items:center; gap:7px;
+  padding:8px 13px;
   background:rgba(12,16,25,.7); border:1px solid var(--line-2); border-radius:3px;
   font-family:'JetBrains Mono',monospace;
+  text-decoration:none; cursor:pointer;
+  transition:border-color .15s, background .15s, transform .12s;
 }
-.cur svg{width:14px;height:14px;flex-shrink:0}
-.cur .v{font-size:13px;font-weight:700;color:var(--ink-hi);letter-spacing:.02em}
-.cur .lab{font-size:9.5px;letter-spacing:.18em;color:var(--ink-low);margin-left:2px}
+a.cur:hover{ border-color:var(--cyan); background:rgba(63,215,201,.08); transform:translateY(-1px) }
+a.cur.c:hover{ border-color:#FFE375; background:rgba(255,227,117,.08) }
+a.cur.w:hover{ border-color:#FF7DA0; background:rgba(255,125,160,.08) }
+.cur svg{width:15px;height:15px;flex-shrink:0}
+.cur .v{font-size:15px;font-weight:700;color:var(--ink-hi);letter-spacing:.02em}
+.cur .lab{font-size:11px;letter-spacing:.18em;color:var(--ink-low);margin-left:2px}
 .cur.p{ color:var(--cyan) } .cur.p svg{color:var(--cyan)}
 .cur.c{ color:#FFE375 } .cur.c svg{color:#FFE375}
 .cur.w{ color:#FF7DA0 } .cur.w svg{color:#FF7DA0}
@@ -89,6 +117,24 @@ body::after{
   transition:color .15s, border-color .15s;
 }
 .iconbtn:hover{color:var(--cyan); border-color:var(--cyan)}
+
+/* 로그아웃 버튼 — 명확한 텍스트 + 아이콘 */
+.logoutbtn{
+  display:flex; align-items:center; gap:7px;
+  padding:9px 14px;
+  background:rgba(255,107,107,.08);
+  border:1px solid rgba(255,107,107,.4); border-radius:3px;
+  color:#FF8B8B;
+  font-family:'Pretendard',sans-serif; font-size:12px; font-weight:600;
+  letter-spacing:.04em; cursor:pointer;
+  transition:background .15s, border-color .15s, color .15s, transform .12s;
+}
+.logoutbtn:hover{
+  background:rgba(255,107,107,.18);
+  border-color:#FF6B6B; color:#FFB0B0;
+  transform:translateY(-1px);
+}
+.logoutbtn svg{flex-shrink:0}
 .iconbtn .dot{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--cyan);top:7px;right:7px;box-shadow:0 0 6px var(--cyan)}
 
 /* ===== 본문 그리드 ===== */
@@ -103,7 +149,7 @@ body::after{
 }
 
 /* ===== 좌측 패널 ===== */
-.left-panel{display:flex;flex-direction:column;gap:14px;min-height:0;overflow:hidden}
+.left-panel{display:flex;flex-direction:column;gap:14px;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
 .card{
   position:relative;
   background:linear-gradient(165deg, rgba(18,24,32,.85), rgba(8,12,18,.92));
@@ -122,18 +168,111 @@ body::after{
   border-bottom:1px solid var(--line);
 }
 .card .head .label{
-  display:flex; align-items:center; gap:8px;
-  font-family:'Teko',sans-serif; font-size:12px; letter-spacing:.4em; color:var(--ink-low);
+  display:flex; align-items:center; gap:9px;
+  font-family:'Teko',sans-serif; font-size:14px; letter-spacing:.4em; color:var(--ink-low);
 }
-.card .head .label::before{content:"";width:3px;height:14px;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
-.card .head .num{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--cyan); font-weight:700}
+.card .head .label::before{content:"";width:3px;height:16px;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+.card .head .num{font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--cyan); font-weight:700}
 
 /* 캐릭터 카드 */
 .agent-card{padding:18px}
 .agent-card .id-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.agent-card .id-row .id{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.28em;color:var(--ink-low)}
+.agent-card .id-row .id{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.28em;color:var(--ink-low)}
 .agent-card .id-row .id b{color:var(--cyan)}
-.agent-card .id-row .tier{font-family:'Teko',sans-serif;font-size:11px;letter-spacing:.32em;color:var(--cyan);padding:3px 8px;border:1px solid rgba(63,215,201,.4);background:rgba(63,215,201,.08);border-radius:2px}
+.agent-card .id-row .tier{font-family:'Teko',sans-serif;font-size:13px;letter-spacing:.32em;color:var(--cyan);padding:4px 10px;border:1px solid rgba(63,215,201,.4);background:rgba(63,215,201,.08);border-radius:2px}
+
+/* ── 티어 뱃지 — 시안/골드 두 톤만, 깔끔 ── */
+.tier-badge{
+  font-family:'Pretendard','Apple SD Gothic Neo',sans-serif;
+  font-size:12px; font-weight:700; letter-spacing:.06em;
+  padding:5px 11px; border-radius:3px; text-decoration:none;
+  border:1px solid currentColor; background:rgba(0,0,0,.25);
+  display:inline-flex; align-items:center; gap:6px;
+  transition: transform .15s, box-shadow .15s;
+}
+.tier-badge::before{
+  content:''; width:7px; height:7px; border-radius:50%;
+  background: currentColor; box-shadow: 0 0 5px currentColor;
+}
+.tier-badge:hover{ transform:translateY(-1px) }
+.tier-badge.t-seed,
+.tier-badge.t-bronze{ color:#3FD7C9; opacity:.75 }
+.tier-badge.t-silver,
+.tier-badge.t-gold{ color:#3FD7C9 }
+.tier-badge.t-platinum,
+.tier-badge.t-diamond{
+  color:#F4C430; background:rgba(244,196,48,.10);
+  box-shadow: 0 0 14px rgba(244,196,48,.28);
+}
+.tier-badge.t-diamond::before{ animation: tier-pulse 2s ease-in-out infinite; }
+@keyframes tier-pulse{ 0%,100%{filter:brightness(1)} 50%{filter:brightness(1.5)} }
+
+/* ── 연속 출석 칩 ── */
+.agent-card .streak-row{ margin-top:7px }
+.streak-chip{
+  display:inline-flex; align-items:center; gap:5px;
+  font-size:11.5px; font-weight:700; letter-spacing:.02em;
+  padding:3px 8px; border-radius:10px;
+  background:rgba(255,158,61,.14); color:#FFB87D;
+  border:1px solid rgba(255,158,61,.45);
+}
+.streak-chip.st-7{
+  background:rgba(244,196,48,.18); color:#F4C430; border-color:rgba(244,196,48,.6);
+  box-shadow: 0 0 10px rgba(244,196,48,.25);
+}
+.streak-chip.st-30{
+  background:rgba(255,125,160,.18); color:#FF7DA0; border-color:rgba(255,125,160,.65);
+  box-shadow: 0 0 12px rgba(255,125,160,.4); animation: streak-pulse 1.8s ease-in-out infinite;
+}
+@keyframes streak-pulse{ 0%,100%{filter:brightness(1)} 50%{filter:brightness(1.3)} }
+
+/* ── 오늘의 활동 목표 진행바 ── */
+.daily-goal{ margin-top:14px; padding-top:12px; border-top:1px dashed var(--line-2) }
+.daily-goal .dg-label{
+  display:flex; justify-content:space-between; align-items:baseline;
+  font-size:11.5px; color:var(--ink-low); margin-bottom:6px; letter-spacing:.04em;
+}
+.daily-goal .dg-label .tnum{ color:var(--cyan); font-family:'JetBrains Mono',monospace; font-weight:700 }
+.dg-bar i{
+  background:linear-gradient(90deg, var(--cyan), var(--cyan-soft));
+  box-shadow:0 0 8px var(--cyan);
+}
+.dg-bar.done i{
+  background:linear-gradient(90deg, #F4C430, #FFE375);
+  box-shadow:0 0 12px rgba(244,196,48,.6);
+}
+.daily-goal .dg-hint{
+  margin-top:6px; font-size:11px; color:#F4C430; font-weight:700; text-align:center;
+  letter-spacing:.04em;
+  animation: dg-pop 1.4s ease-out;
+}
+@keyframes dg-pop{ from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none} }
+
+/* ── +P 적립 토스트 (point-card 위에 슬라이드) ── */
+.point-card{ overflow:hidden }
+.point-card.pop{
+  border-color: currentColor !important;
+  box-shadow: 0 0 18px rgba(63,215,201,.35), inset 0 0 0 1px currentColor;
+}
+.point-card.p.pop{ box-shadow: 0 0 18px rgba(63,215,201,.45), inset 0 0 0 1px currentColor }
+.point-card.c.pop{ box-shadow: 0 0 18px rgba(255,227,117,.45), inset 0 0 0 1px currentColor }
+.point-card.w.pop{ box-shadow: 0 0 18px rgba(255,125,160,.45), inset 0 0 0 1px currentColor }
+.pop-toast{
+  position:absolute; top:8px; right:10px;
+  font-family:'JetBrains Mono',monospace; font-weight:800; font-size:14px;
+  color: currentColor;
+  padding:2px 8px; border-radius:2px;
+  background:rgba(0,0,0,.5); border:1px solid currentColor;
+  animation: pop-in .45s cubic-bezier(.2,.9,.3,1.5), pop-out .4s 1.7s ease-in forwards;
+  pointer-events:none;
+}
+@keyframes pop-in{
+  from{opacity:0; transform:translateY(8px) scale(.7)}
+  to{opacity:1; transform:none}
+}
+@keyframes pop-out{
+  to{opacity:0; transform:translateY(-8px) scale(.95)}
+}
 .agent-card .portrait-row{display:flex;gap:12px;align-items:flex-start}
 .agent-card .portrait{
   width:74px;height:84px; flex-shrink:0;
@@ -141,13 +280,14 @@ body::after{
   border:1px solid var(--line-2);
   background:rgba(0,0,0,.4);
 }
-.agent-card .portrait img,.agent-card .portrait svg{width:100%;height:100%;object-fit:cover;display:block}
+.agent-card .portrait img,.agent-card .portrait svg{width:100%;height:100%;object-fit:cover;display:block;animation:miniBreath 4.6s ease-in-out infinite;transform-origin:50% 70%}
+@keyframes miniBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.018)}}
 .agent-card .info{flex:1;min-width:0}
-.agent-card .info .name{font-family:'Teko',sans-serif;font-size:28px;color:var(--ink-hi);line-height:1;letter-spacing:.04em}
-.agent-card .info .trait{font-size:11px;color:var(--cyan);letter-spacing:.18em;margin-top:3px;font-weight:600}
-.agent-card .info .nick{font-size:13px;color:var(--ink);margin-top:6px}
-.agent-card .exp-row{margin-top:14px}
-.agent-card .exp-row .label{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ink-low);margin-bottom:5px;letter-spacing:.06em}
+.agent-card .info .name{font-family:'Teko',sans-serif;font-size:34px;color:var(--ink-hi);line-height:1;letter-spacing:.04em}
+.agent-card .info .trait{font-size:13px;color:var(--cyan);letter-spacing:.18em;margin-top:4px;font-weight:600}
+.agent-card .info .nick{font-size:15px;color:var(--ink);margin-top:7px}
+.agent-card .exp-row{margin-top:16px}
+.agent-card .exp-row .label{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-low);margin-bottom:6px;letter-spacing:.06em}
 .agent-card .exp-row .label .val{color:var(--cyan)}
 .bar-bg{height:4px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;position:relative}
 .bar-bg i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--cyan),var(--cyan-soft));box-shadow:0 0 8px var(--cyan);transition:width 1.2s ease;border-radius:2px}
@@ -174,19 +314,142 @@ body::after{
 .assets .a.c .v{color:#FFE375}
 .assets .a.w .v{color:#FF7DA0}
 
+/* 포인트 큰 카드 (좌측 패널, AGENT 카드 아래) */
+.point-stack{ display:flex; flex-direction:column; gap:10px; }
+.point-card{
+  position:relative;
+  display:flex; align-items:center; gap:12px;
+  padding:14px 16px;
+  background:linear-gradient(165deg, rgba(18,24,32,.85), rgba(8,12,18,.95));
+  border:1px solid var(--line-2); border-radius:4px;
+  text-decoration:none; color:inherit;
+  transition: border-color .15s, transform .15s;
+}
+.point-card::before{
+  content:""; position:absolute; top:-1px; left:-1px;
+  width:12px; height:12px;
+  border-top:1px solid currentColor; border-left:1px solid currentColor;
+  opacity:.45;
+}
+.point-card:hover{ transform:translateY(-1px) }
+.point-card .badge{
+  width:42px; height:42px; flex-shrink:0;
+  display:grid; place-items:center;
+  border-radius:3px; font-family:'Teko',sans-serif; font-size:22px; font-weight:700;
+  letter-spacing:0; color: currentColor;
+  border:1px solid currentColor; background:rgba(0,0,0,.3);
+  box-shadow: inset 0 0 12px rgba(0,0,0,.4);
+}
+.point-card .body{ flex:1; min-width:0 }
+.point-card .body .row1{
+  display:flex; align-items:baseline; justify-content:space-between; gap:8px;
+}
+.point-card .body .lab{
+  font-family:'Teko',sans-serif; font-size:13px; letter-spacing:.28em;
+  color:var(--ink-low); text-transform:uppercase;
+}
+.point-card .body .val{
+  font-family:'JetBrains Mono',monospace; font-weight:700;
+  font-size:26px; line-height:1; color: currentColor;
+  letter-spacing:.01em;
+}
+.point-card .body .desc{
+  margin-top:6px; font-size:11.5px; color:var(--ink-low); line-height:1.45;
+}
+.point-card.p{ color: var(--cyan) }
+.point-card.p:hover{ border-color: var(--cyan) }
+.point-card.c{ color: #FFE375 }
+.point-card.c:hover{ border-color: #FFE375 }
+.point-card.w{ color: #FF7DA0 }
+.point-card.w:hover{ border-color: #FF7DA0 }
+/* FUTURE STACK 게임 진입 카드 — 골드+시안 그라데이션, 도드라지게 */
+.point-card.fs{
+  color: #F4C430;
+  border-color: rgba(244,196,48,.45);
+  background:
+    linear-gradient(135deg, rgba(63,215,201,.10), rgba(244,196,48,.10)),
+    linear-gradient(165deg, rgba(18,24,32,.85), rgba(8,12,18,.95));
+  box-shadow: 0 0 14px rgba(244,196,48,.18), inset 0 0 0 1px rgba(244,196,48,.10);
+}
+.point-card.fs:hover{
+  border-color: #F4C430;
+  box-shadow: 0 0 22px rgba(244,196,48,.45), inset 0 0 0 1px rgba(244,196,48,.30);
+  transform: translateY(-2px);
+}
+.point-card.fs .badge{
+  font-size:24px; line-height:1;
+  background: rgba(244,196,48,.10);
+  border-color: rgba(244,196,48,.55);
+}
+.point-card.fs .body .lab{
+  color: #F4C430; font-weight:700; letter-spacing:.16em;
+}
+.point-card.fs .play-arrow{
+  font-family:'Teko',sans-serif; font-size:15px; letter-spacing:.20em;
+  color: #3FD7C9;
+  animation: fs-arrow-pulse 1.8s ease-in-out infinite;
+}
+@keyframes fs-arrow-pulse{
+  0%,100%{ opacity:.7; transform:translateX(0) }
+  50%{ opacity:1; transform:translateX(3px) }
+}
+.point-card.fs .desc .soon{
+  color:#F4C430; border-color:#F4C430;
+}
+.point-card .body .lab{ color: var(--ink-low) }
+.point-card .soon{
+  font-family:'JetBrains Mono',monospace; font-size:9.5px;
+  letter-spacing:.18em; color: currentColor;
+  padding:2px 6px; border:1px solid currentColor; border-radius:2px;
+  opacity:.85;
+}
+
+/* ── 건의·오류 신고 진입 (작게) ── */
+.feedback-entry{
+  display:flex; align-items:center; gap:10px;
+  padding:11px 14px; border-radius:5px;
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.08);
+  color:#9aa3b3; text-decoration:none;
+  font-family:'Pretendard',sans-serif; font-size:12.5px; font-weight:600;
+  transition:border-color .15s, color .15s, background .15s;
+}
+.feedback-entry:hover{
+  border-color:rgba(63,215,201,.4); color:#3FD7C9;
+  background:rgba(63,215,201,.06);
+}
+.feedback-entry .ic{ display:inline-flex; align-items:center }
+.feedback-entry .lab{ flex:1 }
+.feedback-entry .arrow{ font-family:'Teko',sans-serif; font-size:16px; opacity:.6 }
+
 /* 시즌 카드 */
-.season-row{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ink-low);margin:8px 0 5px;letter-spacing:.06em}
+.season-row{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-low);margin:8px 0 6px;letter-spacing:.06em}
 .season-row .val{color:#F4C430}
 .season .bar-bg i{background:linear-gradient(90deg,#E0A85A,#F4C430);box-shadow:0 0 8px rgba(244,196,48,.6)}
-.season .note{font-size:10px;color:var(--ink-low);margin-top:8px;letter-spacing:.04em}
+.season .note{font-size:12px;color:var(--ink-low);margin-top:10px;letter-spacing:.04em}
+/* 오늘 리포트 CTA */
+.report-cta{
+  display:flex; align-items:center; gap:12px;
+  padding:14px 16px; text-decoration:none;
+  background:linear-gradient(165deg, rgba(177,155,255,.08), rgba(63,215,201,.04));
+  border:1px solid rgba(177,155,255,.4);
+  transition:border-color .15s, transform .15s, background .15s;
+}
+.report-cta:hover{ border-color:#B19BFF; transform:translateY(-1px); background:linear-gradient(165deg, rgba(177,155,255,.16), rgba(63,215,201,.08)) }
+.report-cta .report-icon{font-size:22px; flex-shrink:0}
+.report-cta .report-ttl{font-family:'Teko',sans-serif; font-size:15px; letter-spacing:.32em; color:#B19BFF}
+.report-cta .report-sub{font-size:11px; color:var(--ink-low); margin-top:3px; letter-spacing:.02em}
+.report-cta .report-arrow{margin-left:auto; color:var(--ink-low); transition:color .15s, transform .15s}
+.report-cta:hover .report-arrow{color:#B19BFF; transform:translateX(3px)}
 
 /* ===== 중앙 히어로 ===== */
 .hero-stage{
   position:relative;
   display:flex; flex-direction:column;
   background:
-    radial-gradient(closest-side at 50% 35%, rgba(63,215,201,.12), transparent 65%),
-    linear-gradient(180deg, rgba(12,16,25,.5), rgba(7,10,16,.85));
+    radial-gradient(ellipse 70% 40% at 50% 18%, rgba(155,200,220,.14), transparent 70%),
+    radial-gradient(ellipse 80% 50% at 50% 95%, rgba(63,215,201,.10), transparent 75%),
+    linear-gradient(180deg, rgba(20,28,40,.85) 0%, rgba(14,20,30,.9) 60%, rgba(10,14,22,.95) 100%);
   border:1px solid var(--line-2);
   border-radius:4px;
   overflow:hidden;
@@ -217,27 +480,83 @@ body::after{
 .hero-stage .hud-corner.tr b{color:var(--cyan);font-weight:600}
 
 .hero-area{
-  flex:1; position:relative; display:flex; align-items:flex-end; justify-content:center;
-  min-height:0; padding-top:30px;
+  flex:1; position:relative; display:flex; align-items:stretch; justify-content:center;
+  min-height:0; padding-top:20px;
 }
 .hero-area .aura{
-  position:absolute; top:15%; left:50%; transform:translateX(-50%);
-  width:55%; height:65%;
+  position:absolute; top:14%; left:50%; transform:translateX(-50%);
+  width:55%; height:60%;
   background:radial-gradient(closest-side, rgba(63,215,201,.18), transparent 70%);
   filter:blur(40px);
   animation:auraPulse 5s ease-in-out infinite;
+  pointer-events:none; z-index:1;
 }
-@keyframes auraPulse{0%,100%{opacity:.5}50%{opacity:1}}
-.hero-area .body{
-  position:relative; z-index:3;
-  max-height:62vh; cursor:pointer;
-  filter:drop-shadow(0 30px 60px rgba(0,0,0,.7)) drop-shadow(0 0 80px rgba(63,215,201,.12));
-  animation:floatChar 6s ease-in-out infinite;
-  transition:transform .25s;
+@keyframes auraPulse{0%,100%{opacity:.55}50%{opacity:.85}}
+/* three.js 캔버스 컨테이너 */
+.hero3d{
+  position:absolute; inset:0; z-index:2;
+  display:block;
+  /* 기본 배경 — 데이터 속성 없을 때 폴백 */
+  background:
+    radial-gradient(ellipse 60% 80% at 50% 55%, rgba(63,215,201,.18) 0%, rgba(63,215,201,.06) 35%, transparent 75%),
+    radial-gradient(circle at 50% 40%, #182030 0%, #0c1018 60%, #070a10 100%);
 }
-@keyframes floatChar{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-.hero-area .body:hover{filter:drop-shadow(0 30px 60px rgba(0,0,0,.7)) drop-shadow(0 0 100px rgba(63,215,201,.3))}
-.hero-area .body img,.hero-area .body > div{max-height:62vh;width:auto;display:block}
+.hero3d canvas{display:block; width:100% !important; height:100% !important; position:relative; z-index:2}
+
+/* ===== 에이전트별 공군 비행장 배경 (각 캐릭터 테마색 기반 하늘+활주로 그라데이션) ===== */
+/* 공통 활주로 레이어 (하단) + 각 에이전트별 하늘색만 다름 */
+.hero-area[data-theme] .hero3d{
+  background:
+    /* 활주로 (하단 어두운 띠) */
+    linear-gradient(to bottom, transparent 65%, rgba(20,22,28,.65) 72%, rgba(8,10,14,.95) 100%),
+    /* 활주로 노란 라인 (희미) */
+    repeating-linear-gradient(to right, transparent 0 60px, rgba(244,196,48,.25) 60px 90px, transparent 90px 150px),
+    /* 지평선 글로우 */
+    linear-gradient(to bottom, transparent 55%, var(--sky-horizon, rgba(255,170,100,.4)) 64%, transparent 72%),
+    /* 하늘 (메인) */
+    linear-gradient(to bottom, var(--sky-top, #FF8c5a) 0%, var(--sky-mid, #FFC78C) 35%, var(--sky-bot, #6B4C8C) 60%, #0a0d14 95%);
+}
+.hero-area[data-theme="청록"] .hero3d{ --sky-top:#1a4a6e; --sky-mid:#3FD7C9; --sky-bot:#0a1a30; --sky-horizon:rgba(63,215,201,.45) }   /* 미나 — 새벽 해군기지 */
+.hero-area[data-theme="보라"] .hero3d{ --sky-top:#2a1a55; --sky-mid:#7C7DE8; --sky-bot:#3a1f5a; --sky-horizon:rgba(180,140,255,.45) }  /* 노바 — 황혼 우주항공기지 */
+.hero-area[data-theme="로즈"] .hero3d{ --sky-top:#4a1a30; --sky-mid:#FF7DA0; --sky-bot:#2a0f1f; --sky-horizon:rgba(255,180,200,.45) }  /* 루나 — 노을 사막기지 */
+.hero-area[data-theme="블루"] .hero3d{ --sky-top:#0d2540; --sky-mid:#5AA8FF; --sky-bot:#0a1830; --sky-horizon:rgba(150,200,255,.5) }   /* 코드 — 야간 전략기지 */
+.hero-area[data-theme="골드"] .hero3d{ --sky-top:#3a2510; --sky-mid:#F4C430; --sky-bot:#5a3015; --sky-horizon:rgba(255,210,120,.55) }  /* 레이 — 황금 노을 시범비행기지 */
+.hero-area[data-theme="그린"] .hero3d{ --sky-top:#1a3a25; --sky-mid:#5FE08A; --sky-bot:#0f2818; --sky-horizon:rgba(140,220,180,.5) }   /* 핀 — 정글 비행장 */
+.hero-area[data-theme="주황"] .hero3d{ --sky-top:#5a2510; --sky-mid:#FF9E3D; --sky-bot:#3a1810; --sky-horizon:rgba(255,140,80,.6) }    /* 블레이즈 — 사막 전투기지 */
+.hero-area[data-theme="라벤더"] .hero3d{ --sky-top:#2a2040; --sky-mid:#B19BFF; --sky-bot:#1a1530; --sky-horizon:rgba(200,180,255,.5) } /* 아씨 — 새벽 첩보기지 */
+.hero-area[data-theme="민트"] .hero3d{ --sky-top:#0d3a30; --sky-mid:#3FE0B8; --sky-bot:#0a2a25; --sky-horizon:rgba(120,230,200,.5) }   /* 모모 — 북유럽 빙하기지 */
+
+/* 상반신 카드 클릭 가능 표시 */
+.portrait-click{cursor:pointer; transition:filter .15s, transform .15s}
+.portrait-click:hover{filter:brightness(1.15) drop-shadow(0 0 8px rgba(63,215,201,.35))}
+.agent-card .portrait.portrait-click:hover{transform:scale(1.02)}
+.agent-card .info.portrait-click:hover .name{color:var(--cyan)}
+.hero3d-loading{
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  z-index:4; pointer-events:none;
+  font-family:'Teko',sans-serif; font-size:18px; letter-spacing:.32em;
+  color:var(--cyan); text-shadow:0 0 12px rgba(63,215,201,.5);
+  transition:opacity .5s;
+}
+.hero3d-loading.gone{opacity:0}
+/* 애니메이션 전환 버튼 (하단 좌측, CTA dock 위) */
+.anim-dock{
+  position:absolute; bottom:14px; left:50%; transform:translateX(-50%);
+  z-index:6; display:flex; gap:8px; pointer-events:auto;
+}
+.anim-btn{
+  background:rgba(12,16,25,.85); color:var(--ink); cursor:pointer;
+  border:1px solid var(--line-2); border-radius:2px;
+  padding:8px 18px; font-family:'Teko',sans-serif; font-size:14px;
+  letter-spacing:.32em; transition:all .15s;
+  backdrop-filter:blur(8px);
+}
+.anim-btn:hover{color:var(--cyan); border-color:var(--cyan); background:rgba(63,215,201,.08)}
+.anim-btn.on{color:var(--cyan); border-color:var(--cyan); box-shadow:0 0 10px rgba(63,215,201,.3); background:rgba(63,215,201,.1)}
+.anim-btn.disabled,.anim-btn:disabled{opacity:.35; cursor:not-allowed; color:var(--ink-dim)}
+.anim-btn.disabled:hover,.anim-btn:disabled:hover{color:var(--ink-dim); border-color:var(--line-2); background:rgba(12,16,25,.85); box-shadow:none}
+.anim-btn.capture-btn{color:var(--gold); border-color:rgba(244,196,48,.35)}
+.anim-btn.capture-btn:hover{color:var(--gold); border-color:var(--gold); background:rgba(244,196,48,.08); box-shadow:0 0 10px rgba(244,196,48,.3)}
 
 .hero-name{
   position:absolute; right:20px; bottom:16px; z-index:8;
@@ -249,11 +568,99 @@ body::after{
 /* CTA 도크 */
 .cta-dock{
   position:relative; z-index:6;
-  display:grid; grid-template-columns: 1fr 1.8fr 1fr;
-  gap:12px;
-  padding:14px;
+  display:grid; grid-template-columns: 1fr 1fr 1fr;
+  gap:14px;
+  padding:14px clamp(14px, 2vw, 24px) 16px;
   background:rgba(7,10,16,.4);
   border-top:1px solid var(--line);
+}
+.cta-main.solo{ padding:18px 20px; gap:5px; }
+.cta-main.solo .t1{ font-size:18px; letter-spacing:.18em; font-weight:800; white-space:nowrap }
+.cta-main.solo .t2{ font-size:12px; opacity:.85 }
+
+/* ───── 사이드 진입 카드 — 진지한 디자인, 단색 ───── */
+.cta-side{
+  --accent:#3FD7C9;
+  --accent-soft:rgba(63,215,201,.14);
+  --accent-bd:rgba(63,215,201,.38);
+  position:relative;
+  display:grid; grid-template-columns:56px 1fr; gap:16px; align-items:center;
+  padding:18px 20px;
+  background:rgba(14,18,26,.95);   /* 솔리드 다크 — 그라데이션 제거 */
+  border:1px solid var(--line-2); border-radius:4px;
+  text-decoration:none; color:var(--ink-hi); overflow:hidden;
+  transition:border-color .2s, background .2s, transform .2s, box-shadow .2s;
+}
+.cta-side::before{
+  content:""; position:absolute; top:-1px; left:-1px;
+  width:18px; height:18px;
+  border-top:1.5px solid var(--accent); border-left:1.5px solid var(--accent); opacity:.7;
+  transition:width .2s, height .2s, opacity .2s;
+}
+.cta-side:hover{
+  border-color:var(--accent);
+  background:rgba(18,22,30,.98);
+  transform:translateY(-2px);
+  box-shadow:0 14px 30px rgba(0,0,0,.45);
+}
+.cta-side:hover::before{ width:26px; height:26px; opacity:1 }
+
+.cta-side .ic{
+  display:grid; place-items:center;
+  width:56px; height:56px;
+  background:rgba(7,10,16,.85);    /* 솔리드 — 그라데이션 제거 */
+  border:1px solid var(--accent-bd);
+  border-radius:5px; color:var(--accent);
+  transition:transform .2s, border-color .2s;
+}
+.cta-side .ic svg{ width:26px; height:26px; display:block }
+.cta-side:hover .ic{ transform:scale(1.06); border-color:var(--accent) }
+
+.cta-side .info{ display:flex; flex-direction:column; gap:4px; min-width:0 }
+.cta-side .top-line{
+  font-family:'Teko',sans-serif; font-size:11px; letter-spacing:.42em; color:var(--accent);
+}
+.cta-side .l1{
+  font-family:'Pretendard',sans-serif; font-size:19px; font-weight:800; letter-spacing:.01em;
+  color:var(--ink-hi); line-height:1.1;
+  display:flex; align-items:center; gap:8px;
+}
+.cta-side .l1 .arrow{ margin-left:auto; color:var(--accent); font-size:20px; transition:transform .2s }
+.cta-side:hover .l1 .arrow{ transform:translateX(5px) }
+.cta-side .l2{
+  display:flex; align-items:center; gap:7px; flex-wrap:wrap;
+  font-size:12px; color:var(--ink-low); letter-spacing:.01em; line-height:1.4;
+}
+.cta-side .badge{
+  display:inline-flex; align-items:center;
+  padding:2px 6px; font-family:'JetBrains Mono',monospace; font-size:9.5px; letter-spacing:.14em;
+  background:rgba(255,255,255,.05); color:var(--ink); border-radius:2px; font-weight:600;
+}
+
+/* 메이커 광장 — 시안 */
+.cta-side.plaza{ }
+
+/* 나의 연구실 — 골드 액센트 (corner 우상단으로 거울) */
+.cta-side.lab{
+  --accent:#F4C430;
+  --accent-soft:rgba(244,196,48,.14);
+  --accent-bd:rgba(244,196,48,.4);
+}
+.cta-side.lab::before{ left:auto; right:-1px; border-left:0; border-right:1.5px solid var(--accent) }
+.cta-side.lab:hover::before{ width:26px; height:26px }
+
+@media (max-width:980px){
+  .cta-dock{ gap:10px; padding:12px clamp(12px,1.5vw,20px) }
+  .cta-side{padding:14px 16px; grid-template-columns:48px 1fr; gap:12px}
+  .cta-side .ic{width:48px;height:48px}
+  .cta-side .ic svg{width:22px;height:22px}
+  .cta-side .l1{font-size:16px}
+  .cta-main.solo{padding:18px 20px}
+  .cta-main.solo .t1{font-size:20px}
+}
+@media (max-width:680px){
+  .cta-dock{ grid-template-columns:1fr; gap:10px }
+  .cta-main.solo .t1{font-size:22px} .cta-main.solo .t2{font-size:13px}
 }
 .cta-side{
   display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:3px;
@@ -297,6 +704,82 @@ body::after{
   box-shadow:0 14px 36px rgba(63,215,201,.32), inset 0 1px 0 rgba(255,255,255,.45);
 }
 .cta-main:hover{transform:translateY(-2px); box-shadow:0 20px 44px rgba(63,215,201,.48), inset 0 1px 0 rgba(255,255,255,.55)}
+.cta-main.disabled{
+  cursor:not-allowed; pointer-events:none;
+  background:linear-gradient(135deg, #1c2230 0%, #15192a 100%);
+  color:var(--ink-low);
+  box-shadow:none; transform:none;
+  border:1px dashed var(--line-2);
+}
+.cta-main.disabled .t1{color:var(--ink-dim)}
+.cta-main.disabled .t2{color:var(--ink-low); opacity:.85}
+/* 자유 연습 모드: 활성이지만 정규 수업과 구분되는 서브 스타일 */
+.cta-main.free{
+  background:linear-gradient(135deg, rgba(20,28,40,.9) 0%, rgba(12,18,28,.95) 100%);
+  color:var(--ink-hi);
+  border:1px solid rgba(63,215,201,.45);
+  box-shadow:0 10px 26px rgba(0,0,0,.4), inset 0 1px 0 rgba(63,215,201,.12);
+}
+.cta-main.free:hover{
+  border-color:var(--cyan);
+  box-shadow:0 14px 32px rgba(0,0,0,.5), inset 0 1px 0 rgba(63,215,201,.22);
+}
+.cta-main.free .t1{color:var(--cyan)}
+.cta-main.free .t2{color:var(--ink-low); letter-spacing:.04em}
+.cta-main.free::before{display:none}  /* 자유 모드는 광택 효과 제거 */
+
+/* 미션 CTA 래퍼 + BETA 진입 배지 */
+.cta-main-wrap{ position:relative; display:flex; flex-direction:column; align-items:stretch; gap:6px; }
+/* 하루 N회 수업 — 회차 슬롯 */
+.session-slots{ display:flex; gap:6px; flex-wrap:wrap; margin-top:2px; transition:filter .25s ease }
+.session-slots.hint{ filter:drop-shadow(0 0 6px rgba(63,215,201,.7)) }
+.session-resets{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px }
+.session-resets .rlbl{ font-size:11px; color:#8595a8; font-weight:600 }
+/* 오늘의 작전 — 회차별 그룹 헤더 */
+.sess-group-head{ font-size:11px; font-weight:800; letter-spacing:.04em; color:var(--cyan);
+  padding:2px 0 2px; border-top:1px solid rgba(255,255,255,.06); margin-top:2px }
+.sess-group-head:first-child{ border-top:none; margin-top:0 }
+.sess-empty{ font-size:12px; color:#8595a8; padding:6px 0 }
+.slot-btn{
+  flex:1 1 auto; min-width:140px;
+  padding:10px 12px;
+  background:rgba(255,255,255,.025);
+  border:1px solid var(--line-2);
+  color:var(--ink); font-family:'Pretendard',sans-serif; font-size:13px;
+  letter-spacing:.02em;
+  border-radius:4px; cursor:pointer;
+  display:flex; flex-direction:column; align-items:flex-start; gap:3px;
+  transition:border-color .12s, color .12s, background .12s, transform .1s;
+}
+.slot-btn:hover:not(:disabled){ border-color:var(--cyan); color:#fff; transform:translateY(-1px) }
+.slot-btn .ord{ font-family:'Teko',sans-serif; font-size:11px; letter-spacing:.22em; color:var(--ink-low) }
+.slot-btn .time{ font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:600; color:#fff; }
+.slot-btn .state{ font-size:11.5px; font-weight:700; color:var(--ink-low); letter-spacing:.02em }
+.slot-btn.in-progress{
+  border-color:#F4C430; background:rgba(244,196,48,.08);
+}
+.slot-btn.in-progress .state{ color:#F4C430 }
+.slot-btn.in-progress:hover:not(:disabled){ border-color:#F4C430; box-shadow:0 0 12px rgba(244,196,48,.3) }
+.slot-btn.done{ border-color:var(--cyan); background:rgba(63,215,201,.06) }
+.slot-btn.done .state{ color:var(--cyan) }
+.slot-btn.locked{ opacity:.4 }
+.slot-btn.locked .state{ color:var(--ink-dim) }
+.slot-btn:disabled{ opacity:.4; cursor:not-allowed }
+.slot-label{
+  font-family:'Teko',sans-serif; font-size:10px; letter-spacing:.32em; color:var(--ink-dim);
+  margin:4px 2px 0;
+}
+.cta-beta{
+  display:inline-flex; align-items:center; gap:6px; justify-content:center;
+  padding:6px 10px; font-family:'Teko',sans-serif; font-size:11px; letter-spacing:.28em;
+  color:var(--cyan); text-decoration:none;
+  background:rgba(63,215,201,.06);
+  border:1px dashed rgba(63,215,201,.4); border-radius:2px;
+  transition:border-color .15s, background .15s;
+}
+.cta-beta:hover{ border-color:var(--cyan); background:rgba(63,215,201,.12); border-style:solid; }
+.cta-beta .dot{ width:6px; height:6px; border-radius:50%; background:var(--cyan); box-shadow:0 0 6px var(--cyan); animation:kgBetaDot 1.6s ease-in-out infinite; }
+@keyframes kgBetaDot{ 0%,100%{opacity:.6} 50%{opacity:1} }
 .cta-main::before{
   content:"";position:absolute;top:0;left:-100%;width:60%;height:100%;
   background:linear-gradient(120deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%);
@@ -305,6 +788,70 @@ body::after{
 .cta-main:hover::before{left:130%}
 .cta-main .t1{font-family:'Teko',sans-serif;font-size:18px;letter-spacing:.28em;font-weight:700}
 .cta-main .t2{font-size:11px;letter-spacing:.06em;font-weight:600;opacity:.8}
+/* cta-main.solo = cta-side와 동일 패턴 (사장님 디자인 통일) */
+.cta-main.solo{
+  --accent:#3FD7C9; --accent-bd:rgba(63,215,201,.38);
+  position:relative;
+  display:grid !important; grid-template-columns:56px 1fr; gap:16px; align-items:center;
+  flex-direction:initial !important;
+  padding:18px 20px;
+  background:rgba(14,18,26,.95) !important;
+  color:var(--ink-hi) !important;
+  border:1px solid var(--line-2); border-radius:4px;
+  text-align:left;
+  box-shadow:none;
+  overflow:hidden;
+  transition:border-color .2s, background .2s, transform .2s, box-shadow .2s;
+}
+.cta-main.solo::before{
+  content:""; position:absolute; top:-1px; left:-1px;
+  width:18px; height:18px;
+  border-top:1.5px solid var(--accent); border-left:1.5px solid var(--accent); opacity:.7;
+  transition:width .2s, height .2s, opacity .2s;
+  background:none !important;
+}
+.cta-main.solo:hover:not(:disabled){
+  border-color:var(--accent);
+  background:rgba(18,22,30,.98) !important;
+  transform:translateY(-2px);
+  box-shadow:0 14px 30px rgba(0,0,0,.45);
+}
+.cta-main.solo:hover:not(:disabled)::before{ width:26px; height:26px; opacity:1; left:-1px }
+.cta-main.solo .ic{
+  display:grid; place-items:center;
+  width:56px; height:56px; flex-shrink:0;
+  background:rgba(7,10,16,.85);
+  border:1px solid var(--accent-bd);
+  border-radius:5px; color:var(--accent);
+  transition:transform .2s, border-color .2s;
+}
+.cta-main.solo .ic svg{ width:26px; height:26px; display:block }
+.cta-main.solo:hover:not(:disabled) .ic{ transform:scale(1.06); border-color:var(--accent) }
+.cta-main.solo .info{ display:flex; flex-direction:column; gap:4px; min-width:0 }
+.cta-main.solo .info .top-line{
+  font-family:'Teko',sans-serif; font-size:11px; letter-spacing:.42em; color:var(--accent);
+}
+.cta-main.solo .info .l1{
+  font-family:'Pretendard',sans-serif; font-size:19px; font-weight:800; letter-spacing:.01em;
+  color:var(--ink-hi); line-height:1.1;
+  display:flex; align-items:center; gap:8px;
+}
+.cta-main.solo .info .l1 .arrow{ margin-left:auto; color:var(--accent); font-size:20px; transition:transform .2s }
+.cta-main.solo:hover:not(:disabled) .info .l1 .arrow{ transform:translateX(5px) }
+.cta-main.solo .info .l2{
+  display:flex; align-items:center; gap:7px; flex-wrap:wrap;
+  font-size:12px; color:var(--ink-low); letter-spacing:.01em; line-height:1.4;
+}
+/* 자유연습·기본 동일 톤 (보라 제거) */
+.cta-main.free.solo{ /* 기본과 동일 */ }
+/* 비활성 */
+.cta-main.disabled.solo{
+  background:rgba(14,18,26,.6) !important; opacity:.6; cursor:not-allowed;
+}
+.cta-main.disabled.solo .ic{ border-color:var(--line-2); color:var(--ink-dim) }
+.cta-main.disabled.solo .info .top-line{ color:var(--ink-low) }
+.cta-main.disabled.solo .info .l1{ color:var(--ink-low) }
+.cta-main.disabled.solo .info .l1 .arrow{ color:var(--ink-dim) }
 
 /* ===== 우측 패널 ===== */
 .right-panel{display:flex;flex-direction:column;gap:14px;min-height:0;overflow:hidden}
@@ -313,6 +860,127 @@ body::after{
 .right-panel .scroll::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:2px}
 
 /* 퀘스트 */
+/* 오늘의 미션 리스트 (DAILY QUESTS 대체) */
+.mlist{
+  display:flex; flex-direction:column; gap:6px;
+  padding:8px 10px;
+  background:rgba(12,16,25,.5);
+  border:1px solid var(--line-2); border-left:3px solid var(--c, var(--cyan));
+  border-radius:3px;
+  position:relative;
+}
+.mlist-head{display:flex; align-items:center; gap:10px}
+/* 시간대 badge — "09:05~09:30" */
+.mlist .tm{
+  font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--ink-low);
+  letter-spacing:.02em; flex-shrink:0;
+}
+/* 현재 진행중인 미션 — 시안 글로우 + NOW 펄스 */
+.mlist.now{
+  background:rgba(63,215,201,.07);
+  border-color:rgba(63,215,201,.4); border-left-color:var(--cyan);
+  box-shadow:0 0 0 1px rgba(63,215,201,.25), 0 0 14px rgba(63,215,201,.15);
+}
+.mlist.now .tm{ color:var(--cyan) }
+.mlist .now-tag{
+  display:inline-flex; align-items:center; gap:4px;
+  font-family:'Teko',sans-serif; font-size:10px; letter-spacing:.32em;
+  color:#070a10; background:var(--cyan);
+  padding:1px 6px; border-radius:1px; margin-left:4px; flex-shrink:0;
+  animation:nowPulse 1.6s ease-in-out infinite;
+}
+@keyframes nowPulse{ 0%,100%{ opacity:1 } 50%{ opacity:.55 } }
+/* 자동 슬롯 — 준비/리포트. 회색톤 */
+.mlist.auto{
+  border-left-color:var(--line-3); background:rgba(12,16,25,.3);
+}
+.mlist.auto .nm{ color:var(--ink-low); font-weight:500 }
+.mlist.auto .mn{ color:var(--ink-dim) }
+.mlist.auto .dot{ background:var(--line-3); box-shadow:none }
+.mlist.auto.now{
+  background:rgba(63,215,201,.05);
+  border-left-color:var(--cyan);
+}
+.mlist.auto.now .nm{ color:var(--ink-hi) }
+.mlist .dot{ width:6px; height:6px; border-radius:50%; background:var(--c, var(--cyan)); box-shadow:0 0 8px var(--c, var(--cyan)); flex-shrink:0 }
+.mlist .nm{ flex:1; font-size:13px; color:var(--ink-hi); font-weight:600; line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.mlist .nm-link{
+  color: var(--c, var(--cyan)); text-decoration:none;
+  border-bottom: 1px dashed transparent; cursor:pointer;
+}
+.mlist .nm-link:hover{ text-decoration:underline; border-bottom-color: transparent }
+.mlist .mn{ font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:700; color:var(--c, var(--cyan)); letter-spacing:.02em }
+/* 광장 작품 미션 — 클릭하면 새창 진입. 호버 시 외부 링크 아이콘 강조 */
+.mlist.linkable{ cursor:pointer; transition:background .12s, border-color .12s }
+.mlist.linkable:hover{ background:rgba(255,158,61,.08); border-color:rgba(255,158,61,.5) }
+.mlist .ext{ flex-shrink:0; color:var(--c, var(--cyan)); font-size:12px; opacity:.85; text-decoration:none }
+.mlist .ext:hover{ opacity:1 }
+.mlist.linkable:hover .ext{ opacity:1 }
+.mlist-body{
+  font-size:13px; line-height:1.6; color:var(--ink);
+  white-space:pre-wrap;
+  padding:7px 4px 2px; margin-top:2px;
+  border-top:1px dashed var(--line);
+}
+.mlist.c-code{ --c:#3FD7C9 }
+.mlist.c-build{ --c:#F4C430 }
+.mlist.c-creat{ --c:#B19BFF }
+.mlist.c-train{ --c:#5FE08A }
+.mlist.c-mentor{ --c:#FF7DA0 }
+.mlist.c-team{ --c:#5AA8FF }
+.mlist.c-textbook{ --c:#6366f1 }
+.mlist.c-plaza{ --c:#FF9E3D }
+.msum{
+  font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--ink-low);
+  margin-top:6px; padding:6px 10px;
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+.msum b{ color:var(--cyan); font-weight:700; margin:0 4px }
+
+/* 오늘의 리포트 카드 */
+.report-list-card .head .label{ color:#B19BFF }
+.report-list-card .head .label::before{ background:#B19BFF; box-shadow:0 0 6px #B19BFF }
+.report-list-card .head .num{ color:#B19BFF }
+.rlist{
+  padding:10px 12px;
+  background:rgba(12,16,25,.5);
+  border:1px solid var(--line-2); border-left:3px solid var(--c, #B19BFF);
+  border-radius:3px; cursor:pointer;
+  transition:background .15s, border-color .15s;
+}
+.rlist:hover{ background:rgba(20,28,40,.7); border-color:#B19BFF }
+.rlist .rh{ display:flex; align-items:center; gap:8px }
+.rlist .dot{ width:6px; height:6px; border-radius:50%; background:var(--c, #B19BFF); box-shadow:0 0 8px var(--c, #B19BFF); flex-shrink:0 }
+.rlist .nm{ flex:1; font-size:13px; color:var(--ink-hi); font-weight:600; line-height:1.2 }
+.rlist .st{ font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:700; color:var(--c, #B19BFF) }
+.rlist .rb{
+  margin-top:7px; padding-top:7px; border-top:1px dashed var(--line);
+  font-size:13px; line-height:1.55; color:var(--ink);
+  white-space:pre-wrap;
+}
+.rlist .rb.empty{ color:var(--ink-low); font-style:italic; font-size:12px }
+.rlist.c-code{ --c:#3FD7C9 } .rlist.c-build{ --c:#F4C430 }
+.rlist.c-creat{ --c:#B19BFF } .rlist.c-train{ --c:#5FE08A }
+.rlist.c-mentor{ --c:#FF7DA0 } .rlist.c-team{ --c:#5AA8FF }
+.rlist.c-textbook{ --c:#6366f1 } .rlist.c-plaza{ --c:#FF9E3D }
+.report-edit{
+  display:block; text-align:center; margin-top:4px;
+  padding:8px 10px; text-decoration:none;
+  font-family:'Pretendard',sans-serif; font-size:12px; font-weight:600;
+  color:#B19BFF; background:rgba(177,155,255,.08);
+  border:1px dashed rgba(177,155,255,.4); border-radius:3px;
+  transition:background .15s, border-color .15s, color .15s;
+}
+.report-edit:hover{ background:rgba(177,155,255,.18); border-color:#B19BFF; border-style:solid; color:#D5C5FF }
+.reset-mini{
+  font-family:'Pretendard',sans-serif; font-size:11px; font-weight:600;
+  padding:5px 10px; border-radius:3px; cursor:pointer;
+  background:rgba(255,107,107,.08); color:#FF8B8B;
+  border:1px solid rgba(255,107,107,.4);
+  transition:background .15s, border-color .15s, color .15s;
+}
+.reset-mini:hover{ background:rgba(255,107,107,.18); border-color:#FF6B6B; color:#FFB0B0 }
+
 .quest{
   display:flex; align-items:center; gap:10px;
   padding:9px 10px;
@@ -328,18 +996,30 @@ body::after{
   border:1px solid var(--line-2); border-radius:2px; flex-shrink:0;
 }
 .quest.done .box{background:var(--cyan);border-color:var(--cyan)}
-.quest.done .box svg{color:#062320;width:11px;height:11px}
-.quest .txt{flex:1; font-size:12px; color:var(--ink)}
+.quest.done .box svg{color:#062320;width:13px;height:13px}
+.quest .txt{flex:1; font-size:14px; color:var(--ink)}
 .quest.done .txt{color:var(--ink-low); text-decoration:line-through}
-.quest .reward{font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; color:var(--cyan)}
+.quest .reward{font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:700; color:var(--cyan)}
 
+/* 안 읽은 공지 NEW 배지 */
+.ntc-new-dot{
+  display:inline-block; margin-left:8px;
+  font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.14em;
+  padding:1px 6px; border-radius:2px;
+  background:#FF6B6B; color:#fff; font-weight:700;
+  vertical-align:middle;
+}
 /* 공지/추천 리스트 */
 .notice li{
-  display:flex; gap:8px; padding:6px 0;
-  font-size:12px; color:var(--ink); border-bottom:1px dashed var(--line);
+  display:flex; gap:8px; padding:8px 0;
+  font-size:14px; line-height:1.5; color:var(--ink); border-bottom:1px dashed var(--line);
 }
 .notice li:last-child{border-bottom:0}
 .notice li::before{content:"▸";color:var(--cyan);font-weight:bold}
+.right-panel .card .empty{
+  padding:18px 0 6px; text-align:center;
+  font-size:13.5px; color:var(--ink-low); letter-spacing:.04em;
+}
 
 .rec{display:flex; gap:12px; align-items:center; padding-top:4px}
 .rec .thumb{width:80px;height:48px;border-radius:3px;overflow:hidden;border:1px solid var(--line-2);flex-shrink:0;background:rgba(0,0,0,.4)}
@@ -379,6 +1059,162 @@ body::after{
 }
 @keyframes ringExpand{0%{transform:scale(.4);opacity:.6}100%{transform:scale(1.4);opacity:0}}
 
+/* 미션 시작 알림 — 중앙 카드. 자동 12초 닫힘 + 클릭 닫힘 */
+.slot-alert-bg{
+  position:fixed; inset:0; z-index:90;
+  background:rgba(5,8,14,.7); backdrop-filter:blur(4px);
+  display:flex; align-items:center; justify-content:center;
+  animation:fadeIn .25s ease;
+  cursor:pointer;
+}
+.slot-alert{
+  position:relative; min-width:300px; max-width:440px; padding:26px 30px 22px;
+  background:#0a0d14; border:1px solid var(--cyan); border-radius:4px;
+  box-shadow:0 0 0 1px rgba(63,215,201,.25), 0 0 60px rgba(63,215,201,.35), 0 20px 60px rgba(0,0,0,.7);
+  text-align:center; cursor:default;
+  animation:slotPop .35s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes slotPop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+.slot-alert .badge{
+  display:inline-flex; gap:6px; align-items:center;
+  font-family:'Teko',sans-serif; font-size:11px; letter-spacing:.42em;
+  color:var(--cyan); margin-bottom:10px;
+}
+.slot-alert .badge::before{
+  content:''; width:7px; height:7px; border-radius:50%; background:var(--cyan);
+  box-shadow:0 0 8px var(--cyan); animation:nowPulse 1.4s ease-in-out infinite;
+}
+.slot-alert .name{font-size:22px; font-weight:800; color:var(--ink-hi); letter-spacing:.01em; line-height:1.25}
+.slot-alert .range{
+  display:inline-block; margin-top:10px; padding:3px 10px;
+  font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:700; color:var(--cyan);
+  background:rgba(63,215,201,.08); border:1px solid rgba(63,215,201,.25); border-radius:2px;
+  letter-spacing:.04em;
+}
+.slot-alert .ok{
+  display:inline-block; margin-top:18px; padding:8px 22px;
+  background:var(--cyan); color:#070a10; border:0; border-radius:2px;
+  font-family:'Teko',sans-serif; font-size:14px; letter-spacing:.32em; font-weight:700;
+  cursor:pointer; transition:filter .12s;
+}
+.slot-alert .ok:hover{filter:brightness(1.1)}
+.slot-alert .hint{
+  margin-top:10px; font-size:10.5px; color:var(--ink-dim); letter-spacing:.06em;
+}
+
+/* ===== 공지 상세 모달 ===== */
+.notice li{transition:color .12s, background .12s; padding:6px 10px; border-radius:3px}
+.notice li:hover{color:var(--ink-hi); background:rgba(63,215,201,.08)}
+.ntc-overlay{
+  position:fixed; inset:0; z-index:95;
+  background:rgba(5,8,14,.78); backdrop-filter:blur(6px);
+  display:flex; align-items:center; justify-content:center; padding:24px;
+  animation:fadeIn .18s ease;
+}
+.ntc-modal{
+  width:min(640px, 96vw); max-height:80vh; display:flex; flex-direction:column;
+  background:linear-gradient(180deg, rgba(18,22,32,.98), rgba(12,15,22,.98));
+  border:1px solid var(--line-2); border-radius:5px;
+  box-shadow:0 30px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(63,215,201,.08);
+  overflow:hidden;
+}
+.ntc-head{
+  display:flex; align-items:center; gap:10px;
+  padding:16px 20px; border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(63,215,201,.05), transparent);
+}
+.ntc-type{
+  font-family:'Teko',sans-serif; font-size:11px; letter-spacing:.28em;
+  padding:3px 9px; border-radius:2px;
+  background:rgba(63,215,201,.12); color:var(--cyan); border:1px solid rgba(63,215,201,.4);
+  flex-shrink:0;
+}
+.ntc-type.type-urgent{background:rgba(255,125,160,.14); color:#FF8FA8; border-color:rgba(255,125,160,.45)}
+.ntc-type.type-event{background:rgba(244,196,48,.14); color:#F4C430; border-color:rgba(244,196,48,.4)}
+.ntc-ttl{flex:1; font-size:15px; font-weight:700; color:var(--ink-hi); line-height:1.4; word-break:keep-all}
+.ntc-x{
+  width:30px; height:30px; display:grid; place-items:center; flex-shrink:0;
+  background:transparent; border:1px solid var(--line-2); border-radius:3px;
+  color:var(--ink-low); font-size:14px; cursor:pointer; transition:border-color .15s, color .15s;
+}
+.ntc-x:hover{border-color:var(--cyan); color:var(--cyan)}
+.ntc-meta{
+  display:flex; align-items:center; gap:6px;
+  padding:10px 20px; font-family:'JetBrains Mono',monospace; font-size:11px;
+  color:var(--ink-low); letter-spacing:.06em; border-bottom:1px solid var(--line);
+}
+.ntc-meta .sep{opacity:.5}
+.ntc-body{flex:1; overflow:auto; padding:20px}
+.ntc-body pre{
+  margin:0; font-family:'Pretendard',sans-serif; font-size:14px;
+  line-height:1.7; color:var(--ink); white-space:pre-wrap; word-break:break-word;
+}
+.ntc-loading{padding:40px; text-align:center; color:var(--ink-low); font-size:13px}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* ===== AGENT 교체 모달 ===== */
+.swap-overlay{
+  position:fixed; inset:0; z-index:90;
+  background:rgba(5,8,14,.92); backdrop-filter:blur(8px);
+  display:flex; align-items:center; justify-content:center; padding:24px;
+  animation:fadeIn .2s ease;
+}
+.swap-modal{
+  width:min(960px,96vw); max-height:92vh; overflow:auto;
+  background:linear-gradient(180deg, rgba(14,18,28,.96), rgba(10,13,22,.96));
+  border:1px solid var(--line-2); border-radius:4px;
+  box-shadow:0 30px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(63,215,201,.08);
+  padding:24px 28px 28px;
+}
+.swap-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.swap-head .t{font-family:'Teko',sans-serif;font-size:28px;letter-spacing:.22em;color:var(--cyan)}
+.swap-head .x{
+  background:transparent;border:1px solid var(--line-2);color:var(--ink);
+  width:30px;height:30px;border-radius:2px;cursor:pointer;
+  font-family:'JetBrains Mono',monospace;font-size:14px;
+  transition:border-color .15s,color .15s;
+}
+.swap-head .x:hover{border-color:var(--cyan);color:var(--cyan)}
+.swap-sub{font-size:12px;color:var(--ink-low);letter-spacing:.18em;margin-bottom:18px}
+.swap-grid{
+  display:grid; grid-template-columns:repeat(3,1fr); gap:12px;
+}
+@media (max-width:720px){.swap-grid{grid-template-columns:repeat(2,1fr)}}
+.swap-tile{
+  position:relative; display:flex; gap:12px; align-items:center;
+  padding:12px; background:rgba(7,10,16,.55);
+  border:1px solid var(--line-2); border-radius:3px;
+  cursor:pointer; text-align:left; color:inherit; font-family:inherit;
+  transition:border-color .15s, background .15s, transform .15s;
+}
+.swap-tile:hover{border-color:var(--cyan); background:rgba(20,30,38,.8); transform:translateY(-2px)}
+.swap-tile.cur{border-color:var(--cyan); background:rgba(63,215,201,.08)}
+.swap-tile.cur::after{
+  content:"CURRENT"; position:absolute; top:6px; right:8px;
+  font-family:'Teko',sans-serif; font-size:10px; letter-spacing:.24em; color:var(--cyan);
+}
+.swap-tile .pt{
+  width:64px;height:64px;flex-shrink:0;border-radius:3px;overflow:hidden;
+  background:rgba(0,0,0,.4); border:1px solid var(--line-2);
+}
+.swap-tile .pt img{width:100%;height:100%;object-fit:cover;display:block;animation:miniBreath 4.6s ease-in-out infinite;transform-origin:50% 70%;transition:transform .25s}
+.swap-tile:hover .pt img{animation-play-state:paused;transform:scale(1.06)}
+/* 9개가 한 박자에 숨쉬면 어색 — id 기반 stagger */
+.swap-tile:nth-child(9n+1) .pt img{animation-delay:0s}
+.swap-tile:nth-child(9n+2) .pt img{animation-delay:.4s}
+.swap-tile:nth-child(9n+3) .pt img{animation-delay:.8s}
+.swap-tile:nth-child(9n+4) .pt img{animation-delay:1.2s}
+.swap-tile:nth-child(9n+5) .pt img{animation-delay:1.6s}
+.swap-tile:nth-child(9n+6) .pt img{animation-delay:2.0s}
+.swap-tile:nth-child(9n+7) .pt img{animation-delay:2.4s}
+.swap-tile:nth-child(9n+8) .pt img{animation-delay:2.8s}
+.swap-tile:nth-child(9n+9) .pt img{animation-delay:3.2s}
+.swap-tile .meta{min-width:0;flex:1}
+.swap-tile .nm{font-family:'Teko',sans-serif;font-size:22px;color:var(--ink-hi);line-height:1;letter-spacing:.04em}
+.swap-tile .kr{font-size:11px;color:var(--ink-low);margin-top:3px;letter-spacing:.08em}
+.swap-tile .tg{font-size:11px;color:var(--cyan);margin-top:6px;letter-spacing:.16em;font-weight:600}
+.swap-tile.busy{opacity:.5;pointer-events:none}
+
 @media (max-width:1280px){
   .lobby{ grid-template-columns:280px 1fr 280px; gap:14px }
   .agent-card .info .name{font-size:24px}
@@ -388,6 +1224,49 @@ body::after{
   html,body{overflow:auto}
   .hero-area{ padding:30px 0 50px }
   .cta-dock{ grid-template-columns:1fr; gap:10px }
+}
+
+/* ===== 모바일 (≤760px) — 1단계 ===== */
+@media (max-width:760px){
+  .lobby{ padding:8px 12px 14px; gap:12px; }
+  /* 좌측 패널 — 스크롤 잠금 해제 + 카드 살짝 컴팩트 */
+  .left-panel{ overflow-y:visible; gap:10px; }
+  .agent-card{ padding:14px; }
+  .agent-card .id-row .id{ font-size:11px; letter-spacing:.18em }
+  .agent-card .info .name{ font-size:24px; }
+  .agent-card .info .nick{ font-size:13px; }
+  .agent-card .portrait{ width:60px; height:70px; }
+  /* 포인트 카드 — 모바일에선 2열로 압축 (P/C 한 줄, W 한 줄, FS 한 줄) */
+  .point-stack{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .point-stack > a.point-card.fs{ grid-column: 1 / -1; }
+  .point-card{ padding:12px 14px; }
+  .point-card .badge{ width:36px; height:36px; font-size:18px; }
+  .point-card .body .val{ font-size:20px; }
+  .point-card .body .desc{ font-size:10.5px; line-height:1.4; }
+  .point-card .body .lab{ font-size:11px; letter-spacing:.18em; }
+  /* 중앙 히어로 — 모바일에선 3D 캐릭터 영역 축소 */
+  .hero-stage{ min-height: 280px; padding: 14px; }
+  .hero-area{ padding:14px 0 24px; }
+  .hero3d{ height: 260px !important; }
+  .anim-dock{ gap:6px; }
+  .anim-btn{ font-size:10px; padding:6px 10px; }
+  .hero-name .nm{ font-size:24px; }
+  .crest{ width:200px; height:200px; }
+  /* CTA — 1열 */
+  .cta-dock{ grid-template-columns:1fr; gap:8px; padding:0 6px; }
+  /* 우측 패널 — 본문 다음에 자연 흐름, 카드 간격 컴팩트 */
+  .right-panel{ overflow:visible; gap:10px; }
+  .right-panel .scroll{ gap:10px; padding-right:0; overflow:visible; }
+  .right-panel .card{ padding:14px 16px; }
+  /* AGENT 교체 모달 — 그리드 3열로 */
+  .swap-grid{ grid-template-columns: repeat(3, 1fr) !important; gap:8px; }
+  .swap-tile .meta .nm{ font-size:12px; }
+  .swap-tile .meta .kr{ font-size:10px; }
+  .swap-tile .meta .tg{ font-size:9px; }
+  /* 시간표 슬롯 — 가로 스크롤 */
+  .session-slot{ flex-shrink:0; }
+  /* 푸터 — 모바일에선 숨김 (하단 탭바와 겹침) */
+  .shell-footer{ display:none !important; }
 }
 </style>
 </head>
@@ -402,6 +1281,45 @@ body::after{
 <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></symbol>
 <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17l-6.1 3.6 1.4-6.8L2.2 9.1l6.9-.8Z" fill="currentColor"/></symbol>
 <symbol id="art-lab" viewBox="0 0 120 70"><rect width="120" height="70" fill="#0c1019"/><circle cx="60" cy="35" r="20" fill="none" stroke="#3FD7C9" stroke-width="2" opacity=".6"/><circle cx="60" cy="35" r="9" fill="#F4C430" opacity=".55"/><path d="M60 8v8M60 54v8M33 35h8M79 35h8" stroke="#3FD7C9" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<!-- 진지한 라인 아이콘 — 사이드 카드용 -->
+<symbol id="ic-storefront" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M3 9.5L4.5 4h15L21 9.5"/>
+  <path d="M4 9.5V20h16V9.5"/>
+  <path d="M3 9.5h18"/>
+  <path d="M9 20v-5h6v5"/>
+  <path d="M8 9.5v2a2 2 0 11-4 0v-2"/>
+  <path d="M16 9.5v2a2 2 0 11-4 0v-2"/>
+  <path d="M20 9.5v2a2 2 0 11-4 0v-2"/>
+</symbol>
+<symbol id="ic-flask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M9 3v6.5L4.2 18.4A2 2 0 006 21.5h12a2 2 0 001.8-3.1L15 9.5V3"/>
+  <path d="M8 3h8"/>
+  <path d="M7.3 15h9.4"/>
+  <circle cx="11" cy="17.5" r=".9" fill="currentColor"/>
+  <circle cx="14.5" cy="18.5" r=".7" fill="currentColor"/>
+</symbol>
+<!-- 미션 만들기 — 타겟 조준 -->
+<symbol id="ic-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="12" cy="12" r="9"/>
+  <circle cx="12" cy="12" r="5.5"/>
+  <circle cx="12" cy="12" r="2" fill="currentColor"/>
+  <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+</symbol>
+<!-- 리포트 작성 — 노트북 + 펜 -->
+<symbol id="ic-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M5 3h11l3 3v15a0 0 0 010 0H5a0 0 0 010 0V3z"/>
+  <path d="M16 3v3h3"/>
+  <path d="M9 13h6M9 17h6M9 9h3"/>
+</symbol>
+<!-- 자유 연습 — 비행기 -->
+<symbol id="ic-jet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2 14l9-2 2-7 1.4-.4a1.5 1.5 0 011.6 2.4L13 12l7 1c1 .2 1 1.6 0 1.8L13 16l-2 6-1.4.4a1.5 1.5 0 01-1.6-2.4L9 16 2 15v-1z"/>
+</symbol>
+<!-- 결석 — X -->
+<symbol id="ic-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="12" cy="12" r="9"/>
+  <path d="M9 9l6 6M15 9l-6 6"/>
+</symbol>
 </defs></svg>
 
 <!-- ===== 헤더 ===== -->
@@ -409,23 +1327,34 @@ body::after{
   <div class="left">
     <a href="lobby.html" class="brand">
       <span class="mark">◈</span>
-      <div class="name"><b>KEVINSAEM · THE GAME</b><span>AI ACADEMY</span></div>
+      <div class="name"><b>케빈샘AI코딩학원</b><span>KEVINSAEM · THE GAME</span></div>
     </a>
     <nav class="gnb">
       <a href="lobby.html" class="on">로비</a>
-      <a href="mission.html">미션</a>
-      <span class="disabled" title="개발 중">메이커</span>
-      <span class="disabled" title="개발 중">연구실</span>
-      <span class="disabled" title="개발 중">사격챌</span>
-      <span class="disabled" title="곧 오픈됩니다">상점</span>
+      <a href="plaza.html">메이커 광장</a>
+      <a href="lab.html">나의 연구실</a>
     </nav>
   </div>
   <div class="right">
-    <span class="cur p"><svg><use href="#i-coin"/></svg><span class="v tnum" x-text="fmt(w.P)"></span><span class="lab">P</span></span>
-    <span class="cur c"><svg><use href="#i-coin"/></svg><span class="v tnum" x-text="fmt(w.C)"></span><span class="lab">C</span></span>
-    <span class="cur w"><svg><use href="#i-coin"/></svg><span class="v tnum" x-text="fmt(w.W)"></span><span class="lab">W</span></span>
-    <button class="iconbtn" aria-label="알림" title="알림" style="position:relative"><svg width="16" height="16"><use href="#i-bell"/></svg><span class="dot"></span></button>
-    <button class="iconbtn" aria-label="설정" title="설정"><svg width="16" height="16"><use href="#i-gear"/></svg></button>
+    <div class="greet" x-show="user.name">
+      <div class="hi">안녕, <span class="who" x-text="user.nickname || user.name"></span></div>
+      <div class="meta">
+        <span x-show="user.grade" x-text="user.grade"></span>
+        <span x-show="user.grade" class="sep">·</span>
+        <span class="role">학생</span>
+      </div>
+    </div>
+    <a class="cur p" href="/wallet/points.html" title="활동 포인트 — 미션·작품·출석 등으로 모이는 점수"><svg><use href="#i-coin"/></svg><span class="v tnum" x-text="fmt(w.P)"></span><span class="lab">P</span></a>
+    <a class="cur c" href="/wallet/materials.html" title="재료비 — 학원 재료 잔액 (충전·사용 내역 보기)"><svg><use href="#i-coin"/></svg><span class="v tnum" x-text="fmt(w.C)"></span><span class="lab">C</span></a>
+    <a class="cur w" href="javascript:void(0)" onclick="alert('곧 오픈됩니다 — 수익/교환권 시스템 준비 중')" title="수익 — 작품 체험·교환으로 받는 교환권 (준비중)"><svg><use href="#i-coin"/></svg><span class="v tnum" x-text="fmt(w.W)"></span><span class="lab">W</span></a>
+    <button class="logoutbtn" aria-label="로그아웃" title="로그아웃" @click="logout()" type="button">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+        <polyline points="16 17 21 12 16 7"/>
+        <line x1="21" y1="12" x2="9" y2="12"/>
+      </svg>
+      <span>로그아웃</span>
+    </button>
   </div>
 </header>
 
@@ -439,85 +1368,211 @@ body::after{
     <div class="card agent-card">
       <div class="id-row">
         <span class="id">AGENT · <b x-text="String(c.sel.id).padStart(2,'0')"></b></span>
-        <span class="tier">Lv 24</span>
+        <a class="tier-badge" :class="`t-${tier.key||'seed'}`"
+           href="/wallet/points.html"
+           :title="`현재 티어 — 누적 ${fmt(w.P)}P` + (tier.next_label ? ` · 다음 ${tier.next_label}까지 ${fmt(tier.to_next)}P` : ' · 최고 티어 도달 👑')"
+           x-text="tier.label || '🌱 SEED'"></a>
       </div>
       <div class="portrait-row">
-        <div class="portrait" x-html="kgPortrait(c.sel)"></div>
-        <div class="info">
+        <div class="portrait portrait-click" @click="swapOpen=true" title="클릭해서 에이전트 교체" x-html="kgPortrait(c.sel)"></div>
+        <div class="info portrait-click" @click="swapOpen=true" title="클릭해서 에이전트 교체">
           <div class="name" x-text="c.sel.en"></div>
           <div class="trait" x-text="c.sel.tag"></div>
           <div class="nick" x-text="c.nick"></div>
+          <div class="streak-row" x-show="streakDays > 0">
+            <span class="streak-chip"
+                  :class="streakDays>=30 ? 'st-30' : streakDays>=7 ? 'st-7' : ''"
+                  :title="`연속 ${streakDays}일째 로그인 — 7일·30일에 보너스 P!`">
+              <span x-text="streakDays + '일 연속 출석'"></span>
+            </span>
+          </div>
         </div>
       </div>
+      <!-- 다음 티어까지 진행바 -->
       <div class="exp-row">
-        <div class="label"><span>EXP</span><span class="val tnum">13,460 / 18,000</span></div>
-        <div class="bar-bg"><i x-ref="xp" style="width:0"></i></div>
+        <div class="label">
+          <span x-text="tier.next_label ? `${tier.label} → ${tier.next_label}` : `${tier.label} (MAX)`"></span>
+          <span class="val tnum" x-text="tier.next_min_p ? `${fmt(w.P)} / ${fmt(tier.next_min_p)}` : `${fmt(w.P)} P`"></span>
+        </div>
+        <div class="bar-bg"><i :style="`width:${tier.next_min_p ? Math.min(100, (w.P / tier.next_min_p)*100) : 100}%`"></i></div>
       </div>
-      <span class="change disabled" title="캐릭터 변경 기능 개발 중">캐릭터 변경 (개발 중)</span>
+      <!-- 오늘의 P 골 -->
+      <div class="daily-goal" x-show="dailyGoalP > 0">
+        <div class="dg-label">
+          <span>🎯 오늘의 활동 목표</span>
+          <span class="tnum" x-text="`${fmt(todayP)} / ${fmt(dailyGoalP)} P`"></span>
+        </div>
+        <div class="bar-bg dg-bar" :class="{ done: todayP >= dailyGoalP }">
+          <i :style="`width:${Math.min(100, (todayP / dailyGoalP)*100)}%`"></i>
+        </div>
+        <div class="dg-hint" x-show="todayP >= dailyGoalP">🎉 오늘 목표 달성!</div>
+      </div>
     </div>
 
-    <!-- 자산 카드 -->
-    <div class="card">
-      <div class="head">
-        <span class="label">ASSETS</span>
-        <span class="num">3 · 통화</span>
-      </div>
-      <div class="assets">
-        <div class="a p"><div class="v tnum" x-text="fmt(w.P)"></div><div class="l">활동 P</div></div>
-        <div class="a c"><div class="v tnum" x-text="fmt(w.C)"></div><div class="l">재료 C</div></div>
-        <div class="a w"><div class="v tnum" x-text="fmt(w.W)"></div><div class="l">교환 W</div></div>
-      </div>
+    <!-- 포인트 큰 카드 3종 (P · C · W) -->
+    <div class="point-stack">
+      <a class="point-card p" :class="{ pop: pPop.p }" href="/wallet/points.html"
+         title="활동 포인트 — 미션·작품·출석으로 모이는 점수">
+        <div class="badge">P</div>
+        <div class="body">
+          <div class="row1">
+            <span class="lab">활동 포인트</span>
+            <span class="val tnum" x-text="fmt(w.P)"></span>
+          </div>
+          <div class="desc">미션·작품·출석으로 모이는 학습 점수</div>
+        </div>
+        <span class="pop-toast" x-show="pPop.p" x-cloak x-text="`+${pDelta.p}`"></span>
+      </a>
+
+      <a class="point-card c" :class="{ pop: pPop.c }" href="/wallet/materials.html"
+         title="재료신청 — 수업에 필요한 재료를 학원에 신청">
+        <div class="badge">C</div>
+        <div class="body">
+          <div class="row1">
+            <span class="lab">재료신청</span>
+          </div>
+          <div class="desc">수업에 필요한 재료를 학원에 신청하고 진행 상태 확인</div>
+        </div>
+      </a>
+
+      <a class="point-card w" :class="{ pop: pPop.w }" href="/wallet/cash.html"
+         title="캐시 전환 — P를 W로 바꿔 마켓에서 사용">
+        <div class="badge">W</div>
+        <div class="body">
+          <div class="row1">
+            <span class="lab">캐시 전환</span>
+            <span class="val tnum" x-text="fmt(w.W)"></span>
+          </div>
+          <div class="desc">P를 W로 바꿔 마켓에서 스킨·부스터·학원 굿즈 구매</div>
+        </div>
+        <span class="pop-toast" x-show="pPop.w" x-cloak x-text="`+${pDelta.w}`"></span>
+      </a>
+
+      <!-- FUTURE STACK 게임 진입 카드 -->
+      <a class="point-card fs" href="/future-stack.html"
+         title="미래 스택 게임 — 90초 한 판으로 미래 칭호 + P 적립">
+        <span class="m-pc-only-badge">PC 전용</span>
+        <div class="badge">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l3.5 4.5L20 9l-3 4 1 5-6-3-6 3 1-5-3-4 4.5-1.5z"/>
+          </svg>
+        </div>
+        <div class="body">
+          <div class="row1">
+            <span class="lab">미래 스택 게임</span>
+            <span class="play-arrow">시작하기 →</span>
+          </div>
+          <div class="desc">
+            90초 한 판 · 미래 칭호 획득
+            <span class="soon">베타</span>
+          </div>
+        </div>
+      </a>
     </div>
 
-    <!-- 시즌 카드 -->
-    <div class="card season">
-      <div class="head">
-        <span class="label">SEASON 1</span>
-        <span class="num">브론즈 IV</span>
-      </div>
-      <div class="season-row"><span>SEASON PROGRESS</span><span class="val tnum">380 / 600</span></div>
-      <div class="bar-bg"><i style="width:63%"></i></div>
-      <div class="note">시즌 종료 27일 · 비교 대상은 "지난 나"</div>
-    </div>
+    <!-- 건의·오류 신고 카드 (작게) -->
+    <a class="feedback-entry" href="/feedback.html"
+       title="웹사이트 오류·개선 제안·질문 사장님께 전달">
+      <span class="ic">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 11.5c0 4.7-4 8.5-9 8.5-1.3 0-2.5-.2-3.6-.6L3 21l1.7-5.1A8.5 8.5 0 1 1 21 11.5Z"/>
+          <line x1="8" y1="10" x2="16" y2="10"/>
+          <line x1="8" y1="13" x2="13" y2="13"/>
+        </svg>
+      </span>
+      <span class="lab">건의·오류 신고</span>
+      <span class="arrow">→</span>
+    </a>
 
   </aside>
 
   <!-- 중앙 히어로 -->
   <main class="hero-stage">
-    <div class="hud-corner tl">SYSTEM · ONLINE · 연구 본부</div>
-    <div class="hud-corner tr">CAMPUS · <b>초지캠퍼스</b></div>
 
     <svg class="crest" viewBox="0 0 300 300">
       <path d="M150 10 280 80v140L150 290 20 220V80Z" fill="none" stroke="#fff" stroke-width="3"/>
       <path d="M150 70 218 108v84L150 230 82 192v-84Z" fill="none" stroke="#fff" stroke-width="3"/>
     </svg>
 
-    <div class="hero-area">
+    <div class="hero-area" :data-theme="c.sel.theme" x-effect="const _a=c.sel; if(window.kgSetHeroAgent) kgSetHeroAgent(_a)">
       <div class="aura"></div>
-      <div class="body" title="기본 에이전트로 진행 중 — 변경 기능 곧 오픈">
-        <div x-html="kgPortrait(c.sel,1)"></div>
+      <div id="hero3d" class="hero3d"></div>
+      <div class="hero3d-loading" id="hero3dLoading">LOADING AGENT …</div>
+      <div class="anim-dock">
+        <button type="button" class="anim-btn on" data-anim="Idle" onclick="kgSetHeroAnim('Idle', this)">IDLE</button>
+        <button type="button" class="anim-btn" data-anim="Walk" onclick="kgSetHeroAnim('Walk', this)">WALK</button>
+        <button type="button" class="anim-btn" data-anim="Run" onclick="kgSetHeroAnim('Run', this)">RUN</button>
+        <button type="button" class="anim-btn capture-btn" @click="capturePortrait()" title="현재 자세·각도 그대로 사진을 찍어 좌측 캐릭터 카드에 반영">📷 사진찍기</button>
       </div>
     </div>
 
-    <div class="hero-name">
-      <div class="nm" x-text="c.sel.en"></div>
-      <div class="tg" x-text="c.sel.tag"></div>
-    </div>
-
-    <!-- CTA 도크 -->
+    <!-- CTA 도크 (좌: 메이커 광장 · 중: 오늘의 미션 · 우: 나의 연구실) -->
     <div class="cta-dock">
-      <div class="cta-side disabled" title="개발 중">
-        <div class="row"><span class="l1">메이커</span><span class="arrow" style="opacity:.4">⏳</span></div>
-        <div class="l2">MAKER · 개발 중</div>
+      <a class="cta-side plaza" href="plaza.html">
+        <span class="ic"><svg><use href="#ic-storefront"/></svg></span>
+        <span class="info">
+          <span class="top-line">메이커 광장</span>
+          <span class="l1">친구 작품 보러가기 <span class="arrow">→</span></span>
+          <span class="l2"><span class="badge">12개 부스</span> 친구들의 작품을 체험</span>
+        </span>
+      </a>
+      <div class="cta-main-wrap">
+        <button @click="startMission()" class="cta-main solo"
+                :class="{disabled: !canMission, free: isFreePractice && canMission}"
+                :disabled="!canMission"
+                :title="canMission ? '' : todayLabel"
+                type="button">
+          <span class="m-pc-only-badge">PC 전용</span>
+          <span class="ic"><svg><use :href="ctaIcRef"/></svg></span>
+          <span class="info">
+            <span class="top-line" x-text="ctaTop"></span>
+            <span class="l1"><span x-text="ctaTitle"></span> <span class="arrow">→</span></span>
+            <span class="l2" x-text="ctaSub"></span>
+          </span>
+        </button>
+        <!-- 하루 N회 수업 — 회차 슬롯 (2회 이상이면 항상 노출, 회차별 진입 분기) -->
+        <template x-if="todaySessions && todaySessions.length > 1">
+          <div>
+            <div class="slot-label">오늘 수업 회차 — 각 회차별 미션·리포트 작성</div>
+            <div class="session-slots" :class="{hint: slotsHint}">
+              <template x-for="(s, idx) in todaySessions" :key="s.session_id">
+                <button class="slot-btn"
+                        :class="{
+                          done: s.has_mission && s.has_report,
+                          'in-progress': s.has_mission && !s.has_report,
+                          locked: !s.is_active && !s.has_mission,
+                        }"
+                        :disabled="!s.is_active && !s.has_mission"
+                        @click="enterSession(s)"
+                        type="button"
+                        :title="sessionSlotHint(s)">
+                  <span class="ord" x-text="`${idx + 1}회차`"></span>
+                  <span class="time" x-text="s.start_time + '–' + s.end_time"></span>
+                  <span class="state" x-text="sessionStateLabel(s)"></span>
+                </button>
+              </template>
+            </div>
+            <!-- 회차별 초기화 — 등록된 회차만, 그 회차만 삭제 (다른 회차 보존) -->
+            <div class="session-resets" x-show="todaySessions.some(s => s.has_mission)">
+              <span class="rlbl">초기화</span>
+              <template x-for="(s, idx) in todaySessions" :key="'rs' + s.session_id">
+                <button x-show="s.has_mission" class="reset-mini" type="button"
+                        @click="resetSession(s)"
+                        :title="`${idx + 1}회차만 초기화 (다른 회차 유지)`"
+                        x-text="`🗑 ${idx + 1}회차`"></button>
+              </template>
+            </div>
+          </div>
+        </template>
       </div>
-      <button @click="startMission()" class="cta-main" type="button">
-        <span class="t1">▶ TODAY MISSION</span>
-        <span class="t2">지식과 경험을 자산으로</span>
-      </button>
-      <div class="cta-side disabled" title="개발 중">
-        <div class="row"><span class="l1">연구실</span><span class="arrow" style="opacity:.4">⏳</span></div>
-        <div class="l2">MY LAB · 개발 중</div>
-      </div>
+      <a class="cta-side lab" href="lab.html">
+        <span class="ic"><svg><use href="#ic-flask"/></svg></span>
+        <span class="info">
+          <span class="top-line">나의 연구실</span>
+          <span class="l1">내 공간 꾸미기 <span class="arrow">→</span></span>
+          <span class="l2"><span class="badge">노트·작품·자료</span> 나만의 공간</span>
+        </span>
+      </a>
     </div>
   </main>
 
@@ -525,58 +1580,90 @@ body::after{
   <aside class="right-panel">
     <div class="scroll">
 
-      <!-- 퀘스트 -->
+      <!-- 오늘의 미션 (이전 DAILY QUESTS 자리) -->
       <div class="card">
         <div class="head">
-          <span class="label">DAILY QUESTS</span>
-          <span class="num tnum"><span x-text="done"></span> / <span x-text="quests.length"></span></span>
+          <span class="label">TODAY · 오늘의 작전</span>
+          <span class="num tnum" x-text="todayMissions.length + '건'"></span>
         </div>
-        <div style="display:flex;flex-direction:column;gap:7px">
-          <template x-for="q in quests" :key="q.t">
-            <button @click="claim(q)" class="quest" :class="q.done?'done':''" type="button">
-              <span class="box"><svg x-show="q.done"><use href="#i-check"/></svg></span>
-              <span class="txt" x-text="q.t"></span>
-              <span class="reward" x-text="'+'+q.r"></span>
-            </button>
+        <div x-show="!todayMissions.length" class="empty">
+          오늘 등록한 미션이 없어요 — 미션 만들기로 출격하세요
+        </div>
+        <div x-show="todayMissions.length" style="display:flex;flex-direction:column;gap:10px">
+          <template x-for="group in missionGroups" :key="group.key">
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <div x-show="group.header" class="sess-group-head" x-text="group.header"></div>
+              <div x-show="group.empty" class="sess-empty">아직 이 회차 미션을 안 만들었어요</div>
+              <template x-for="slot in group.slots" :key="group.key + ':' + slot.key">
+                <div class="mlist"
+                     :class="[slot.cat||'', slot.url ? 'linkable' : '', slot.auto ? 'auto' : '', slot.isNow ? 'now' : '']">
+                  <div class="mlist-head">
+                    <span class="dot"></span>
+                    <span class="tm" x-show="slot.timeRange" x-text="slot.timeRange"></span>
+                    <!-- 링크 있으면 진짜 <a>로: 가운데클릭·우클릭 새 탭, 키보드 접근성 OK -->
+                    <template x-if="slot.url">
+                      <a class="nm nm-link"
+                         :href="slot.url"
+                         target="_blank" rel="noopener noreferrer"
+                         :title="`${slot.name} — 새 창에서 작품 열기`"
+                         x-text="slot.name"></a>
+                    </template>
+                    <template x-if="!slot.url">
+                      <span class="nm" x-text="slot.name"></span>
+                    </template>
+                    <a class="ext" x-show="slot.url"
+                       :href="slot.url" target="_blank" rel="noopener noreferrer"
+                       title="새 창에서 작품 열기">↗</a>
+                    <span class="now-tag" x-show="slot.isNow">NOW</span>
+                    <span class="mn" x-text="slot.minutes + '′'"></span>
+                  </div>
+                  <div class="mlist-body" x-show="slot.body && slot.body.trim()" x-cloak x-text="slot.body"></div>
+                </div>
+              </template>
+            </div>
           </template>
+          <div x-show="todayMissions.length" class="msum" style="flex-wrap:wrap; gap:8px 12px">
+            <span>합계 <b x-text="todayMissions.reduce((s,m)=>s+(m.minutes||0),0)"></b>분</span>
+            <!-- 실제 수업 시간대 (학생이 정말 작업한 시간) -->
+            <span x-show="actualTimeLabel" x-cloak
+                  style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--cyan)"
+                  x-text="actualTimeLabel"
+                  title="실제 시작 ~ 종료 시각 (괄호: 경과 시간)"></span>
+            <button x-show="canResetMission && (!todaySessions || todaySessions.length <= 1)"
+                    @click="resetTodayMission()"
+                    class="reset-mini" type="button" title="오늘의 미션·리포트 모두 삭제하고 다시 시작">
+              🗑 오늘 초기화
+            </button>
+          </div>
         </div>
       </div>
+
+      <!-- 도와줘요 케빈! (멘토 호출) — help-kevin.js가 로그인 확인 후 활성화 -->
+      <button type="button" class="hk-inline" data-help-kevin hidden>
+        <span class="hk-inline-ic">🆘</span>
+        <span class="hk-inline-txt">
+          <span class="hk-inline-t">도와줘요 케빈!</span>
+          <span class="hk-inline-s">막히면 선생님을 불러요</span>
+        </span>
+        <span class="hk-inline-arrow">›</span>
+      </button>
+
 
       <!-- 공지 -->
       <div class="card">
         <div class="head">
           <span class="label">NOTICES</span>
-          <span class="num">3</span>
+          <span class="num tnum" x-text="notices.length"></span>
         </div>
-        <ul class="notice" style="list-style:none;padding:0;margin:0">
-          <li>5월 업데이트 안내</li>
-          <li>콘텐츠 공유 캠페인 시작</li>
-          <li>시즌 1 보상 안내</li>
+        <ul class="notice" style="list-style:none;padding:0;margin:0" x-show="notices.length">
+          <template x-for="n in notices" :key="n.id">
+            <li @click="openNotice(n.id)" style="cursor:pointer" :title="`${n.title} — 클릭하면 본문 보기`">
+              <span x-text="n.title"></span>
+              <span x-show="!isNoticeRead(n.id)" class="ntc-new-dot" title="아직 안 읽은 공지">NEW</span>
+            </li>
+          </template>
         </ul>
-      </div>
-
-      <!-- 추천 콘텐츠 -->
-      <div class="card">
-        <div class="head">
-          <span class="label">RECOMMENDED</span>
-          <span class="num" style="color:#F4C430">HOT</span>
-        </div>
-        <div class="rec">
-          <span class="thumb"><svg viewBox="0 0 120 70"><use href="#art-lab"/></svg></span>
-          <div class="meta">
-            <div class="nm">미래 기술과 우리 삶</div>
-            <div class="stars"><svg width="11" height="11"><use href="#i-star"/></svg>4.9 · 인기 급상승</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 빠른 진입 -->
-      <div class="card">
-        <div class="head"><span class="label">QUICK ACCESS</span></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          <div class="cta-side disabled" style="padding:10px 12px" title="개발 중"><div class="row"><span class="l1" style="font-size:12px">사격챌</span><span class="arrow" style="opacity:.4">⏳</span></div><div class="l2">개발 중</div></div>
-          <div class="cta-side disabled" style="padding:10px 12px" title="개발 중"><div class="row"><span class="l1" style="font-size:12px">락온</span><span class="arrow" style="opacity:.4">⏳</span></div><div class="l2">개발 중</div></div>
-        </div>
+        <div class="empty" x-show="!notices.length">새 공지가 없어요</div>
       </div>
 
     </div>
@@ -584,11 +1671,51 @@ body::after{
 
 </div>
 
+<!-- AGENT 교체 모달 -->
+<div x-show="swapOpen" x-cloak class="swap-overlay" @keydown.escape.window="swapOpen=false" @click.self="swapOpen=false">
+  <div class="swap-modal">
+    <div class="swap-head">
+      <span class="t">SELECT AGENT</span>
+      <button type="button" class="x" @click="swapOpen=false" aria-label="닫기">✕</button>
+    </div>
+    <div class="swap-sub">에이전트를 골라 교체하세요 · 9 / 9</div>
+    <div class="swap-grid">
+      <template x-for="r in KG_ROSTER" :key="r.id">
+        <button type="button" class="swap-tile"
+                :class="{cur: c.sel.id===r.id, busy: swapBusy}"
+                @click="pickAgent(r.id)">
+          <span class="pt" x-html="kgPortrait(r)"></span>
+          <span class="meta">
+            <span class="nm" x-text="r.en"></span>
+            <span class="kr" x-text="r.name + ' · ' + r.role"></span>
+            <span class="tg" x-text="r.tag"></span>
+          </span>
+        </button>
+      </template>
+    </div>
+  </div>
+</div>
+
 <!-- 토스트 -->
 <template x-if="toast">
   <div class="toast">
     <span class="ic"><svg><use href="#i-check"/></svg></span>
     <div><div class="tt">퀘스트 완료!</div><div class="ss tnum" x-text="'활동 포인트 +'+toast"></div></div>
+  </div>
+</template>
+
+<!-- 미션 시작 알림 — 시간표상 슬롯 시작 시각 도달 시 -->
+<template x-if="slotAlert">
+  <div class="slot-alert-bg" @click="dismissSlotAlert()">
+    <div class="slot-alert" @click.stop>
+      <div class="badge" x-text="slotAlert.badge"></div>
+      <div class="name" x-text="slotAlert.name"></div>
+      <div class="range" x-text="slotAlert.range"></div>
+      <div>
+        <button class="ok" type="button" @click="dismissSlotAlert()">확인</button>
+      </div>
+      <div class="hint">12초 후 자동 닫힘</div>
+    </div>
   </div>
 </template>
 
@@ -601,66 +1728,1921 @@ body::after{
   </div>
 </div>
 
+<!-- 공지 상세 모달 -->
+<div class="ntc-overlay" x-show="noticeModal || noticeLoading" x-cloak
+     @click.self="closeNotice()" @keydown.escape.window="closeNotice()">
+  <div class="ntc-modal" role="dialog" aria-modal="true" aria-labelledby="ntc-title">
+    <header class="ntc-head">
+      <span class="ntc-type"
+            :class="(noticeModal && noticeModal.notice_type) ? 'type-'+noticeModal.notice_type : ''"
+            x-text="noticeModal ? (noticeModal.notice_type==='urgent' ? '긴급' : noticeModal.notice_type==='event' ? '이벤트' : '공지') : ''"
+            x-show="noticeModal"></span>
+      <span class="ntc-ttl" id="ntc-title" x-text="noticeModal ? noticeModal.title : ''"></span>
+      <button class="ntc-x" type="button" @click="closeNotice()" aria-label="닫기">✕</button>
+    </header>
+    <div class="ntc-meta" x-show="noticeModal">
+      <span x-text="noticeModal ? fmtNoticeDate(noticeModal.created_at) : ''"></span>
+      <span class="sep" x-show="noticeModal && noticeModal.view_count">·</span>
+      <span x-show="noticeModal && noticeModal.view_count" x-text="'내가 본 횟수 ' + (noticeModal ? noticeModal.view_count : 0)"></span>
+    </div>
+    <div class="ntc-body" x-show="!noticeLoading && noticeModal">
+      <pre x-text="noticeModal ? (noticeModal.content || '본문이 비어있어요') : ''"></pre>
+    </div>
+    <div class="ntc-loading" x-show="noticeLoading">불러오는 중…</div>
+  </div>
+</div>
+
 <script>
 const KG_TH={'보라':{s:'#7C7DE8',j:'#26285a',bg:'rgba(124,125,232,.22)'},'청록':{s:'#3FD7C9',j:'#163a3a',bg:'rgba(63,215,201,.20)'},'골드':{s:'#F4C430',j:'#3a3216',bg:'rgba(244,196,48,.18)'},'로즈':{s:'#FF7DA0',j:'#3a1f2b',bg:'rgba(255,124,160,.18)'},'블루':{s:'#5AA8FF',j:'#16263a',bg:'rgba(90,168,255,.20)'},'그린':{s:'#5FE08A',j:'#163a26',bg:'rgba(95,224,138,.18)'},'주황':{s:'#FF9E3D',j:'#3a2516',bg:'rgba(255,158,61,.20)'},'라벤더':{s:'#B19BFF',j:'#262040',bg:'rgba(177,155,255,.18)'},'민트':{s:'#3FE0B8',j:'#163a30',bg:'rgba(63,224,184,.20)'}};
 const KG_SK={'라이트':'#f0c9a8','미디엄':'#d8a87f','딥':'#a9744e'};
 const KG_HC={'흑':'#221f33','갈':'#4b3a2a','백금':'#d6d3e8','네온':'#8a7bf0','핑크':'#ef8fb4','라임':'#bfe35f'};
 const KG_ROSTER=[
-  {id:1,name:'미나',en:'MINA',tag:'정밀·집중',theme:'청록',role:'척후대',img:'assets/characters/01-mina/portrait.png',full:'assets/characters/01-mina/full.png',skin:'미디엄',hair:'언더컷',hairCol:'흑',acc:'바이저',eyes:'b'},
-  {id:2,name:'노바',en:'NOVA',tag:'에너지·돌파',theme:'보라',role:'타격대',img:'assets/characters/02-nova/portrait.png',full:'assets/characters/02-nova/full.png',skin:'미디엄',hair:'번',hairCol:'네온',acc:'이어폰',eyes:'a'},
-  {id:3,name:'루나',en:'LUNA',tag:'탐구·관찰',theme:'로즈',role:'감시자',img:'assets/characters/03-luna/portrait.png',full:'assets/characters/03-luna/full.png',skin:'라이트',hair:'롱',hairCol:'핑크',acc:'안경',eyes:'a'},
-  {id:4,name:'코드',en:'CODE',tag:'설계·전략',theme:'블루',role:'전략가',img:'assets/characters/04-code/portrait.png',full:'assets/characters/04-code/full.png',skin:'미디엄',hair:'숏',hairCol:'흑',acc:'마스크',eyes:'b'},
-  {id:5,name:'레이',en:'RAY',tag:'창의·표현',theme:'골드',role:'척후대',img:'assets/characters/05-ray/portrait.png',full:'assets/characters/05-ray/full.png',skin:'라이트',hair:'언더컷',hairCol:'백금',acc:'안경',eyes:'a'},
-  {id:6,name:'핀',en:'FIN',tag:'꾸준·완성',theme:'그린',role:'감시자',img:'assets/characters/06-fin/portrait.png',full:'assets/characters/06-fin/full.png',skin:'딥',hair:'캡',hairCol:'갈',acc:'이어폰',eyes:'a'},
-  {id:7,name:'블레이즈',en:'BLAZE',tag:'대담·추진',theme:'주황',role:'타격대',img:'assets/characters/07-blaze/portrait.png',full:'assets/characters/07-blaze/full.png',skin:'딥',hair:'모호크',hairCol:'라임',acc:'없음',eyes:'b'},
-  {id:8,name:'아씨',en:'ACY',tag:'침착·통찰',theme:'라벤더',role:'전략가',img:'assets/characters/08-acy/portrait.png',full:'assets/characters/08-acy/full.png',skin:'딥',hair:'롱',hairCol:'흑',acc:'바이저',eyes:'b'},
-  {id:9,name:'모모',en:'MOMO',tag:'기획·조율',theme:'민트',role:'척후대',img:'assets/characters/09-momo/portrait.png',full:'assets/characters/09-momo/full.png',skin:'미디엄',hair:'번',hairCol:'핑크',acc:'마스크',eyes:'a'}];
+  {id:1,name:'타이탄',en:'TITAN',tag:'파괴·돌격',theme:'청록',role:'타격대',img:'assets/characters/3d/01-mina-3d.png',full:'assets/characters/3d/01-mina-3d.png'},
+  {id:2,name:'노바',en:'NOVA',tag:'에너지·돌파',theme:'보라',role:'타격대',img:'assets/characters/3d/02-nova-3d.png',full:'assets/characters/3d/02-nova-3d.png'},
+  {id:3,name:'루나',en:'LUNA',tag:'침착·은밀',theme:'로즈',role:'감시자',img:'assets/characters/3d/03-luna-3d.png',full:'assets/characters/3d/03-luna-3d.png'},
+  {id:4,name:'코드',en:'CODE',tag:'설계·전략',theme:'블루',role:'전략가',img:'assets/characters/3d/04-code-3d.png',full:'assets/characters/3d/04-code-3d.png'},
+  {id:5,name:'아레스',en:'ARES',tag:'의지·완성',theme:'골드',role:'타격대',img:'assets/characters/3d/05-ray-3d.png',full:'assets/characters/3d/05-ray-3d.png'},
+  {id:6,name:'핀',en:'FIN',tag:'꾸준·완성',theme:'그린',role:'감시자',img:'assets/characters/3d/06-fin-3d.png',full:'assets/characters/3d/06-fin-3d.png'},
+  {id:7,name:'고스트',en:'GHOST',tag:'침투·은밀',theme:'주황',role:'감시자',img:'assets/characters/3d/07-blaze-3d.png',full:'assets/characters/3d/07-blaze-3d.png'},
+  {id:8,name:'사쿠라',en:'SAKURA',tag:'정밀·통찰',theme:'라벤더',role:'척후대',img:'assets/characters/3d/08-acy-3d.png',full:'assets/characters/3d/08-acy-3d.png'},
+  {id:9,name:'커맨더',en:'CMDR',tag:'지휘·조율',theme:'민트',role:'전략가',img:'assets/characters/3d/09-momo-3d.png',full:'assets/characters/3d/09-momo-3d.png'}];
 function kgPortrait(p,big){
+  // 학생이 직접 찍은 사진이 있으면 우선 사용 (localStorage 'kg_self_portrait')
+  // — 캐릭터 id별로 분리 저장. 다른 에이전트로 바꾸면 그 에이전트의 사진을 봄.
+  try{
+    const self = JSON.parse(localStorage.getItem('kg_self_portrait')||'{}');
+    const url = self[p.id];
+    if (url) {
+      if (big) return '<img src="'+url+'" alt="'+p.name+'" style="max-height:62vh;width:auto;display:block">';
+      return '<img src="'+url+'" alt="'+p.name+'" style="width:100%;height:100%;object-fit:cover;display:block">';
+    }
+  } catch(e) { /* ignore */ }
   if(big&&p.full)return '<img src="'+p.full+'" alt="'+p.name+'" style="max-height:62vh;width:auto;display:block">';
   if(p.img)return '<img src="'+p.img+'" alt="'+p.name+'" style="width:100%;height:100%;object-fit:cover;display:block">';
   return '<div style="width:100%;height:100%;background:#1a1c30;display:grid;place-items:center;color:#3FD7C9;font-family:Teko">'+p.en+'</div>';
 }
 function kgChar(){const d={preset:1,nick:'김게임'};var sv=null;try{sv=JSON.parse(localStorage.getItem('kg_char')||'null')}catch(e){sv=null}const c=Object.assign(d,sv||{});const sel=KG_ROSTER.find(r=>r.id===c.preset)||KG_ROSTER[0];return {nick:c.nick||'김게임',sel,th:KG_TH[sel.theme]};}
 function lobby(){return{
-  c: kgChar(), kgPortrait,
-  w:{P:0,C:0,W:0}, toast:null, flash:false,
+  c: kgChar(), kgPortrait, KG_ROSTER,
+  swapOpen:false, swapBusy:false,
+  _tiltRaf:null,
+
+  capturePortrait(){
+    if (!window.kgCapturePortrait) { alert('아직 3D 모델이 로드되지 않았습니다. 잠시 후 다시 시도해주세요.'); return; }
+    const id = String(this.c.sel.id).padStart(2,'0');
+    const en = (this.c.sel.en || '').toLowerCase();
+    // 캡처 + 좌측 카드 즉시 반영. download는 옵션(저장하고 싶을 때만).
+    const result = window.kgCapturePortrait(`${id}-${en}-3d.png`, { download:false, returnDataUrl:true });
+    if (!result || !result.dataUrl) return;
+    // localStorage에 캐릭터 id별로 저장 → 다음 진입에도 유지
+    try {
+      const cur = JSON.parse(localStorage.getItem('kg_self_portrait')||'{}');
+      cur[this.c.sel.id] = result.dataUrl;
+      localStorage.setItem('kg_self_portrait', JSON.stringify(cur));
+    } catch(e) { console.warn('[portrait save]', e); }
+    // 좌측 portrait DOM 강제 갱신 — kgPortrait()는 동기 함수이지만 Alpine이 의존성을 모르므로 수동 새로고침
+    this.c = Object.assign({}, this.c); // reactive trigger
+    // 사장님 시각 피드백
+    if (window.kgSfx) try { window.kgSfx('snap') } catch(_) {}
+    this.toast = '📸 사진이 캐릭터 카드에 반영됐어요';
+    setTimeout(()=>{ this.toast = null; }, 1800);
+  },
+
+
+  heroTilt(e){
+    const r = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - r.left)/r.width - .5;   // -.5 ~ +.5
+    const ny = (e.clientY - r.top)/r.height - .5;
+    const ry = (nx *  10).toFixed(2);  // 좌우 회전
+    const rx = (ny * -7).toFixed(2);   // 위아래 회전 (반대 방향)
+    if(this._tiltRaf) cancelAnimationFrame(this._tiltRaf);
+    this._tiltRaf = requestAnimationFrame(()=>{
+      const el = this.$refs.heroTilt; if(!el) return;
+      el.style.setProperty('--rx', rx+'deg');
+      el.style.setProperty('--ry', ry+'deg');
+    });
+  },
+  heroTiltReset(){
+    const el = this.$refs.heroTilt; if(!el) return;
+    el.style.setProperty('--rx','0deg');
+    el.style.setProperty('--ry','0deg');
+  },
+  heroTap(){
+    const el = this.$refs.heroBody; if(!el) return;
+    el.classList.remove('tap');
+    void el.offsetWidth;  // reflow → 애니메이션 재시작
+    el.classList.add('tap');
+    setTimeout(()=>el.classList.remove('tap'), 600);
+  },
+
+  user:{ id:null, name:'', nickname:'', grade:'', primary_role:'', center_id:null, center_name:'' },
+  w:{P:0,C:0,W:0},
+  // 게이미피케이션
+  todayP: 0,
+  dailyGoalP: 50,
+  streakDays: 0,
+  tier: { key:'seed', label:'🌱 SEED', name_ko:'씨앗', min_p:0, next_label:null, next_min_p:null, to_next:0 },
+  pPop: { p:false, c:false, w:false },  // +P 토스트 트리거 (변경 시 짧게 pulse)
+  pDelta: { p:0, c:0, w:0 },            // 직전 적립 증가량 — 토스트 표시용
   quests:[
     {t:'로그인하기',r:150,done:true},
-    {t:'미션 2개 완료',r:200,done:true},
+    {t:'미션 2개 완료',r:200,done:false},
     {t:'친구 돕기 3회',r:150,done:false},
     {t:'퀴즈 1회 풀기',r:120,done:false}],
+  notices:[],
+  noticeModal:null,     // 공지 상세 모달 {id, title, content, notice_type, created_at, view_count} | null
+  noticeLoading:false,
+  todayMissions:[],     // T.2: 오늘 등록한 미션 리스트
+  actualStartAt:null,   // 실제 수업 시작 시각 (ISO 문자열, UTC)
+  actualEndAt:null,     // 실제 수업 종료 시각 (ISO 문자열, UTC)
+  reportItems:[],       // 작성된 리포트 본문 표시
+  openReportRef:null,   // 펼친 리포트 미션 ref
+  today:null,           // { session_id, start_time, end_time, status, is_active } | null (첫 회차)
+  todaySessions:[],     // 오늘 모든 회차 [{ session_id, start_time, end_time, status, is_active, has_mission }]
+  sessionPlans:[],      // 하루 N회 수업 — 회차별 미션 [{ session, missions }] (오늘의 작전 분리 표시용)
+  nowMin:0,             // 자정 기준 현재 분 — 60초마다 갱신 (미션 시간표 NOW 판정용)
+  PREP_MIN:5,           // 수업 시작 직후 고정 준비 시간 (mission-pick.html과 동일)
+  REPORT_MIN:10,        // 수업 종료 전 고정 리포트 작성 시간
+  slotAlert:null,       // 시간표 슬롯 시작 알림 { badge, name, range, key }
+  alertedSlotKeys:[],   // 오늘 이미 알림 띄운 슬롯 키 — 같은 슬롯 재알림 방지
+  _slotAlertTimer:null, // 12초 자동 닫힘 타이머
+  slotsHint:false,      // 메인 CTA를 회차 여러개일 때 누르면 슬롯 영역 강조
+  toast:null, flash:false,
+
   get done(){return this.quests.filter(q=>q.done).length},
-  boot(){
-    this.count('P',12850); this.count('C',128600); this.count('W',45200);
+
+  // U.2: 5단계 CTA 상태 머신 (서버 종합 상태 기반)
+  freePracticeAllowed: false,
+  hasMissionToday: false,
+  hasReportToday: false,
+  sessionEnded: false,
+
+  /**
+   * 중앙 CTA 모드: 'mission' | 'report' | 'free' | 'absent'
+   * (초기화는 별도 버튼 — 우측 작전 카드 안)
+   */
+  get ctaMode(){
+    const t = this.today;
+    if (t && (t.status === 'pre_absent' || t.status === 'absent')) return 'absent';
+    // 미션 만든 상태(수업 중/끝 무관) → 리포트 작성 또는 재작성
+    if (this.hasMissionToday) return 'report';
+    // 미션은 없지만 리포트는 있는 엣지 케이스 → 자유연습
+    if (this.hasReportToday) return 'free';
+    // 수업 있고 미션 없음 → 시간 지났어도 '미션 만들기' (사장님 정책 2026-06-17)
+    // 수업이 배정되어 있으면 출석을 위해 먼저 미션을 만들어야 함. 자유연습으로 빠지지 않게.
+    if (t && t.is_active) return 'mission';
+    // 수업 자체가 없는 날 → 자유연습
+    if (this.freePracticeAllowed) return 'free';
+    return 'mission';
+  },
+  get canMission(){ return this.ctaMode !== 'absent'; },
+  get isFreePractice(){ return this.ctaMode === 'free'; },
+  get canResetMission(){ return this.hasMissionToday || this.hasReportToday; },
+
+  // 실제 수업 시간대 라벨 — "HH:MM~HH:MM(N분)" 형식. 종료 없으면 "HH:MM~ (진행중)"
+  get actualTimeLabel(){
+    if (!this.actualStartAt) return '';
+    const fmt = (iso) => {
+      try {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        const h = String(d.getHours()).padStart(2,'0');
+        const m = String(d.getMinutes()).padStart(2,'0');
+        return `${h}:${m}`;
+      } catch(_) { return ''; }
+    };
+    const s = fmt(this.actualStartAt);
+    if (!s) return '';
+    if (!this.actualEndAt) return `${s} ~ (진행중)`;
+    const e = fmt(this.actualEndAt);
+    if (!e) return s;
+    // 경과 분
+    let mins = '';
+    try {
+      const sd = new Date(this.actualStartAt);
+      const ed = new Date(this.actualEndAt);
+      const diff = Math.max(0, Math.round((ed - sd) / 60000));
+      mins = diff > 0 ? `(${diff}분)` : '';
+    } catch(_) {}
+    return `${s}~${e}${mins}`;
+  },
+  get isPreAbsent(){ return this.today?.status === 'pre_absent'; },
+  get missionTitle(){
+    switch(this.ctaMode){
+      case 'report':  return this.hasReportToday ? '📝 리포트 재작성' : '📝 오늘 리포트 작성';
+      case 'free':    return '🚀 FUTURE STACK';
+      case 'absent':  return this.isPreAbsent ? '— 사전 결석 —' : '— 결석 처리 —';
+      default:        return '▶ 미션 만들기';
+    }
+  },
+  // 좌·우 cta-side와 동일한 패턴 (사장님 디자인 통일)
+  get ctaTop(){
+    switch(this.ctaMode){
+      case 'report':  return this.hasReportToday ? 'REVISE REPORT' : 'TODAY REPORT';
+      case 'free':    return 'FUTURE STACK · BETA';
+      case 'absent':  return this.isPreAbsent ? 'PRE-ABSENT' : 'ABSENT';
+      default:        return 'MAKE MISSION';
+    }
+  },
+  get ctaTitle(){
+    switch(this.ctaMode){
+      case 'report':  return this.hasReportToday ? '리포트 재작성' : '오늘 리포트 작성';
+      case 'free':    return 'FUTURE STACK';
+      case 'absent':  return this.isPreAbsent ? '사전 결석' : '결석 처리';
+      default:        return '미션 만들기';
+    }
+  },
+  get ctaSub(){ return this.todayLabel },
+  get ctaIcRef(){
+    switch(this.ctaMode){
+      case 'report':  return '#ic-note';
+      case 'free':    return '#ic-jet';
+      case 'absent':  return '#ic-x';
+      default:        return '#ic-target';
+    }
+  },
+  get todayLabel(){
+    const t = this.today;
+    switch(this.ctaMode){
+      case 'report':  return this.hasReportToday
+                        ? '저장된 내용 불러옴 · 일부 수정하거나 처음부터 다시 작성'
+                        : 'AI 코파일럿과 미션별 회고 작성';
+      case 'free':    return '90초 한 판 · 4분대 격추로 미래 칭호 획득 + P 적립';
+      case 'absent':  return t?.status === 'pre_absent'
+                        ? '오늘 결석 예정 · 미션 잠금'
+                        : '오늘 결석 처리 · 미션 잠금';
+      default:        return t
+                        ? '오늘 ' + (t.start_time||'') + '~' + (t.end_time||'') + ' · 미션 만들고 출격!'
+                        : '미션 만들고 출격!';
+    }
+  },
+
+  // 자정 기준 현재 분 — 미션 시간표 NOW 판정에 사용. 60초마다 갱신.
+  // 슬롯(미션/리포트) 시작 시각이 도달하면 경고창 트리거.
+  tickNow(){
+    const d = new Date();
+    const newMin = d.getHours() * 60 + d.getMinutes();
+    const prevMin = this.nowMin;
+    this.nowMin = newMin;
+    if (prevMin !== newMin) this.checkSlotStart(newMin);
+  },
+
+  // 시간표상 시작 시각이 지금 분과 일치하는 슬롯이 있으면 경고창 띄움.
+  // 준비(prep)는 학생이 미션 등록한 그 시점부터라 알림 의미 없어서 제외.
+  // 미션 슬롯 + 리포트 슬롯만 알림.
+  checkSlotStart(curMin){
+    if (this.slotAlert) return;  // 이미 떠 있으면 스택 X
+    for (const slot of this.missionSchedule){
+      if (slot.startMin !== curMin) continue;
+      if (slot.key === 'auto:prep') continue;
+      if (this.alertedSlotKeys.includes(slot.key)) continue;
+      const badge = (slot.key === 'auto:report') ? '리포트 작성 시작' : '미션 시작';
+      this.slotAlert = {
+        key: slot.key,
+        badge,
+        name: slot.name,
+        range: slot.timeRange,
+      };
+      this.alertedSlotKeys.push(slot.key);
+      // 알림 사운드 — assets/sound.js의 'alert' SFX. 음소거면 자동 무음, 미로드면 무시.
+      try { if (window.kgSfx) window.kgSfx('alert'); } catch(_) {}
+      if (this._slotAlertTimer) clearTimeout(this._slotAlertTimer);
+      this._slotAlertTimer = setTimeout(()=>this.dismissSlotAlert(), 12_000);
+      break;
+    }
+  },
+
+  dismissSlotAlert(){
+    this.slotAlert = null;
+    if (this._slotAlertTimer){ clearTimeout(this._slotAlertTimer); this._slotAlertTimer = null; }
+  },
+
+  // 미션 시간표: 준비(5분) → 미션들(순서대로) → 리포트(10분)
+  // 기준 시각 = 학생이 실제 미션 만들기 출격한 시각 (actualStartAt).
+  // 사장님 결정 (2026-06-17): 스케줄(예: 14:00)이 아니라 실제 등록 시각(예: 14:30)이 기준.
+  // actualStartAt 없으면 (legacy) 스케줄 start_time으로 폴백.
+  // 회차/시작 시각 둘 다 없으면 시간표 없이 미션만 노출.
+  get missionSchedule(){
+    const out = [];
+    const parseHM = (s)=>{
+      if(!s || typeof s !== 'string') return null;
+      const m = s.match(/^(\d{1,2}):(\d{2})/);
+      if(!m) return null;
+      return parseInt(m[1],10)*60 + parseInt(m[2],10);
+    };
+    const fmtHM = (mins)=>{
+      const h = Math.floor(((mins%1440)+1440)%1440 / 60);
+      const mm = ((mins%60)+60)%60;
+      return String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0');
+    };
+
+    // 기준 시각 — 1순위: actual_start_at(UTC ISO → 로컬 분), 2순위: 회차 스케줄 start_time
+    let startMin = null;
+    if (this.actualStartAt){
+      const d = new Date(this.actualStartAt);
+      if (!isNaN(d.getTime())) startMin = d.getHours()*60 + d.getMinutes();
+    }
+    if (startMin == null && this.today) startMin = parseHM(this.today.start_time);
+    const hasSchedule = (startMin != null);
+
+    // 1) 준비 슬롯
+    if (hasSchedule){
+      const s = startMin, e = startMin + this.PREP_MIN;
+      out.push({
+        key:'auto:prep', auto:true, name:'준비 (수업 시작)',
+        minutes:this.PREP_MIN, startMin:s, endMin:e,
+        timeRange:`${fmtHM(s)}~${fmtHM(e)}`,
+        isNow: this.nowMin >= s && this.nowMin < e,
+      });
+    }
+
+    // 2) 미션 슬롯 — 등록 순서대로 누적
+    let cursor = hasSchedule ? (startMin + this.PREP_MIN) : null;
+    for (const m of this.todayMissions){
+      const slot = {
+        key:'m:'+m.ref, ref:m.ref, name:m.name, minutes:m.minutes||0,
+        cat:m.cat||'', url:m.url||'', body:m.body||'',
+        timeRange:'', isNow:false,
+      };
+      if (cursor != null){
+        const s = cursor, e = cursor + (m.minutes||0);
+        slot.startMin = s; slot.endMin = e;
+        slot.timeRange = `${fmtHM(s)}~${fmtHM(e)}`;
+        slot.isNow = this.nowMin >= s && this.nowMin < e;
+        cursor = e;
+      }
+      out.push(slot);
+    }
+
+    // 3) 리포트 슬롯 — 마지막 미션 종료 직후 10분
+    if (hasSchedule && cursor != null){
+      const s = cursor, e = cursor + this.REPORT_MIN;
+      out.push({
+        key:'auto:report', auto:true, name:'리포트 작성 (수업 종료 전)',
+        minutes:this.REPORT_MIN, startMin:s, endMin:e,
+        timeRange:`${fmtHM(s)}~${fmtHM(e)}`,
+        isNow: this.nowMin >= s && this.nowMin < e,
+      });
+    }
+
+    return out;
+  },
+
+  // 회차 시작시각(HH:MM) 기준으로 준비→미션→리포트 시간표 생성 (하루 N회 수업 회차별 분리용)
+  scheduleForSession(startTimeStr, missions){
+    const out = [];
+    const parseHM = (s)=>{ if(!s||typeof s!=='string')return null; const m=s.match(/^(\d{1,2}):(\d{2})/); return m? parseInt(m[1],10)*60+parseInt(m[2],10):null; };
+    const fmtHM = (mins)=>{ const h=Math.floor((((mins%1440)+1440)%1440)/60); const mm=((mins%60)+60)%60; return String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0'); };
+    let startMin = parseHM(startTimeStr);
+    const hasSchedule = (startMin != null);
+    if (hasSchedule){
+      const s=startMin, e=startMin+this.PREP_MIN;
+      out.push({ key:'auto:prep', auto:true, name:'준비 (수업 시작)', minutes:this.PREP_MIN, startMin:s, endMin:e, timeRange:`${fmtHM(s)}~${fmtHM(e)}`, isNow:this.nowMin>=s&&this.nowMin<e });
+    }
+    let cursor = hasSchedule ? startMin+this.PREP_MIN : null;
+    for (const m of (missions||[])){
+      const slot = { key:'m:'+m.ref, ref:m.ref, name:m.name, minutes:m.minutes||0, cat:m.cat||'', url:m.url||'', body:m.body||'', timeRange:'', isNow:false };
+      if (cursor!=null){ const s=cursor, e=cursor+(m.minutes||0); slot.startMin=s; slot.endMin=e; slot.timeRange=`${fmtHM(s)}~${fmtHM(e)}`; slot.isNow=this.nowMin>=s&&this.nowMin<e; cursor=e; }
+      out.push(slot);
+    }
+    if (hasSchedule && cursor!=null){
+      const s=cursor, e=cursor+this.REPORT_MIN;
+      out.push({ key:'auto:report', auto:true, name:'리포트 작성 (수업 종료 전)', minutes:this.REPORT_MIN, startMin:s, endMin:e, timeRange:`${fmtHM(s)}~${fmtHM(e)}`, isNow:this.nowMin>=s&&this.nowMin<e });
+    }
+    return out;
+  },
+
+  // 오늘의 작전 표시 그룹 — 다회차면 회차별로, 아니면 단일 스케줄 1개
+  get missionGroups(){
+    const multi = (this.todaySessions||[]).length > 1 && this.sessionPlans.length > 0;
+    if (multi){
+      return this.sessionPlans.map((p, i) => ({
+        key: 'sess:'+p.session.session_id,
+        header: `${i+1}회차 · ${p.session.start_time}–${p.session.end_time}`,
+        empty: !(p.missions && p.missions.length),
+        slots: (p.missions && p.missions.length) ? this.scheduleForSession(p.session.start_time, p.missions) : [],
+      }));
+    }
+    return [{ key:'single', header:null, empty:false, slots:this.missionSchedule }];
+  },
+
+  async boot(){
+    // 0) 현재 시각 초기화 + 60초마다 갱신 (미션 시간표 NOW 표시)
+    this.tickNow();
+    setInterval(()=>this.tickNow(), 60_000);
+
+    // 1) 누구인지 + 캐릭터
+    try{
+      const me = await this.api('/api/auth/me');
+      if(me){
+        this.user = {
+          id: me.id, name: me.name,
+          nickname: me.nickname || '',
+          grade: me.grade || '',
+          primary_role: me.primary_role,
+          center_id: me.center_id || null,
+          center_name: me.center_name || '',
+        };
+        // 캐릭터 ID 있으면 KG_ROSTER에서 lookup, 없으면 디폴트 MINA
+        const sel = (me.character_id ? KG_ROSTER.find(r=>r.id===me.character_id) : null) || KG_ROSTER[0];
+        this.c = { nick: me.nickname || me.name, sel, th: KG_TH[sel.theme] };
+        // localStorage 갱신 — 다음 새로고침 시 즉시 같은 캐릭터로 시작
+        try {
+          const prev = JSON.parse(localStorage.getItem('kg_char') || 'null') || {};
+          prev.preset = sel.id;
+          localStorage.setItem('kg_char', JSON.stringify(prev));
+        } catch (_) {}
+        // 3D scene이 늦게 로드돼서 초기 호출 놓쳐도 강제 적용 (polling)
+        const applyHero = (tries) => {
+          if (window.kgSetHeroAgent) {
+            window.kgSetHeroAgent(sel);
+          } else if (tries < 30) {
+            setTimeout(() => applyHero(tries + 1), 200);
+          }
+        };
+        applyHero(0);
+      }
+    }catch(e){
+      // 401 = 미로그인 → 인덱스로
+      if(e && e.status === 401){ location.href = '/'; return; }
+      console.warn('[/api/auth/me]', e);
+    }
+
+    // 2) 로비 데이터 (자산·공지·등)
+    try{
+      const data = await this.api('/api/game/lobby');
+      if(data){
+        // 실데이터 즉시 반영 — 신규 학생은 정직하게 0
+        const prevP = this.w.P, prevC = this.w.C, prevW = this.w.W;
+        this.w.P = data.balance_p || 0;
+        this.w.C = data.balance_c || 0;
+        this.w.W = data.balance_w || 0;
+        // 게이미피케이션
+        this.todayP     = data.today_p     || 0;
+        this.dailyGoalP = data.daily_goal_p || 50;
+        this.streakDays = data.streak_days || 0;
+        if(data.tier) this.tier = data.tier;
+        // +P 토스트 — 이전 balance 대비 증가했으면 카드 위에 짧게 표시
+        // (boot() 첫 호출 때 prev=0 이라 첫 로그인 직후 적립도 보임)
+        if(this.w.P > prevP){ this.pDelta.p = this.w.P - prevP; this.pPop.p = true; setTimeout(()=>{ this.pPop.p=false; }, 2400); }
+        if(this.w.C > prevC){ this.pDelta.c = this.w.C - prevC; this.pPop.c = true; setTimeout(()=>{ this.pPop.c=false; }, 2400); }
+        if(this.w.W > prevW){ this.pDelta.w = this.w.W - prevW; this.pPop.w = true; setTimeout(()=>{ this.pPop.w=false; }, 2400); }
+        this.notices = Array.isArray(data.notices) ? data.notices : this.notices;
+        // 안 읽은 공지 자동 팝업 — PC 한정 (모바일에선 본문 가려서 차단)
+        if (!(window.matchMedia && window.matchMedia('(max-width:760px)').matches)) {
+          this.maybeAutoOpenUnreadNotice();
+        }
+        this.today = data.today_session || null;
+        this.todaySessions = Array.isArray(data.today_sessions) ? data.today_sessions : [];
+        this.freePracticeAllowed = !!data.free_practice_allowed;
+        this.hasMissionToday = !!data.has_mission_today;
+        this.hasReportToday = !!data.has_report_today;
+        this.sessionEnded = !!data.session_ended;
+      }
+    }catch(e){
+      console.warn('[/api/game/lobby]', e);
+    }
+
+    // T.2: 오늘 등록한 미션 + 리포트 본문 + 실제 시작/종료 시각
+    try {
+      const rep = await this.api('/api/game/report/today');
+      if (rep && Array.isArray(rep.missions)) {
+        const itemsByRef = {};
+        for (const it of (rep.items || [])) itemsByRef[it.mission_ref] = it;
+        this.todayMissions = rep.missions.map((m) => ({
+          ...m,
+          body: itemsByRef[m.ref] ? itemsByRef[m.ref].body : '',
+        }));
+      }
+      this.actualStartAt = rep && rep.actual_start_at || null;
+      this.actualEndAt   = rep && rep.actual_end_at   || null;
+    } catch (e) {
+      console.warn('[/api/game/report/today]', e);
+    }
+
+    // 하루 N회 수업 — 회차별 미션 따로 로드 (오늘의 작전을 회차별로 분리 표시)
+    this.sessionPlans = [];
+    if ((this.todaySessions || []).length > 1) {
+      for (const s of this.todaySessions) {
+        try {
+          const r = await this.api(`/api/game/report/today?session=${s.session_id}`);
+          const byRef = {};
+          for (const it of ((r && r.items) || [])) byRef[it.mission_ref] = it;
+          const missions = ((r && r.missions) || []).map(m => ({ ...m, body: byRef[m.ref] ? byRef[m.ref].body : '' }));
+          this.sessionPlans.push({ session: s, missions });
+        } catch (e) {
+          this.sessionPlans.push({ session: s, missions: [] });
+        }
+      }
+    }
+
+    // 시즌 EXP 바 애니메이션 (Phase 2에서 실데이터로)
     setTimeout(()=>{ if(this.$refs.xp) this.$refs.xp.style.width='66%' }, 300);
   },
-  count(k,target){let s=0,step=Math.ceil(target/40),
-    t=setInterval(()=>{s+=step;if(s>=target){s=target;clearInterval(t)}this.w[k]=s},22);},
-  fmt(n){return (n||0).toLocaleString()},
-  claim(q){ if(q.done) return;
-    q.done=true; this.w.P+=q.r; this.toast=q.r;
-    window.kgSfx && kgSfx('reward');
-    setTimeout(()=>this.toast=null, 2200);
+
+  async api(path, opts={}){
+    const res = await fetch(path, {
+      method: opts.method || 'GET',
+      credentials: 'same-origin',
+      headers: opts.body ? {'Content-Type':'application/json'} : undefined,
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+    });
+    if(!res.ok){ const err = new Error('http '+res.status); err.status = res.status; throw err; }
+    return res.json();
   },
-  startMission(){ this.flash=true; window.kgSfx && kgSfx('enter'); setTimeout(()=>location.href='mission.html', 1100); }
+
+  fmt(n){return (n||0).toLocaleString()},
+
+  // ── 공지 읽음 추적 (localStorage, 사용자별 키) ──
+  _noticeReadKey(){
+    const uid = this.user?.id || 'anon';
+    return `kg_read_notices_u${uid}`;
+  },
+  _getReadNoticeIds(){
+    try{
+      const raw = localStorage.getItem(this._noticeReadKey());
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(arr) ? arr.map(Number) : []);
+    }catch(_){ return new Set(); }
+  },
+  isNoticeRead(id){
+    return this._getReadNoticeIds().has(Number(id));
+  },
+  _markNoticeRead(id){
+    if(!id) return;
+    const ids = this._getReadNoticeIds();
+    ids.add(Number(id));
+    try{
+      // 최근 200건만 유지 (오래된 거 자동 정리)
+      const arr = Array.from(ids).slice(-200);
+      localStorage.setItem(this._noticeReadKey(), JSON.stringify(arr));
+    }catch(_){}
+  },
+
+  // 진입 시 안 읽은 공지 중 가장 최신 1개 자동 열기
+  maybeAutoOpenUnreadNotice(){
+    if(this.noticeModal || this.noticeLoading) return;
+    if(!Array.isArray(this.notices) || this.notices.length === 0) return;
+    const read = this._getReadNoticeIds();
+    // 30일 이상 지난 공지는 자동 팝업 제외 (수동 클릭은 그대로 허용)
+    const MAX_AGE_DAYS = 30;
+    const cutoff = Date.now() - MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+    const unread = this.notices.find(n => {
+      if (read.has(Number(n.id))) return false;
+      if (n.created_at) {
+        const t = new Date(n.created_at).getTime();
+        if (Number.isFinite(t) && t < cutoff) return false;
+      }
+      return true;
+    });
+    if(unread){
+      // 약간 딜레이 — 첫 페인트 + Alpine 초기화 끝난 뒤
+      setTimeout(()=> this.openNotice(unread.id), 600);
+    }
+  },
+
+  // 공지 상세 모달
+  async openNotice(id){
+    if(this.noticeLoading) return;
+    this.noticeLoading = true;
+    this.noticeModal = null;
+    try{
+      const r = await fetch(`/api/game/notices/${id}`, { credentials:'same-origin' });
+      if(!r.ok) throw new Error('http '+r.status);
+      this.noticeModal = await r.json();
+    }catch(e){
+      this.noticeModal = null;
+      this.noticeLoading = false;
+      alert('공지를 불러올 수 없어요');
+      console.warn('[openNotice]', e);
+      return;
+    }
+    this.noticeLoading = false;
+  },
+  closeNotice(){
+    // 본인이 읽은 공지로 표시 (사장님 정책: 한 번 보면 다음엔 자동 X)
+    if(this.noticeModal && this.noticeModal.id){
+      this._markNoticeRead(this.noticeModal.id);
+    }
+    this.noticeModal = null;
+    this.noticeLoading = false;
+  },
+  fmtNoticeDate(iso){
+    if(!iso) return '';
+    try{
+      const d = new Date(iso);
+      if(isNaN(d.getTime())) return '';
+      const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,'0'), day = String(d.getDate()).padStart(2,'0');
+      return `${y}.${m}.${day}`;
+    }catch(_){ return '' }
+  },
+
+  claim(q){
+    if(q.done) return;
+    q.done=true; this.w.P += q.r; this.toast = q.r;
+    window.kgSfx && kgSfx('reward');
+    setTimeout(()=>this.toast = null, 2200);
+  },
+
+  async pickAgent(id){
+    if(this.swapBusy) return;
+    if(this.c.sel.id === id){ this.swapOpen = false; return; }
+    const next = KG_ROSTER.find(r=>r.id===id);
+    if(!next) return;
+    this.swapBusy = true;
+    try{
+      await this.api('/api/game/profile/character', {
+        method:'POST', body:{ character_id:id }
+      });
+      this.c = { nick: this.c.nick, sel: next, th: KG_TH[next.theme] };
+      // 다음 로그인 시 같은 캐릭이 즉시 보이도록 localStorage 갱신
+      try {
+        const prev = JSON.parse(localStorage.getItem('kg_char') || 'null') || {};
+        prev.preset = id;
+        localStorage.setItem('kg_char', JSON.stringify(prev));
+      } catch (_) {}
+      if (window.kgSetHeroAgent) window.kgSetHeroAgent(next);
+      window.kgSfx && kgSfx('enter');
+      this.swapOpen = false;
+    }catch(e){
+      alert('교체 실패: 다시 시도해주세요');
+      console.warn('[pickAgent]', e);
+    }finally{
+      this.swapBusy = false;
+    }
+  },
+
+  async resetTodayMission(){
+    if (!this.canResetMission) return;
+    const msg = this.hasReportToday
+      ? '오늘의 미션과 작성한 리포트를 모두 삭제하고 처음부터 다시 시작할까요?'
+      : '지금까지 만든 오늘의 작전을 모두 초기화하고 다시 만들까요?';
+    if (!confirm(msg)) return;
+    try {
+      const r = await fetch('/api/game/mission/today', { method: 'DELETE', credentials: 'same-origin' });
+      if (!r.ok) { alert('초기화 실패'); return; }
+      this.hasMissionToday = false;
+      this.hasReportToday = false;
+      this.todayMissions = [];
+      window.kgSfx && kgSfx('enter');
+      this.flash = true;
+      setTimeout(()=> location.href = 'mission-pick.html', 700);
+    } catch (e) { alert('네트워크 오류'); }
+  },
+
+  // 하루 N회 수업 — 특정 회차만 초기화 (다른 회차는 보존)
+  async resetSession(s){
+    if (!s || !s.has_mission) return;
+    const idx = (this.todaySessions || []).findIndex(x => x.session_id === s.session_id) + 1;
+    if (!confirm(`${idx}회차 (${s.start_time}–${s.end_time}) 미션·리포트만 초기화하고 다시 만들까요?\n다른 회차는 그대로 유지됩니다.`)) return;
+    try {
+      const r = await fetch(`/api/game/mission/today?session=${encodeURIComponent(s.session_id)}`, { method: 'DELETE', credentials: 'same-origin' });
+      if (!r.ok) { alert('초기화 실패'); return; }
+      window.kgSfx && kgSfx('enter');
+      this.flash = true;
+      setTimeout(()=> location.href = `mission-pick.html?session=${encodeURIComponent(s.session_id)}&v=${Date.now()}`, 700);
+    } catch (e) { alert('네트워크 오류'); }
+  },
+
+  async startMission(){
+    if(!this.canMission) return;
+    // 모바일 진입 차단 — 게임은 PC에서만 (2단계 작업 전까지)
+    if (window.matchMedia && window.matchMedia('(max-width:760px)').matches) {
+      if (window.__mPcOnly) window.__mPcOnly('미션 만들기는 PC 마우스·키보드가 필요해요.');
+      return;
+    }
+    const mode = this.ctaMode;
+    if (mode === 'report') {
+      this.flash = true;
+      window.kgSfx && kgSfx('enter');
+      setTimeout(()=> location.href = 'mission-report-dogfight.html', 800);
+      return;
+    }
+    if (mode === 'free') {
+      // 자유 연습 → FUTURE STACK (사장님 결정 2026-06-22)
+      this.flash = true;
+      window.kgSfx && kgSfx('enter');
+      setTimeout(()=> location.href = 'future-stack.html', 800);
+      return;
+    }
+    // 기본: 미션 만들기 — 카드 선택형(mission-pick). 도그파이트는 자유 연습 진입 경로로만 유지
+    // 하루 N회 수업이면 슬롯에서 회차를 선택해야 함 (Q1=b)
+    if ((this.todaySessions || []).length > 1) {
+      this.slotsHint = true;
+      window.kgSfx && kgSfx('enter');
+      setTimeout(() => { this.slotsHint = false; }, 1400);
+      return;
+    }
+    this.flash = true;
+    window.kgSfx && kgSfx('enter');
+    // ?v=<timestamp> — 브라우저 캐시 강제 무효화 (개발 중)
+    const cb = `v=${Date.now()}`;
+    setTimeout(()=> location.href = `mission-pick.html?${cb}`, 1000);
+  },
+
+  // 회차 슬롯 상태 라벨 — 학생이 한눈에 보고 다음 액션 파악
+  sessionStateLabel(s){
+    if (!s) return '';
+    if (s.has_mission && s.has_report) return '✓ 완료';
+    if (s.has_mission && !s.has_report) return '📝 리포트 필요';
+    if (s.is_active) return '▶ 미션 만들기';
+    return '🔒 잠금';
+  },
+  sessionSlotHint(s){
+    if (!s) return '';
+    if (s.has_mission && s.has_report) return '이 회차 완료 — 다시 작성하려면 클릭';
+    if (s.has_mission && !s.has_report) return '미션 등록됨 — 클릭해서 리포트 작성';
+    if (s.is_active) return '이 회차 미션 만들기';
+    return '비활성 회차';
+  },
+
+  // 회차 슬롯 클릭 — 상태별 분기 (mission 만들기 / 리포트 작성 / 재작성)
+  enterSession(s){
+    if (!s) return;
+    // 비활성 회차(absent 등) 진입 불가
+    if (!s.is_active && !s.has_mission) return;
+
+    // 1) 미션 안 만든 회차 → mission-pick (게임이라 PC 한정)
+    if (!s.has_mission) {
+      if (window.matchMedia && window.matchMedia('(max-width:760px)').matches) {
+        if (window.__mPcOnly) window.__mPcOnly('미션 만들기는 PC 마우스·키보드가 필요해요.');
+        return;
+      }
+      this.flash = true;
+      window.kgSfx && kgSfx('enter');
+      const cb = `v=${Date.now()}`;
+      const url = `mission-pick.html?session=${encodeURIComponent(s.session_id)}&${cb}`;
+      setTimeout(() => { location.href = url; }, 700);
+      return;
+    }
+
+    // 2) 미션은 있는데 리포트 미작성 → 리포트 페이지로 (회차 지정)
+    //    또는 재작성하려는 경우도 같은 페이지로 (?session 으로 그 회차 미션만 로드)
+    this.flash = true;
+    window.kgSfx && kgSfx('enter');
+    const cb = `v=${Date.now()}`;
+    const url = `mission-report-dogfight.html?session=${encodeURIComponent(s.session_id)}&${cb}`;
+    setTimeout(() => { location.href = url; }, 700);
+  },
+
+  toggleReport(ref){
+    this.openReportRef = (this.openReportRef === ref) ? null : ref;
+  },
+
+  async logout(){
+    if(!confirm('로그아웃 할까요?')) return;
+    try{ await this.api('/api/auth/logout', { method:'POST' }); }catch(_){}
+    location.href = '/';
+  },
 }}
+</script>
+
+<!-- ===== three.js 3D 에이전트 (중앙 hero, 9명 distinct) ===== -->
+<script type="module">
+import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Sky } from 'three/addons/objects/Sky.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+THREE.Cache.enabled = true;
+
+// 에이전트 ID → Mixamo FBX 모델 매핑 (각 캐릭터별 distinct)
+// Mixamo FBX는 cm 단위라 scale 0.01로 m 단위 환산
+// scale은 이제 "비율(multiplier)" — 1.0 = 자동 맞춤 후 표준 사람키, 0.8 = 작게, 1.2 = 크게
+const AGENT_MODELS = {
+  1: { url:'/assets/characters/01-mina.fbx',  scale:1.0,  yOffset:0 },
+  2: { url:'/assets/characters/02-nova.fbx',  scale:1.0,  yOffset:0 },
+  3: { url:'/assets/characters/03-luna.fbx',  scale:1.0,  yOffset:0 },
+  4: { url:'/assets/characters/04-code.fbx',  scale:1.0,  yOffset:0 },
+  5: { url:'/assets/characters/05-ray.fbx',   scale:1.0,  yOffset:0 },
+  6: { url:'/assets/characters/06-fin.fbx',   scale:1.0,  yOffset:0 },
+  7: { url:'/assets/characters/07-blaze.fbx', scale:1.0,  yOffset:0, standOnly:true },
+  8: { url:'/assets/characters/08-acy.fbx',   scale:1.0,  yOffset:0, standOnly:true },
+  9: { url:'/assets/characters/09-momo.fbx',  scale:1.0,  yOffset:0 }
+};
+
+// 테마 → 림라이트 hex
+const THEME_HEX = {
+  '청록':0x3FD7C9, '보라':0x7C7DE8, '로즈':0xFF7DA0, '블루':0x5AA8FF,
+  '골드':0xF4C430, '그린':0x5FE08A, '주황':0xFF9E3D, '라벤더':0xB19BFF, '민트':0x3FE0B8
+};
+
+// 시맨틱 이름 → 실제 클립 이름 후보 (Mixamo FBX는 보통 'mixamo.com'으로 통일)
+const ANIM_CANDIDATES = {
+  Idle: ['Idle','idle','mixamo.com','Take 001','Armature|mixamo.com|Layer0'],
+  Walk: ['Walk','Walking','walk'],
+  Run:  ['Run','Running','run']
+};
+
+const container = document.getElementById('hero3d');
+const loadingEl = document.getElementById('hero3dLoading');
+if (!container) { /* 컨테이너 없음 */ }
+else {
+
+const W = () => container.clientWidth;
+const H = () => container.clientHeight;
+
+// ----- Scene 셋업 (1회) -----
+const scene = new THREE.Scene();
+// 야외 비행장 안개 — 밝은 낮 (사장님 요청)
+scene.fog = new THREE.FogExp2(0xb8d4e8, 0.022);
+
+const camera = new THREE.PerspectiveCamera(32, W()/H(), 0.1, 100);
+camera.position.set(0, 1.55, 5.0);
+
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(W(), H());
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;    // HDRI 디테일 잘 보이게 (사장님 v2)
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+container.appendChild(renderer.domElement);
+
+// ===== 360° HDRI 환경 (사장님 요청: 진짜 사진 배경 + 실사 조명) =====
+// Three.js 공식 미러 (jsdelivr) — CC0 / 외부 광고 X / 캐시 잘 됨
+const HDR_URLS = [
+  // 사장님 결정 (2026-06-10): 우주공간 — 차가운 별빛 IBL용 환경
+  'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/dikhololo_night_1k.hdr',
+  // 폴백: Three.js 미러
+  'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/textures/equirectangular/quarry_01_1k.hdr',
+];
+const pmremGen = new THREE.PMREMGenerator(renderer);
+pmremGen.compileEquirectangularShader();
+function loadHDR(idx = 0) {
+  if (idx >= HDR_URLS.length) {
+    console.warn('[HDR] 모든 URL 실패 — 절차적 sky로 폴백');
+    return;
+  }
+  new RGBELoader().load(
+    HDR_URLS[idx],
+    (tex) => {
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      // 우주 모드: background는 별/행성/색으로 만든 우주 (HDR은 IBL만 담당)
+      // scene.background는 buildSpaceScene()에서 별도로 우주 색 설정
+      const envMap = pmremGen.fromEquirectangular(tex).texture;
+      scene.environment = envMap;
+      tex.dispose();
+      pmremGen.dispose();
+      scene.traverse((o) => {
+        if (o.isAmbientLight) o.intensity *= 0.35;
+        if (o.isHemisphereLight) o.intensity *= 0.4;
+      });
+    },
+    undefined,
+    (err) => {
+      console.warn('[HDR] 로드 실패, 다음 URL 시도', err);
+      loadHDR(idx + 1);
+    }
+  );
+}
+loadHDR();
+
+// 전체 베이스 (차분하게)
+scene.add(new THREE.AmbientLight(0xc4ccdc, 1.0));
+// 하늘/땅 빛
+scene.add(new THREE.HemisphereLight(0xc8d8ff, 0x1a2030, 0.9));
+
+// 메인 키 라이트
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+keyLight.position.set(3, 5, 4);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(1024, 1024);
+keyLight.shadow.bias = -0.0008;
+Object.assign(keyLight.shadow.camera, { left:-3, right:3, top:4, bottom:-1, near:0.5, far:20 });
+scene.add(keyLight);
+
+// 정면 필
+const fillFront = new THREE.DirectionalLight(0xffffff, 0.9);
+fillFront.position.set(0, 2, 6);
+scene.add(fillFront);
+
+// 좌측 보조 필
+const fillSide = new THREE.DirectionalLight(0xc8d4e8, 0.7);
+fillSide.position.set(-4, 2.5, 2);
+scene.add(fillSide);
+
+// 바닥 바운스 (하반신 살짝)
+const bounceLight = new THREE.PointLight(0xfff3d8, 0.8, 5);
+bounceLight.position.set(0, 0.3, 1.4);
+scene.add(bounceLight);
+
+// 시안 림 (윤곽선)
+const rimLight = new THREE.DirectionalLight(0x3FD7C9, 2.8);
+rimLight.position.set(-4, 3, -3);
+scene.add(rimLight);
+
+// 골드 액센트
+const accent = new THREE.PointLight(0xF4C430, 1.0, 8);
+accent.position.set(2.5, 1.8, -1.5);
+scene.add(accent);
+
+// 상단 스포트 (캐릭터에 살짝)
+const spot = new THREE.SpotLight(0xfff0e4, 2.2, 10, Math.PI/7, 0.5, 1.2);
+spot.position.set(0, 6, 2);
+spot.target.position.set(0, 1, 0);
+scene.add(spot);
+scene.add(spot.target);
+
+// ===== 야외 전투기 비행장 (낮 — 사장님 요청 밝게 + 전투기 추가) =====
+
+// 0) 우주공간 배경 — Three.js 공식 MilkyWay cubemap (진짜 은하 사진)
+scene.background = new THREE.Color(0x04060e);   // 로드 전까지 임시
+scene.fog = null;
+// (MilkyWay cubemap 제거 — 0-0의 nebula 셰이더가 캐릭터별 배경을 대체)
+
+// 0-0) 캐릭터별 nebula 셰이더 (사장님 요청 2026-06-10: 캐릭터마다 다른 우주)
+{
+  const nebulaSphere = new THREE.Mesh(
+    new THREE.SphereGeometry(120, 48, 32),
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uColor1: { value: new THREE.Color(0x3FD7C9) },
+        uColor2: { value: new THREE.Color(0x06081a) },
+        uAccent: { value: new THREE.Color(0xF4C430) },
+        uTime:   { value: 0 },
+      },
+      side: THREE.BackSide,
+      depthWrite: false,
+      transparent: true,
+      vertexShader: `
+        varying vec3 vWorldDir;
+        void main(){
+          vWorldDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vWorldDir;
+        uniform vec3 uColor1;
+        uniform vec3 uColor2;
+        uniform vec3 uAccent;
+        uniform float uTime;
+        // 해시 함수
+        float hash(vec3 p){
+          p = fract(p * 0.3183099 + 0.1);
+          p *= 17.0;
+          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+        // 부드러운 노이즈
+        float noise(vec3 p){
+          vec3 i = floor(p);
+          vec3 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float n000 = hash(i + vec3(0,0,0));
+          float n100 = hash(i + vec3(1,0,0));
+          float n010 = hash(i + vec3(0,1,0));
+          float n110 = hash(i + vec3(1,1,0));
+          float n001 = hash(i + vec3(0,0,1));
+          float n101 = hash(i + vec3(1,0,1));
+          float n011 = hash(i + vec3(0,1,1));
+          float n111 = hash(i + vec3(1,1,1));
+          return mix(
+            mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
+            mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
+            f.z
+          );
+        }
+        // 프랙탈 nebula
+        float nebula(vec3 p){
+          float v = 0.0;
+          float amp = 0.55;
+          for(int i = 0; i < 4; i++){
+            v += amp * noise(p);
+            p *= 2.1;
+            amp *= 0.5;
+          }
+          return v;
+        }
+        void main(){
+          vec3 d = normalize(vWorldDir);
+          // 위·아래 그라데이션
+          float h = (d.y + 1.0) * 0.5;
+          // nebula 구름
+          float n = nebula(d * 3.5 + vec3(uTime * 0.02));
+          float n2 = nebula(d * 7.0 - vec3(uTime * 0.01));
+          // 컬러 합성
+          vec3 base = mix(uColor2, uColor1 * 0.55, smoothstep(0.2, 0.95, h));
+          vec3 cloud = uColor1 * smoothstep(0.45, 0.85, n) * 0.85;
+          vec3 acc = uAccent * smoothstep(0.55, 0.78, n2) * 0.35;
+          vec3 col = base + cloud + acc;
+          // 별 (작은 픽셀)
+          float star = step(0.9975, hash(d * 240.0));
+          col += vec3(star) * 1.4;
+          // 작은 핫 스타 (캐릭터 컬러 발광)
+          float hot = step(0.9993, hash(d * 320.0 + vec3(7.7)));
+          col += uColor1 * hot * 2.0;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    })
+  );
+  // 렌더 우선순위 — 가장 먼저 그리도록
+  nebulaSphere.renderOrder = -1;
+  scene.add(nebulaSphere);
+  window.__nebulaMat = nebulaSphere.material;
+  // MilkyWay cubemap 백그라운드 비활성 (이 셰이더가 대체)
+  scene.background = new THREE.Color(0x000000);
+}
+
+// 0-1) 별 — Points geometry (1500개)
+{
+  const starCount = 1500;
+  const positions = new Float32Array(starCount * 3);
+  const colors = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i++) {
+    // 카메라 중심 큰 구체에 분포
+    const r = 70 + Math.random() * 130;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(Math.random() * 2 - 1);
+    positions[i*3]   = r * Math.sin(phi) * Math.cos(theta);
+    positions[i*3+1] = r * Math.cos(phi);
+    positions[i*3+2] = r * Math.sin(phi) * Math.sin(theta);
+    // 약간의 색 변주 (white / 시안 / 골드)
+    const t = Math.random();
+    if (t < 0.7) { colors[i*3]=1; colors[i*3+1]=1; colors[i*3+2]=1; }
+    else if (t < 0.88) { colors[i*3]=0.6; colors[i*3+1]=0.9; colors[i*3+2]=1.0; }
+    else { colors[i*3]=1.0; colors[i*3+1]=0.85; colors[i*3+2]=0.55; }
+  }
+  const starGeom = new THREE.BufferGeometry();
+  starGeom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  starGeom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const starMat = new THREE.PointsMaterial({
+    size: 0.7, sizeAttenuation: true,
+    vertexColors: true, transparent: true, opacity: 0.95,
+    depthWrite: false,
+  });
+  scene.add(new THREE.Points(starGeom, starMat));
+}
+
+// 0-2) 멀리 행성 (좌상단 부근에 큰 구체 — 시각 디렉션)
+{
+  const planet = new THREE.Mesh(
+    new THREE.SphereGeometry(8, 48, 48),
+    new THREE.MeshStandardMaterial({
+      color: 0x3a5b8a, metalness: 0.1, roughness: 0.95,
+      emissive: 0x0a1a3a, emissiveIntensity: 0.5,
+    })
+  );
+  planet.position.set(-35, 18, -60);
+  scene.add(planet);
+  // 행성 후광 (rim)
+  const halo = new THREE.Mesh(
+    new THREE.SphereGeometry(8.6, 48, 48),
+    new THREE.MeshBasicMaterial({
+      color: 0x6fa0e0, transparent: true, opacity: 0.16,
+      side: THREE.BackSide, depthWrite: false,
+    })
+  );
+  halo.position.copy(planet.position);
+  scene.add(halo);
+}
+
+// 0-3) 멀리 작은 두 번째 행성 (붉은 톤, 우측)
+{
+  const p2 = new THREE.Mesh(
+    new THREE.SphereGeometry(3.5, 32, 32),
+    new THREE.MeshStandardMaterial({
+      color: 0x9a4a3a, roughness: 0.85,
+      emissive: 0x2a0a0a, emissiveIntensity: 0.4,
+    })
+  );
+  p2.position.set(28, -8, -55);
+  scene.add(p2);
+}
+
+// 1) 발사대 (이전 안전링 디스크 → 우주선 런치 패드 톤)
+const floor = new THREE.Mesh(
+  new THREE.CircleGeometry(3.2, 64),
+  new THREE.MeshStandardMaterial({
+    color:0x1a2030, metalness:0.85, roughness:0.35,
+    emissive:0x0a1a30, emissiveIntensity:0.25,
+  })
+);
+floor.rotation.x = -Math.PI/2;
+floor.position.y = 0.005;
+floor.receiveShadow = true;
+scene.add(floor);
+
+// 발사대 외곽 — 시안 글로우 링
+const stageRing = new THREE.Mesh(
+  new THREE.RingGeometry(3.15, 3.42, 96),
+  new THREE.MeshBasicMaterial({
+    color:0x3FD7C9, transparent:true, opacity:0.95, side:THREE.DoubleSide,
+  })
+);
+stageRing.rotation.x = -Math.PI/2;
+stageRing.position.y = 0.008;
+scene.add(stageRing);
+// 내부 분할 링 (테크 디테일)
+const innerRing = new THREE.Mesh(
+  new THREE.RingGeometry(2.5, 2.55, 80),
+  new THREE.MeshBasicMaterial({ color:0xF4C430, transparent:true, opacity:0.6, side:THREE.DoubleSide })
+);
+innerRing.rotation.x = -Math.PI/2;
+innerRing.position.y = 0.010;
+scene.add(innerRing);
+
+// 2) 천하무적 우주선 — Kenney GLB 메인 함선 + 호위 2대 (사장님 요청 v2)
+const heroShip = new THREE.Group();
+heroShip.position.set(0, 1.4, -7.5);
+heroShip.rotation.y = -Math.PI * 0.08;
+heroShip.rotation.z = 0.04;
+scene.add(heroShip);
+
+const _glb = new GLTFLoader();
+const _texLoader = new THREE.TextureLoader();
+
+// 캐릭터별 우주선 + nebula 배경 매핑 (사장님 요청 2026-06-10)
+const AGENT_SHIP = {
+  1: { file: 'Spitfire.gltf',    color: 0x3FD7C9, scale: 0.65, nebulaA: 0x3FD7C9, nebulaB: 0x0a1830, accent: 0x9CFFEE }, // MINA 시안
+  2: { file: 'Striker.gltf',     color: 0xB19BFF, scale: 0.65, nebulaA: 0xB19BFF, nebulaB: 0x180a30, accent: 0xE0C8FF }, // NOVA 보라
+  3: { file: 'Pancake.gltf',     color: 0x5FE08A, scale: 0.7,  nebulaA: 0x5FE08A, nebulaB: 0x0a2018, accent: 0xCFFFE5 }, // LUNA 청록
+  4: { file: 'Bob.gltf',         color: 0xF4C430, scale: 0.65, nebulaA: 0xF4C430, nebulaB: 0x2a1810, accent: 0xFFE890 }, // CODE 골드
+  5: { file: 'Dispatcher.gltf',  color: 0x5AA8FF, scale: 0.65, nebulaA: 0x5AA8FF, nebulaB: 0x0a1830, accent: 0xC8E0FF }, // RAY 청
+  6: { file: 'Omen.gltf',        color: 0xFF7DA0, scale: 0.65, nebulaA: 0xFF7DA0, nebulaB: 0x2a0a18, accent: 0xFFCBD8 }, // FIN 핑크
+  7: { file: 'Executioner.gltf', color: 0xFF6B3D, scale: 0.65, nebulaA: 0xFF6B3D, nebulaB: 0x30100a, accent: 0xFFBE80 }, // BLAZE 오렌지
+  8: { file: 'Imperial.gltf',    color: 0x9BE8E0, scale: 0.65, nebulaA: 0x9BE8E0, nebulaB: 0x101a25, accent: 0xE6FFFA }, // ACY 옅은 시안
+  9: { file: 'Bob.gltf',         color: 0xFFC830, scale: 0.65, nebulaA: 0xFFC830, nebulaB: 0x2a1810, accent: 0xFFEEA0 }, // MOMO 골드
+};
+
+let _heroMainShip = null;
+let _engineFlames = [];
+
+function _disposeShip() {
+  if (_heroMainShip) {
+    heroShip.remove(_heroMainShip);
+    _heroMainShip.traverse((o) => {
+      if (o.isMesh) {
+        o.geometry?.dispose();
+        if (Array.isArray(o.material)) o.material.forEach(m => m.dispose());
+        else o.material?.dispose();
+      }
+    });
+    _heroMainShip = null;
+  }
+  _engineFlames.forEach((s) => {
+    heroShip.remove(s);
+    s.material?.dispose();
+  });
+  _engineFlames = [];
+}
+
+// 캐릭터 ID 받아서 우주선 + 엔진 불꽃 + nebula 배경 교체 (사장님 요청)
+window.loadHeroShipForAgent = function(agentId) {
+  const spec = AGENT_SHIP[agentId] || AGENT_SHIP[1];
+  _disposeShip();
+
+  // 캐릭터별 nebula 배경 색 갱신
+  if (window.__nebulaMat) {
+    window.__nebulaMat.uniforms.uColor1.value.setHex(spec.nebulaA);
+    window.__nebulaMat.uniforms.uColor2.value.setHex(spec.nebulaB);
+    window.__nebulaMat.uniforms.uAccent.value.setHex(spec.accent);
+  }
+  _glb.load(`assets/mission-game/models/${spec.file}`, (gltf) => {
+    const ship = gltf.scene;
+    ship.scale.setScalar(spec.scale);
+    ship.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true; o.receiveShadow = true;
+        if (o.material && 'metalness' in o.material) {
+          o.material.metalness = Math.max(o.material.metalness ?? 0.5, 0.7);
+          o.material.envMapIntensity = 1.2;
+        }
+      }
+    });
+    heroShip.add(ship);
+    _heroMainShip = ship;
+
+    // 엔진 불꽃 sprite — 미션게임 같은 flame 텍스처 (캐릭터 컬러 적용)
+    const flameTex = _texLoader.load('assets/mission-game/textures/fx/flame_03.png');
+    flameTex.colorSpace = THREE.SRGBColorSpace;
+    const fireTex = _texLoader.load('assets/mission-game/textures/fx/fire_01.png');
+    fireTex.colorSpace = THREE.SRGBColorSpace;
+
+    // 모델 바운드 박스 → 뒤쪽 위치 자동 추정
+    const bbox = new THREE.Box3().setFromObject(ship);
+    const size = bbox.getSize(new THREE.Vector3());
+    const center = bbox.getCenter(new THREE.Vector3());
+    const rearX = bbox.min.x - size.x * 0.08;
+    const flameSize = Math.max(size.y, size.z) * 0.55;
+
+    const offsets = [
+      { y: center.y,       z: 0,                v: 1.0 },
+      { y: center.y + size.y * 0.28, z:  size.z * 0.18, v: 0.75 },
+      { y: center.y + size.y * 0.28, z: -size.z * 0.18, v: 0.75 },
+    ];
+    offsets.forEach(({ y, z, v }, i) => {
+      // 외부 코어 (불꽃 메인 — 캐릭터 컬러)
+      const flame = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: flameTex, color: spec.color,
+        transparent: true, blending: THREE.AdditiveBlending,
+        depthWrite: false, opacity: 0.95,
+      }));
+      flame.position.set(rearX, y, z);
+      flame.scale.set(flameSize * v, flameSize * v * 1.4, 1);
+      flame.userData = { baseScale: flameSize * v, basePosX: rearX, idx: i };
+      heroShip.add(flame);
+      _engineFlames.push(flame);
+      // 내부 코어 (흰색 핫 코어)
+      const hot = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: fireTex, color: 0xffffff,
+        transparent: true, blending: THREE.AdditiveBlending,
+        depthWrite: false, opacity: 0.9,
+      }));
+      hot.position.set(rearX + 0.04, y, z);
+      hot.scale.set(flameSize * v * 0.55, flameSize * v * 0.8, 1);
+      hot.userData = { baseScale: flameSize * v * 0.55, basePosX: rearX + 0.04, idx: i, hot: true };
+      heroShip.add(hot);
+      _engineFlames.push(hot);
+    });
+  }, undefined, (err) => console.warn('[ship] load 실패', spec.file, err));
+};
+
+// 초기 — 폴백 (loadAgent 호출 시 다시 갱신됨)
+window.loadHeroShipForAgent(1);
+
+// 호위 함선 좌·우 (캐릭터 무관, 분위기 유지)
+_glb.load('assets/mission-game/models/Striker.gltf', (gltf) => {
+  const s = gltf.scene; s.scale.setScalar(0.5);
+  s.position.set(-5.0, 0.5, -1.5); s.rotation.y = Math.PI * 0.10;
+  s.traverse(o => { if (o.isMesh && o.material?.envMapIntensity !== undefined) o.material.envMapIntensity = 1.0; });
+  heroShip.add(s);
+});
+_glb.load('assets/mission-game/models/Imperial.gltf', (gltf) => {
+  const s = gltf.scene; s.scale.setScalar(0.55);
+  s.position.set(5.0, -0.4, -1.8); s.rotation.y = -Math.PI * 0.10;
+  s.traverse(o => { if (o.isMesh && o.material?.envMapIntensity !== undefined) o.material.envMapIntensity = 1.0; });
+  heroShip.add(s);
+});
+
+// 빈 블록 (기존 절차적 박스 조립 코드는 모두 비활성)
+if (false) {
+  // 동체 — 매끈한 메탈릭 본체 (긴 캡슐 형태)
+  const hull = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.9, 3.4, 12, 24),
+    new THREE.MeshStandardMaterial({
+      color: 0xd8dde6, metalness: 0.92, roughness: 0.22,
+      emissive: 0x0a1830, emissiveIntensity: 0.15,
+    })
+  );
+  hull.rotation.z = Math.PI/2;
+  heroShip.add(hull);
+  // 시안 라인 (HUD 액센트)
+  const stripe = new THREE.Mesh(
+    new THREE.TorusGeometry(0.91, 0.04, 8, 48),
+    new THREE.MeshBasicMaterial({ color: 0x3FD7C9 })
+  );
+  stripe.rotation.y = Math.PI/2;
+  heroShip.add(stripe);
+  const stripe2 = stripe.clone(); stripe2.position.x = 1.2; heroShip.add(stripe2);
+  const stripe3 = stripe.clone(); stripe3.position.x = -1.2; heroShip.add(stripe3);
+  // 코 (앞쪽 콘 — 진행 방향)
+  const nose = new THREE.Mesh(
+    new THREE.ConeGeometry(0.9, 1.6, 24),
+    new THREE.MeshStandardMaterial({
+      color: 0xc8ccd6, metalness: 0.9, roughness: 0.18,
+      emissive: 0x051023,
+    })
+  );
+  nose.rotation.z = -Math.PI/2;
+  nose.position.x = 2.5;
+  heroShip.add(nose);
+  // 메인 캐논 (코 아래 큰 무기)
+  const mainCannon = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.22, 2.2, 16),
+    new THREE.MeshStandardMaterial({ color: 0x2a2f3a, metalness: 0.95, roughness: 0.25 })
+  );
+  mainCannon.rotation.z = -Math.PI/2;
+  mainCannon.position.set(2.3, -0.7, 0);
+  heroShip.add(mainCannon);
+  // 캐논 글로우 팁 (골드)
+  const cannonTip = new THREE.Mesh(
+    new THREE.SphereGeometry(0.16, 16, 16),
+    new THREE.MeshBasicMaterial({ color: 0xF4C430 })
+  );
+  cannonTip.position.set(3.4, -0.7, 0);
+  heroShip.add(cannonTip);
+  // 보조 캐논 4문 (좌·우·상·하)
+  for (const off of [{y:0.6,z:0},{y:-0.6,z:0.7},{y:-0.6,z:-0.7},{y:0.6,z:0}]) {
+    const c = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.1, 1.3, 12),
+      new THREE.MeshStandardMaterial({ color: 0x2a2f3a, metalness: 0.9, roughness: 0.25 })
+    );
+    c.rotation.z = -Math.PI/2;
+    c.position.set(1.8, off.y, off.z);
+    heroShip.add(c);
+  }
+  // 양 옆 미사일 포드 (큰 박스 + 시안 LED)
+  for (const sign of [-1, 1]) {
+    const pod = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 0.45, 0.55),
+      new THREE.MeshStandardMaterial({
+        color: 0x3a4150, metalness: 0.7, roughness: 0.35,
+      })
+    );
+    pod.position.set(0, 0, sign * 1.15);
+    heroShip.add(pod);
+    // LED 줄 (시안)
+    for (let i = -1; i <= 1; i++) {
+      const led = new THREE.Mesh(
+        new THREE.BoxGeometry(0.5, 0.06, 0.06),
+        new THREE.MeshBasicMaterial({ color: 0x3FD7C9 })
+      );
+      led.position.set(i * 0.7, 0.27, sign * 1.15);
+      heroShip.add(led);
+    }
+  }
+  // 날개 (양 옆)
+  for (const sign of [-1, 1]) {
+    const wing = new THREE.Mesh(
+      new THREE.BoxGeometry(1.6, 0.12, 2.0),
+      new THREE.MeshStandardMaterial({ color: 0xb8bcc4, metalness: 0.8, roughness: 0.3 })
+    );
+    wing.position.set(-0.3, 0, sign * 1.8);
+    heroShip.add(wing);
+    // 날개 끝 액센트 골드
+    const tip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.4, 0.16, 0.4),
+      new THREE.MeshStandardMaterial({ color: 0xF4C430, emissive: 0xF4C430, emissiveIntensity: 0.6 })
+    );
+    tip.position.set(-1.0, 0, sign * 2.7);
+    heroShip.add(tip);
+  }
+  // 추진기 (뒤쪽 3개) — 시안 글로우
+  const thrusterGlows = [];
+  for (const yOff of [0, 0.6, -0.6]) {
+    const housing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32, 0.42, 0.5, 18),
+      new THREE.MeshStandardMaterial({ color: 0x2a2f3a, metalness: 0.9, roughness: 0.25 })
+    );
+    housing.rotation.z = Math.PI/2;
+    housing.position.set(-2.0, yOff * (yOff===0?0:1), yOff===0?0:0);
+    if (yOff !== 0) { housing.position.y = yOff; housing.position.x = -1.9; }
+    heroShip.add(housing);
+    // 코어 글로우
+    const core = new THREE.Mesh(
+      new THREE.SphereGeometry(0.3, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0x3FD7C9, transparent:true, opacity:0.95 })
+    );
+    core.position.copy(housing.position);
+    core.position.x -= 0.2;
+    heroShip.add(core);
+    thrusterGlows.push(core);
+    // 외부 후광 (큰 반투명 sphere)
+    const halo = new THREE.Mesh(
+      new THREE.SphereGeometry(0.55, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0x3FD7C9, transparent:true, opacity:0.18, depthWrite:false })
+    );
+    halo.position.copy(core.position);
+    heroShip.add(halo);
+  }
+  window.__shipThrusters = thrusterGlows;
+}
+// (기존 절차적 박스 우주선의 rotation·scene.add는 위 GLB 블록에서 이미 처리됨)
+
+// nebula 시간 uniform 갱신 + 우주선 추진기 펄스 + 엔진 불꽃 애니메이션
+window.kgUpdateShip = (t) => {
+  // nebula 천천히 흐름
+  if (window.__nebulaMat) {
+    window.__nebulaMat.uniforms.uTime.value = t;
+  }
+  // 엔진 불꽃 sprite 깜박임 + 크기 변화 (미션 게임 풍)
+  _engineFlames.forEach((s, i) => {
+    if (!s.userData) return;
+    const phase = t * (8 + i * 0.7) + i * 0.4;
+    const flicker = 0.85 + 0.15 * Math.sin(phase) + 0.08 * Math.sin(phase * 3.1);
+    const base = s.userData.baseScale;
+    const ratio = s.userData.hot ? 1.4 : 1.4;
+    s.scale.set(base * flicker, base * flicker * ratio, 1);
+    s.material.opacity = (s.userData.hot ? 0.9 : 0.95) * (0.8 + 0.2 * Math.sin(phase * 1.3));
+    // 불꽃 살짝 흔들림 (Y/Z 흔들기)
+    s.position.x = s.userData.basePosX - 0.04 * Math.sin(phase * 1.7);
+  });
+  // 우주선 살짝 부유 (호버 효과)
+  heroShip.position.y = 1.4 + Math.sin(t * 0.8) * 0.08;
+  heroShip.rotation.z = 0.04 + Math.sin(t * 0.5) * 0.012;
+};
+
+// 2) 활주로/잔디/조명탑/전투기 — HDR 공항 환경에 통째로 위임 (사장님 요청 v2)
+if (false) {
+  const runway = new THREE.Mesh(
+    new THREE.PlaneGeometry(60, 10),
+    new THREE.MeshStandardMaterial({ color:0x4a4d52, metalness:0.05, roughness:0.95 })
+  );
+  runway.rotation.x = -Math.PI/2;
+  runway.position.set(0, 0.012, -5);
+  scene.add(runway);
+  const lineMat = new THREE.MeshBasicMaterial({ color:0xffffff });
+  for (let i = -12; i <= 12; i++) {
+    if (Math.abs(i) <= 1) continue;
+    const dash = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.2), lineMat);
+    dash.rotation.x = -Math.PI/2;
+    dash.position.set(i * 2.2, 0.018, -5);
+    scene.add(dash);
+  }
+  // 활주로 옆 풀밭 — 밝은 녹색
+  const grass = new THREE.Mesh(
+    new THREE.PlaneGeometry(80, 50),
+    new THREE.MeshStandardMaterial({ color:0x6db35c, metalness:0, roughness:1 })
+  );
+  grass.rotation.x = -Math.PI/2;
+  grass.position.set(0, -0.005, -5);
+  scene.add(grass);
+}
+
+// 3) HDRI에 이미 멀리 산·지평선이 있으므로 절차적 산·나무 제거
+if (false) {
+  // 멀리 산 — 부드러운 실루엣 plane 2개 (parallax)
+  function makeMountain(width, height, color, z, opacity = 0.85) {
+    const shape = new THREE.Shape();
+    const segments = 18;
+    shape.moveTo(-width/2, 0);
+    for (let i = 0; i <= segments; i++) {
+      const t = i / segments;
+      const x = -width/2 + t * width;
+      // 부드러운 산맥 — sin 합성
+      const y = height * (0.55 + 0.30 * Math.sin(t * Math.PI * 3.1 + 0.7) +
+                                 0.15 * Math.sin(t * Math.PI * 7.3 + 1.4));
+      shape.lineTo(x, Math.max(0.4, y));
+    }
+    shape.lineTo(width/2, 0);
+    shape.lineTo(-width/2, 0);
+    const geom = new THREE.ShapeGeometry(shape);
+    const mat = new THREE.MeshBasicMaterial({
+      color, transparent: true, opacity, fog: true, side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(geom, mat);
+    mesh.position.set(0, 0, z);
+    return mesh;
+  }
+  // 가장 먼 산맥 (옅은 푸른 회색)
+  scene.add(makeMountain(160, 9, 0x8fa9c0, -55, 0.75));
+  // 중간 산맥 (조금 짙은 청록)
+  scene.add(makeMountain(140, 6, 0x6f8a9f, -42, 0.85));
+
+  // 멀리 나무 라인 — 작은 콘 여러 개 (활주로 너머에 자연감)
+  const treeMat = new THREE.MeshStandardMaterial({ color: 0x375a3a, roughness: 0.95 });
+  const treeRow = new THREE.Group();
+  for (let i = -22; i <= 22; i++) {
+    if (Math.abs(i) < 3) continue;     // 활주로 끝 비워둠
+    const h = 1.6 + Math.random() * 1.2;
+    const tree = new THREE.Mesh(
+      new THREE.ConeGeometry(0.55 + Math.random() * 0.25, h, 6),
+      treeMat
+    );
+    tree.position.set(i * 1.4 + (Math.random() - 0.5) * 0.8, h/2, -28 + (Math.random() - 0.5) * 1.6);
+    treeRow.add(tree);
+  }
+  scene.add(treeRow);
+}
+
+// 4) 조명탑·전투기·구름 — HDR 공항 환경에 위임 (사장님 요청 v2)
+if (false) {
+  const postMat = new THREE.MeshStandardMaterial({ color: 0xbabec5, metalness: 0.45, roughness: 0.55 });
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff5d0 });
+  for (const x of [-5.5, 5.5]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 4.2, 8), postMat);
+    post.position.set(x, 2.1, -2.5);
+    scene.add(post);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), lampMat);
+    lamp.position.set(x, 4.2, -2.5);
+    scene.add(lamp);
+  }
+}
+
+// 5) ✈️ 전투기들 — 활주로 위 2대 (정지) + 하늘 2대 (날아감)
+// BoxGeometry 조합으로 간단한 전투기 모형
+function makeJet(scale = 1, color = 0x4a8fb8) {
+  const jet = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color, metalness: 0.7, roughness: 0.35 });
+  const wingMat = new THREE.MeshStandardMaterial({ color: color, metalness: 0.6, roughness: 0.45 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: 0xd84a3a, metalness: 0.5, roughness: 0.5 });
+  // 동체 (긴 박스)
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.32, 2.0), bodyMat);
+  body.position.set(0, 0.3, 0);
+  jet.add(body);
+  // 코 (전방 작은 콘)
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.5, 8), bodyMat);
+  nose.rotation.x = Math.PI/2;
+  nose.position.set(0, 0.3, 1.2);
+  jet.add(nose);
+  // 주 날개 (옆으로 길게)
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.6), wingMat);
+  wing.position.set(0, 0.28, 0.05);
+  jet.add(wing);
+  // 꼬리 날개 (위로)
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 0.5), wingMat);
+  tail.position.set(0, 0.55, -0.8);
+  jet.add(tail);
+  // 수평 꼬리
+  const htail = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.3), wingMat);
+  htail.position.set(0, 0.32, -0.85);
+  jet.add(htail);
+  // 캐노피 (조종석)
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10, 0, Math.PI*2, 0, Math.PI/2), accentMat);
+  canopy.scale.set(0.7, 0.6, 1.2);
+  canopy.position.set(0, 0.46, 0.45);
+  jet.add(canopy);
+  jet.scale.set(scale, scale, scale);
+  return jet;
+}
+
+// 박스 전투기 비활성 — HDR 공항 환경으로 대체 (사장님 v2)
+const flyingJets = [];
+
+// 6) 구름 비활성 — HDR 하늘에 이미 구름 있음 (사장님 v2)
+if (false) {
+  const cMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.78 });
+  const positions = [
+    {x:-8, y:8, z:-15, s:1.5},
+    {x:-3, y:9, z:-17, s:1.8},
+    {x:4, y:8.5, z:-16, s:1.6},
+    {x:10, y:9.5, z:-18, s:2.0},
+    {x:-12, y:7.5, z:-13, s:1.2},
+    {x:0, y:7, z:-12, s:1.1},
+    {x:6, y:10, z:-20, s:2.2},
+  ];
+  for (const p of positions) {
+    const cloud = new THREE.Group();
+    for (let i = 0; i < 4; i++) {
+      const c = new THREE.Mesh(new THREE.SphereGeometry(p.s, 10, 8), cMat);
+      c.position.set((Math.random()-0.5)*p.s*1.5, (Math.random()-0.5)*p.s*0.4, (Math.random()-0.5)*p.s*0.6);
+      cloud.add(c);
+    }
+    cloud.position.set(p.x, p.y, p.z);
+    scene.add(cloud);
+  }
+}
+
+// 7) ☀️ 햇빛 (강한 directional + 하늘 ambient)
+{
+  const sun = new THREE.DirectionalLight(0xfff4d4, 1.5);
+  sun.position.set(8, 12, 4);
+  scene.add(sun);
+  const skyAmb = new THREE.AmbientLight(0xb8d4e8, 0.85);
+  scene.add(skyAmb);
+  // 헤미스피어 (위 하늘색 / 아래 풀밭색)
+  const hemi = new THREE.HemisphereLight(0xb8d4e8, 0x6db35c, 0.55);
+  scene.add(hemi);
+}
+
+// 비행기 애니메이션 — animate 루프에서 호출 (window.kgUpdateFlyingJets)
+window.kgUpdateFlyingJets = (t) => {
+  for (const j of flyingJets) {
+    const d = j.userData;
+    const k = t * d.speed * 0.1 + d.phase;
+    // 원형 궤도 (수평) + 상하 미세 흔들림
+    j.position.x = d.baseX + Math.sin(k) * 5;
+    j.position.z = -10 - Math.cos(k) * 8;
+    j.position.y = d.baseY + Math.sin(k * 2) * 0.5;
+    // 진행 방향으로 회전
+    const nextX = d.baseX + Math.sin(k + 0.05) * 5;
+    const nextZ = -10 - Math.cos(k + 0.05) * 8;
+    j.rotation.y = Math.atan2(nextX - j.position.x, nextZ - j.position.z) + Math.PI;
+    // 살짝 기울임
+    j.rotation.z = Math.cos(k) * 0.15;
+  }
+};
+
+// ----- 마우스 컨트롤 (드래그 회전 + 스크롤 줌) -----
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.0, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 2.5;
+controls.maxDistance = 8;
+controls.maxPolarAngle = Math.PI/2 - 0.05;
+controls.enablePan = false;
+controls.autoRotate = false;   // 사장님 요청 — 빙글빙글 회전 정지
+
+// ----- 캐릭터 스왑 상태 -----
+const loader = new FBXLoader();
+let currentModel = null, currentMixer = null, currentActions = {}, currentClipName = null;
+let currentAgentId = null;
+let loading = false;
+let pendingAgent = null;
+
+// 동작별 속도 (1.0 = 원본 속도)
+const ANIM_TIME_SCALE = { Idle: 1.0, Walk: 0.65, Run: 0.85 };
+
+// 모델을 자동으로 표준 사람 키(약 1.7m)에 맞춰 정규화 + 발을 바닥(y=0)에 정렬
+// multiplier는 그 위에 곱해지는 비율 (1.0 = 표준, 0.8 = 작게, 1.2 = 크게)
+function autoFitAndPlaceModel(model, multiplier, targetHeight) {
+  targetHeight = targetHeight || 1.7;
+  multiplier = multiplier || 1.0;
+  model.scale.setScalar(1);
+  model.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  if (size.y > 0) {
+    const s = (targetHeight / size.y) * multiplier;
+    model.scale.setScalar(s);
+  }
+  model.updateMatrixWorld(true);
+  const box2 = new THREE.Box3().setFromObject(model);
+  model.position.y = -box2.min.y;
+  return model;
+}
+
+// 모델의 모든 뼈대 이름 수집
+function getModelBoneNames(model) {
+  const names = new Set();
+  model.traverse(o => { if (o.isBone) names.add(o.name); });
+  return names;
+}
+// Mixamo 뼈대 이름 변형 후보 생성
+function boneNameVariations(name) {
+  const list = new Set([name]);
+  if (name.startsWith('mixamorig:')) {
+    list.add('mixamorig' + name.slice('mixamorig:'.length));
+    list.add(name.slice('mixamorig:'.length));
+  } else if (name.startsWith('mixamorig')) {
+    list.add('mixamorig:' + name.slice('mixamorig'.length));
+    list.add(name.slice('mixamorig'.length));
+  } else {
+    list.add('mixamorig' + name);
+    list.add('mixamorig:' + name);
+    list.add('mixamorig' + name.charAt(0).toUpperCase() + name.slice(1));
+  }
+  return [...list];
+}
+// 공통 동작 클립을 특정 모델의 뼈대 이름에 맞춰 재타깃
+function retargetClipToModel(srcClip, modelBoneNames, label) {
+  const clip = srcClip.clone();
+  const newTracks = [];
+  let kept = 0, mapped = 0, dropped = 0;
+  for (const track of clip.tracks) {
+    const dot = track.name.lastIndexOf('.');
+    const boneName = track.name.substring(0, dot);
+    const property = track.name.substring(dot);
+    if (modelBoneNames.has(boneName)) { newTracks.push(track); kept++; continue; }
+    let found = null;
+    for (const v of boneNameVariations(boneName)) {
+      if (modelBoneNames.has(v)) { found = v; break; }
+    }
+    if (found) { track.name = found + property; newTracks.push(track); mapped++; }
+    else dropped++;
+  }
+  clip.tracks = newTracks;
+  console.log(`[hero3d retarget] ${label}: kept=${kept} mapped=${mapped} dropped=${dropped} (of ${srcClip.tracks.length})`);
+  return clip;
+}
+
+// 9명 공통 동작 (Mixamo 골격 표준 → 어떤 캐릭터에도 적용 가능)
+let sharedWalkClip = null, sharedRunClip = null;
+function loadSharedAnim(url, semanticName, target) {
+  new FBXLoader().load(url, (fbx) => {
+    const clip = fbx.animations && fbx.animations[0];
+    if (!clip) { console.warn('[hero3d] no anim in', url); return; }
+    clip.name = semanticName;
+    // Mixamo 루트 모션 제거 — Hips의 .position 트랙이 캐릭터를 화면 밖으로 날려보냄
+    clip.tracks = clip.tracks.filter(t => !/\.position$/.test(t.name));
+    if (target === 'Walk') sharedWalkClip = clip;
+    if (target === 'Run')  sharedRunClip  = clip;
+    // 이미 캐릭터가 로드돼 있으면 즉시 mixer에 연결
+    if (currentMixer) {
+      const action = currentMixer.clipAction(clip);
+      action.timeScale = ANIM_TIME_SCALE[semanticName] || 1.0;
+      currentActions[semanticName] = action;
+      refreshButtonStates();
+    }
+  }, undefined, (err) => console.warn('[hero3d shared anim]', url, err));
+}
+loadSharedAnim('/assets/characters/walk.fbx', 'Walk', 'Walk');
+loadSharedAnim('/assets/characters/run.fbx',  'Run',  'Run');
+
+function disposeCurrent() {
+  if (!currentModel) return;
+  scene.remove(currentModel);
+  currentModel.traverse(o => {
+    if (o.geometry) o.geometry.dispose?.();
+    if (o.material) {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(m => m.dispose?.());
+    }
+  });
+  currentModel = null;
+  currentMixer = null;
+  currentActions = {};
+  currentClipName = null;
+}
+
+function findClip(semantic) {
+  const candidates = ANIM_CANDIDATES[semantic] || [];
+  for (const name of candidates) if (currentActions[name]) return name;
+  // 부분일치 (대소문자 무시)
+  const lower = semantic.toLowerCase();
+  for (const name of Object.keys(currentActions)) {
+    if (name.toLowerCase().includes(lower)) return name;
+  }
+  return null;
+}
+
+function refreshButtonStates() {
+  ['Idle','Walk','Run'].forEach(sem => {
+    const btn = document.querySelector(`.anim-btn[data-anim="${sem}"]`);
+    if (!btn) return;
+    const has = !!findClip(sem);
+    btn.disabled = !has;
+    btn.classList.toggle('disabled', !has);
+    // 현재 재생중인 버튼만 .on
+    btn.classList.toggle('on', has && findClip(sem) === currentClipName);
+  });
+}
+
+async function loadAgent(agent) {
+  if (!agent) return;
+  if (loading) { pendingAgent = agent; return; }
+  if (currentAgentId === agent.id) {
+    rimLight.color.setHex(THEME_HEX[agent.theme] || 0x3FD7C9);
+    return;
+  }
+  // 사장님 요청: 캐릭터별 우주선 + 엔진 불꽃 교체
+  if (window.loadHeroShipForAgent) window.loadHeroShipForAgent(agent.id);
+  loading = true;
+  if (loadingEl) { loadingEl.classList.remove('gone'); loadingEl.textContent = 'LOADING AGENT …'; }
+
+  const spec = AGENT_MODELS[agent.id] || AGENT_MODELS[1];
+  rimLight.color.setHex(THEME_HEX[agent.theme] || 0x3FD7C9);
+
+  await new Promise((resolve) => {
+    loader.load(spec.url, (fbx) => {
+      disposeCurrent();
+      // FBXLoader는 THREE.Group을 직접 반환 (animations는 group.animations에 붙어옴)
+      const model = fbx;
+      // 자동 크기 정규화 — 어떤 파일이든 약 1.7m로 맞춰서 화면에 들어맞도록
+      autoFitAndPlaceModel(model, spec.scale, 1.7);
+      if (spec.yOffset) model.position.y += spec.yOffset;
+      if (typeof spec.rotationY === 'number') model.rotation.y = spec.rotationY;
+      model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      scene.add(model);
+      currentModel = model;
+
+      currentMixer = new THREE.AnimationMixer(model);
+      // 캐릭터 자체 동작 (보통 'mixamo.com' → 'Idle'로 통일) + Idle도 root motion 제거
+      (model.animations || []).forEach((clip, i) => {
+        if (i === 0) clip.name = 'Idle';
+        clip.tracks = clip.tracks.filter(t => !/\.position$/.test(t.name));
+        const a = currentMixer.clipAction(clip);
+        a.timeScale = ANIM_TIME_SCALE[clip.name] || 1.0;
+        currentActions[clip.name] = a;
+      });
+      // 모델 뼈대 이름 수집 + 콘솔에 표시 (디버깅용)
+      const modelBones = getModelBoneNames(model);
+      console.log(`[hero3d] agent ${agent.id} (${agent.name||'?'}) bones [${modelBones.size}]:`, [...modelBones].slice(0, 8));
+      // 공통 Walk / Run 동작 — 모델의 뼈대 이름에 맞춰 재타깃 후 연결
+      if (sharedWalkClip) {
+        const clip = retargetClipToModel(sharedWalkClip, modelBones, `agent${agent.id} Walk`);
+        if (clip.tracks.length > 0) {
+          const a = currentMixer.clipAction(clip);
+          a.timeScale = ANIM_TIME_SCALE.Walk;
+          currentActions['Walk'] = a;
+        }
+      }
+      if (sharedRunClip) {
+        const clip = retargetClipToModel(sharedRunClip, modelBones, `agent${agent.id} Run`);
+        if (clip.tracks.length > 0) {
+          const a = currentMixer.clipAction(clip);
+          a.timeScale = ANIM_TIME_SCALE.Run;
+          currentActions['Run'] = a;
+        }
+      }
+
+      const idleName = findClip('Idle') || Object.keys(currentActions)[0] || null;
+      if (idleName) {
+        const idleAction = currentActions[idleName];
+        idleAction.reset().play();
+        // standOnly: 앉음→일어남 동작 회피 — 마지막 프레임 (보통 standing pose)에서 정지
+        if (spec.standOnly) {
+          const clip = idleAction.getClip();
+          idleAction.setLoop(THREE.LoopOnce);
+          idleAction.clampWhenFinished = true;
+          idleAction.time = Math.max(0, clip.duration - 0.05);
+        }
+        currentClipName = idleName;
+      }
+      currentAgentId = agent.id;
+      if (loadingEl) loadingEl.classList.add('gone');
+      refreshButtonStates();
+      resolve();
+    }, (xhr) => {
+      if (loadingEl && xhr.total) loadingEl.textContent = 'LOADING AGENT · ' + Math.round(xhr.loaded/xhr.total*100) + '%';
+    }, (err) => {
+      console.error('[hero3d]', err);
+      if (loadingEl) loadingEl.textContent = 'LOAD FAILED · 새로고침';
+      resolve();
+    });
+  });
+
+  loading = false;
+  if (pendingAgent) { const next = pendingAgent; pendingAgent = null; loadAgent(next); }
+}
+
+// ----- 상반신 캡처 (3D 캐릭터 → PNG) -----
+// 사장님이 드래그로 잡은 각도 그대로 유지 + 헤드샷 거리·높이만 자동 조정
+window.kgCapturePortrait = (filename, opts) => {
+  opts = opts || {};
+  const doDownload = opts.download !== false;     // 기본 다운로드 ON (역호환)
+  const returnDataUrl = !!opts.returnDataUrl;     // 사진찍기 흐름: dataUrl 반환
+  if (!currentModel) { alert('캐릭터가 아직 로드되지 않았습니다.'); return null; }
+  // 카메라·컨트롤 상태 저장
+  const savedPos = camera.position.clone();
+  const savedTarget = controls.target.clone();
+  const savedAutoRotate = controls.autoRotate;
+  controls.autoRotate = false;
+  // 현재 카메라 → 타깃 방향(=사장님이 잡은 각도)을 유지하고 거리만 2.2로 맞춤
+  const headTargetY = 1.45;
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  controls.target.set(0, headTargetY, 0);
+  camera.position.copy(controls.target).add(dir.multiplyScalar(2.2));
+  camera.position.y = 1.5; // 얼굴 높이에 카메라
+  camera.lookAt(controls.target);
+  controls.update();
+  // 1프레임 강제 렌더 후 캡처
+  renderer.render(scene, camera);
+  let dataUrl = null;
+  try {
+    dataUrl = renderer.domElement.toDataURL('image/png');
+    if (doDownload) {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename || 'agent-portrait.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+  } catch(e) {
+    console.error('[capture] failed', e);
+    alert('캡처 실패: ' + e.message);
+  }
+  // 카메라 복원
+  camera.position.copy(savedPos);
+  controls.target.copy(savedTarget);
+  controls.autoRotate = savedAutoRotate;
+  camera.lookAt(controls.target);
+  controls.update();
+  return returnDataUrl ? { dataUrl } : null;
+};
+
+// ----- 전역 API -----
+window.kgSetHeroAgent = (agent) => { loadAgent(agent); };
+window.kgSetHeroAnim = (semantic, btnEl) => {
+  const name = findClip(semantic);
+  if (!name) return;
+  if (name === currentClipName) return;
+  document.querySelectorAll('.anim-btn').forEach(b => b.classList.remove('on'));
+  if (btnEl) btnEl.classList.add('on');
+  const next = currentActions[name];
+  next.reset().fadeIn(0.3).play();
+  if (currentClipName && currentActions[currentClipName]) currentActions[currentClipName].fadeOut(0.3);
+  currentClipName = name;
+};
+
+// ----- 초기 로드 (localStorage에서 사장님이 마지막에 고른 에이전트) -----
+let initialId = 1;
+try {
+  const sv = JSON.parse(localStorage.getItem('kg_char') || 'null');
+  if (sv && sv.preset) initialId = sv.preset;
+} catch(e) {}
+const THEME_BY_ID = {1:'청록',2:'보라',3:'로즈',4:'블루',5:'골드',6:'그린',7:'주황',8:'라벤더',9:'민트'};
+loadAgent({ id: initialId, theme: THEME_BY_ID[initialId] || '청록' });
+
+// ----- 렌더 루프 -----
+const clock = new THREE.Clock();
+let _elapsed = 0;
+(function animate() {
+  requestAnimationFrame(animate);
+  const dt = clock.getDelta();
+  _elapsed += dt;
+  if (currentMixer) currentMixer.update(dt);
+  if (window.kgUpdateFlyingJets) window.kgUpdateFlyingJets(_elapsed);
+  if (window.kgUpdateShip) window.kgUpdateShip(_elapsed);  // 우주선 추진기·부유
+  controls.update();
+  renderer.render(scene, camera);
+})();
+
+// 리사이즈
+const ro = new ResizeObserver(() => {
+  camera.aspect = W() / H();
+  camera.updateProjectionMatrix();
+  renderer.setSize(W(), H());
+});
+ro.observe(container);
+
+}
 </script>
 
 <footer class="shell-footer">
   <div class="left">
     <span class="sys">SYSTEM · ONLINE</span>
     <span class="pipe"></span>
-    <span class="brand-mini">케빈샘AI코딩학원</span>
-    <span class="pipe"></span>
-    <span class="info">경기도 안산시 단원구 선부로 183 화성프라자 1837</span>
+    <span class="brand-mini" x-text="user.center_name || '소속 캠퍼스 미배정'"></span>
   </div>
   <div class="right">
-    <a href="tel:0507-1307-9398" class="info">TEL · 0507-1307-9398</a>
-    <span class="pipe"></span>
-    <a href="mailto:kevin@kevinsaem.com" class="info">kevin@kevinsaem.com</a>
-    <span class="pipe"></span>
-    <a href="https://www.kevinsaem.com" target="_blank" rel="noopener" class="info">kevinsaem.com ↗</a>
-    <span class="pipe"></span>
     <span class="copy">© 2026 케빈샘코딩전문학원 · ALL RIGHTS RESERVED</span>
   </div>
 </footer>

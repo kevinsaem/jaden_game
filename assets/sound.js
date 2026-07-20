@@ -20,6 +20,31 @@
   }
   function now(){ return ctx().currentTime; }
 
+  // ---- 외부 WAV 음원 로딩·재생 (2026-06-10) ----
+  // fire/boom 은 실제 녹음 음원 사용. 비동기 로딩 + 동시 재생 풀.
+  var SAMPLES = {
+    fire: { url: 'assets/mission-game/sounds/fire.wav',  buf: null, vol: 0.85 },
+    boom: { url: 'assets/mission-game/sounds/boom.wav',  buf: null, vol: 0.95 },
+  };
+  function loadSample(key){
+    var s = SAMPLES[key]; if(!s || s.buf || s.loading) return;
+    s.loading = true;
+    fetch(s.url).then(function(r){ return r.arrayBuffer(); })
+      .then(function(ab){ return ctx().decodeAudioData(ab); })
+      .then(function(buf){ s.buf = buf; s.loading = false; })
+      .catch(function(e){ s.loading = false; console.warn('[sound] '+key+' load failed', e); });
+  }
+  function playSample(key, t0){
+    var s = SAMPLES[key]; if(!s) return false;
+    if(!s.buf){ loadSample(key); return false; }     // 아직 로딩 중이면 합성 fallback
+    var c = ctx();
+    var src = c.createBufferSource(); src.buffer = s.buf;
+    var g = c.createGain(); g.gain.value = s.vol;
+    src.connect(g); g.connect(master);
+    src.start(t0 || c.currentTime);
+    return true;
+  }
+
   // ---- SFX ----
   function tone(freq,t0,dur,type,vol,glideTo){
     var c=ctx(), o=c.createOscillator(), g=c.createGain();
@@ -38,6 +63,51 @@
     g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
     n.connect(f); f.connect(g); g.connect(master); n.start(t0); n.stop(t0+dur+0.02);
   }
+  // ---- 저주파 임팩트 (드럼·폭발 thump) ----
+  function thump(t0,startHz,endHz,dur,vol){
+    var c=ctx(), o=c.createOscillator(), g=c.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(startHz,t0);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20,endHz),t0+dur);
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(vol,t0+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0+dur+0.02);
+  }
+  // ---- 필터 스윕 노이즈 (휘익~쾅 whoosh/explosion body) ----
+  function noiseSweep(t0,dur,vol,fStart,fEnd,filterType,Q){
+    var c=ctx(), n=c.createBufferSource();
+    var b=c.createBuffer(1,Math.max(1,Math.floor(c.sampleRate*dur)),c.sampleRate);
+    var d=b.getChannelData(0); for(var i=0;i<d.length;i++) d[i]=(Math.random()*2-1);
+    n.buffer=b;
+    var f=c.createBiquadFilter(); f.type=filterType||'lowpass';
+    f.frequency.setValueAtTime(fStart,t0);
+    f.frequency.exponentialRampToValueAtTime(Math.max(40,fEnd),t0+dur);
+    f.Q.value=Q||1.2;
+    var g=c.createGain();
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(vol,t0+0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    n.connect(f); f.connect(g); g.connect(master); n.start(t0); n.stop(t0+dur+0.02);
+  }
+  // ---- waveshaper distortion (폭발 punch에 색깔) ----
+  function shapedNoise(t0,dur,vol,filterFreq){
+    var c=ctx(), n=c.createBufferSource();
+    var b=c.createBuffer(1,Math.max(1,Math.floor(c.sampleRate*dur)),c.sampleRate);
+    var d=b.getChannelData(0); for(var i=0;i<d.length;i++) d[i]=(Math.random()*2-1);
+    n.buffer=b;
+    var ws=c.createWaveShaper();
+    var k=4, samples=512, curve=new Float32Array(samples);
+    for(var i=0;i<samples;i++){ var x=i*2/samples-1; curve[i]=(3+k)*x*20*Math.PI/180/(Math.PI+k*Math.abs(x)); }
+    ws.curve=curve; ws.oversample='2x';
+    var f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=filterFreq||800; f.Q.value=0.9;
+    var g=c.createGain();
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(vol,t0+0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    n.connect(ws); ws.connect(f); f.connect(g); g.connect(master);
+    n.start(t0); n.stop(t0+dur+0.02);
+  }
+
   var SFX={
     click:function(t){ tone(660,t,0.07,'triangle',0.10); },
     tick:function(t){ tone(520,t,0.05,'sine',0.07); },
@@ -47,6 +117,29 @@
     miss:function(t){ tone(170,t,0.07,'sine',0.045,120); },
     reward:function(t){ [0,0.09,0.18].forEach(function(d,i){ tone([523,659,784,1047][i],t+d,0.16,'triangle',0.13); }); },
     enter:function(t){ tone(220,t,0.5,'sine',0.12,660); noise(t,0.3,0.05,1200); },
+    // ---- 미션 시작 알림 (로비 시간표 슬롯 시작 시각 도달) ----
+    // 낮은 thud + 시안 톤 밝은 종소리 (3연음) — 주의 끌되 짧고 깔끔하게.
+    alert:function(t){
+      thump(t, 240, 60, 0.18, 0.32);
+      tone(880,  t+0.05, 0.40, 'sine',     0.16);
+      tone(1320, t+0.05, 0.40, 'triangle', 0.10);
+      tone(1760, t+0.20, 0.45, 'sine',     0.10);
+    },
+    // ---- 미사일 발사 (실제 WAV 음원, 2026-06-10) ----
+    // fallback: 로딩 안 됐으면 합성 사운드로 자동 대체
+    fire:function(t){
+      if(playSample('fire', t)) return;
+      tone(2400, t, 0.025, 'square', 0.08, 700);
+      thump(t, 130, 32, 0.30, 0.55);
+      noiseSweep(t+0.02, 0.50, 0.28, 250, 3200, 'bandpass', 1.8);
+    },
+    // ---- 폭발 (실제 WAV 음원, 2026-06-10) ----
+    boom:function(t){
+      if(playSample('boom', t)) return;
+      thump(t, 110, 18, 0.75, 0.70);
+      shapedNoise(t, 0.40, 0.55, 480);
+      noiseSweep(t+0.01, 0.85, 0.45, 2400, 60, 'lowpass', 1.1);
+    },
   };
   function sfx(name){
     if(muted) return;
@@ -78,7 +171,12 @@
   // ---- 첫 사용자 제스처에 오디오 활성화 ----
   function kick(){
     if(started) return; started=true;
-    try{ var c=ctx(); if(c.state==='suspended') c.resume(); if(bgmOn&&!muted) startBGM(); }catch(e){}
+    try{
+      var c=ctx(); if(c.state==='suspended') c.resume();
+      if(bgmOn&&!muted) startBGM();
+      // 외부 WAV 음원 프리로드 (fire/boom)
+      loadSample('fire'); loadSample('boom');
+    }catch(e){}
   }
   ['pointerdown','keydown','touchstart'].forEach(function(ev){
     window.addEventListener(ev, kick, {once:false, passive:true});

@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="/assets/mobile.css">
+<script defer src="/assets/mobile.js"></script>
+<title>재료신청 · 케빈샘AI코딩학원</title>
+<meta name="description" content="수업에 필요한 재료를 학원에 신청하고 진행 상태를 확인하는 페이지">
+<link rel="icon" type="image/png" href="/assets/favicon/favicon.png">
+<link rel="apple-touch-icon" href="/assets/favicon/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/shell.css">
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{min-height:100%}
+
+/* ===== 라이트 톤 변수 (lab.html과 동일 톤) ===== */
+body.wallet-light{
+  --ink-hi:#1F1F23;
+  --ink:#2A2A2E;
+  --ink-low:#6B6B72;
+  --ink-dim:#9A9A9F;
+  --line:#ECE6D6;
+  --line-2:#E8E2D2;
+  --line-3:#D6CFB8;
+  --cyan:#D4A852;
+  --cyan-soft:#E6CE9A;
+  --cyan-deep:#B8943C;
+  --gold:#B8943C;
+  --soft-cyan:#A8D5D0;
+  --paper:#FFFFFF;
+  --paper-warm:#FBF8F1;
+}
+body.wallet-light{
+  background:linear-gradient(180deg,#F7F4EC 0%,#FCFAF3 100%) !important;
+  color:var(--ink);
+  font-family:'Pretendard',sans-serif;
+}
+.tnum{font-variant-numeric:tabular-nums; font-family:'JetBrains Mono',monospace}
+
+/* ===== 헤더 (points와 동일) ===== */
+.l-top{position:relative;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:18px clamp(24px,3vw,52px);max-width:1700px;margin:0 auto;width:100%;gap:24px;
+  background:rgba(255,255,255,.78); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  border-bottom:1px solid #ECE6D6;}
+.l-top .left{display:flex;align-items:center;gap:32px}
+.l-top .brand{display:flex;align-items:center;gap:14px;text-decoration:none}
+.l-top .brand .mark{width:42px;height:46px;display:grid;place-items:center;background:linear-gradient(135deg,#F7EFD8,#EDE3C0);border:1px solid #D6CFB8;color:#B8943C;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font-weight:800;font-size:16px}
+.l-top .brand .name b{font-size:15px;letter-spacing:.1em;color:var(--ink-hi);display:block;line-height:1.15;font-weight:800}
+.l-top .brand .name span{font-size:10.5px;letter-spacing:.46em;color:var(--ink-low)}
+.gnb{display:flex;align-items:center;gap:6px}
+.gnb a{font-family:'Teko',sans-serif;font-size:15px;letter-spacing:.32em;padding:9px 16px;color:#6B6B72;border-radius:3px;text-decoration:none;transition:color .15s,background .15s}
+.gnb a:hover{color:#1F1F23;background:rgba(212,168,82,.08)}
+.gnb a.on{color:#B8943C;background:rgba(212,168,82,.10);box-shadow:inset 0 0 0 1px rgba(212,168,82,.45)}
+
+.l-top .right{display:flex;align-items:center;gap:14px}
+.greet{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding-right:14px;border-right:1px solid #E8E2D2}
+.greet .hi{font-size:15px;color:#2A2A2E;font-weight:500;line-height:1.2}
+.greet .hi .who{color:#1F1F23;font-weight:700}
+.greet .meta{display:flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#6B6B72;letter-spacing:.16em}
+.greet .meta .sep{opacity:.5}
+.greet .meta .role{color:#B8943C}
+
+.cur{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;background:rgba(255,255,255,.88);border:1px solid #E8E2D2;border-radius:3px;font-family:'JetBrains Mono',monospace;text-decoration:none;cursor:pointer;transition:border-color .15s,background .15s,transform .12s}
+.cur:hover{border-color:#D4A852;background:#FFFFFF;transform:translateY(-1px)}
+.cur svg{width:15px;height:15px;flex-shrink:0}
+.cur .v{font-size:15px;font-weight:700;color:#1F1F23}
+.cur .lab{font-size:11px;letter-spacing:.18em;color:#9A8C66}
+.cur.p{color:#B8943C} .cur.p svg{color:#B8943C}
+.cur.c{color:#B58A55} .cur.c svg{color:#B58A55}
+.cur.c.on{background:rgba(181,138,85,.12); border-color:#B58A55}
+.cur.w{color:#C97A7A} .cur.w svg{color:#C97A7A}
+.iconbtn{width:36px;height:36px;display:grid;place-items:center;border:1px solid #E8E2D2;border-radius:3px;color:#6B6B72;background:#FFFFFF;cursor:pointer;transition:color .15s,border-color .15s}
+.iconbtn:hover{color:#B8943C;border-color:#D4A852}
+@media (max-width:900px){.greet{display:none}}
+
+/* ===== 본문 ===== */
+.w-wrap{max-width:1100px; margin:0 auto; padding:28px clamp(20px,3vw,52px) 60px}
+
+.back-link{display:inline-flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.16em;color:#6B6B72;text-decoration:none;margin-bottom:14px;transition:color .15s}
+.back-link:hover{color:#B8943C}
+.back-link::before{content:"◀"; font-size:10px}
+
+/* hero */
+.hero{
+  background:#FFFFFF;
+  border:1px solid #E8E2D2;
+  border-radius:6px;
+  padding:36px clamp(24px,4vw,48px);
+  display:flex; align-items:center; justify-content:space-between; gap:24px;
+  position:relative; overflow:hidden;
+}
+.hero::after{
+  content:""; position:absolute; right:-40px; top:-40px;
+  width:240px; height:240px; border-radius:50%;
+  background:radial-gradient(circle, rgba(181,138,85,.16) 0%, transparent 70%);
+  pointer-events:none;
+}
+.hero .lbl{
+  font-family:'Teko',sans-serif; font-size:17px; letter-spacing:.32em; color:#B58A55;
+  margin-bottom:8px;
+}
+.hero .val{
+  font-family:'Teko',sans-serif; font-weight:700;
+  font-size:clamp(56px,7vw,84px); line-height:1;
+  color:#1F1F23; letter-spacing:.02em;
+  display:flex; align-items:baseline; gap:14px;
+}
+.hero .val .unit{
+  font-size:clamp(22px,2.6vw,30px); color:#B58A55; letter-spacing:.12em;
+}
+.hero .hero-title{
+  font-family:'Pretendard',sans-serif; font-weight:800;
+  font-size:clamp(28px,3.6vw,40px); line-height:1.25;
+  color:#1F1F23;
+}
+
+/* ===== 신청 폼 ===== */
+.req-form{ padding:20px 24px 24px; display:flex; flex-direction:column; gap:14px; }
+.req-form .f{ display:flex; flex-direction:column; gap:6px; }
+.req-form .f label{ font-size:12px; letter-spacing:.14em; color:#6B6B72; font-weight:600; }
+.req-form .f .req{ color:#C97A7A; margin-left:2px; }
+.req-form .f .opt{ color:#9A8C66; font-weight:400; margin-left:4px; font-size:11px; }
+.req-form input, .req-form textarea{
+  font-family:'Pretendard',sans-serif; font-size:14px;
+  padding:10px 12px; border:1px solid #E8E2D2; border-radius:4px;
+  background:#FFFFFF; color:#1F1F23; outline:none;
+  transition:border-color .15s;
+}
+.req-form input:focus, .req-form textarea:focus{ border-color:#B8943C; }
+.req-form textarea{ resize:vertical; min-height:96px; line-height:1.5; }
+.req-form .row2{ display:grid; grid-template-columns:1fr 160px; gap:14px; }
+@media (max-width:640px){ .req-form .row2{ grid-template-columns:1fr; } }
+.req-form .actions{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:4px; }
+.req-form .btn.primary{
+  background:#B8943C; color:#FFFFFF; border:0; border-radius:4px;
+  padding:11px 22px; font-weight:700; letter-spacing:.06em; cursor:pointer;
+  font-family:'Pretendard',sans-serif; font-size:14px;
+  transition:background .15s;
+}
+.req-form .btn.primary:hover:not(:disabled){ background:#A6822F; }
+.req-form .btn.primary:disabled{ background:#D6CFB8; cursor:not-allowed; }
+.req-form .err{ color:#C33; font-size:13px; }
+.req-form .ok{ color:#3D7A4F; font-size:13px; }
+
+/* ===== 내 신청 목록 ===== */
+.req-list{ list-style:none; padding:0; margin:0; }
+.req-item{
+  padding:16px 24px; border-bottom:1px solid #F4EFE0;
+  display:flex; flex-direction:column; gap:8px;
+}
+.req-item:last-child{ border-bottom:0; }
+.req-item:hover{ background:#FCFAF3; }
+.req-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.req-title{ font-weight:700; font-size:15px; color:#1F1F23; }
+.badge-status{
+  font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.14em;
+  padding:4px 10px; border-radius:3px; white-space:nowrap;
+  border:1px solid transparent;
+}
+.badge-status.s-pending{ background:#F3EFE2; color:#8A7A50; border-color:#E5DCC0; }
+.badge-status.s-in_progress{ background:#FEF3E4; color:#A65A00; border-color:#F7D9A6; }
+.badge-status.s-done{ background:#E6F2E9; color:#2F6640; border-color:#B8D9C1; }
+.badge-status.s-failed{ background:#FDECEC; color:#B23A3A; border-color:#F1BFBF; }
+.badge-status.s-rejected{ background:#EEE8E8; color:#5A4A4A; border-color:#CBC0C0; }
+.req-body{ color:#2A2A2E; font-size:13.5px; line-height:1.55; white-space:pre-wrap; }
+.req-meta{
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  font-family:'JetBrains Mono',monospace; font-size:11.5px; color:#9A8C66;
+}
+.req-meta .shop-link{ color:#B8943C; text-decoration:none; }
+.req-meta .shop-link:hover{ text-decoration:underline; }
+.req-meta .time{ margin-left:auto; }
+.admin-note{
+  font-size:13px; padding:8px 12px;
+  background:#FBF8F1; border:1px solid #ECE6D6; border-radius:4px;
+  color:#6B6B72;
+}
+
+/* ===== 파일 첨부 ===== */
+.req-form input[type="file"]{
+  padding:8px 10px; font-size:13px; background:#FBF8F1;
+}
+.req-form .file-hint{ font-size:11.5px; color:#9A8C66; margin-top:4px; }
+.req-form .picked{
+  list-style:none; padding:0; margin:8px 0 0;
+  display:flex; flex-direction:column; gap:4px;
+}
+.req-form .picked li{
+  display:flex; align-items:center; gap:10px;
+  padding:6px 10px; background:#F7F1E3;
+  border:1px solid #E5DCC0; border-radius:4px;
+  font-size:12.5px; color:#2A2A2E;
+}
+.req-form .picked .fn{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.req-form .picked .sz{ font-family:'JetBrains Mono',monospace; font-size:11px; color:#8A7A50; }
+.req-form .picked .rm,
+.attach-list .rm{
+  border:0; background:transparent; color:#B23A3A; font-size:16px;
+  cursor:pointer; padding:0 4px; line-height:1;
+}
+.req-form .picked .rm:hover,
+.attach-list .rm:hover{ color:#7A2020; }
+
+.attach-list{
+  list-style:none; padding:0; margin:4px 0 0;
+  display:flex; flex-direction:column; gap:4px;
+}
+.attach-list li{
+  display:flex; align-items:center; gap:10px;
+  padding:6px 10px; background:#FCFAF3; border:1px solid #ECE6D6;
+  border-radius:4px; font-size:13px;
+}
+.attach-list .attach-link{
+  color:#1F1F23; text-decoration:none; flex:1;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.attach-list .attach-link:hover{ color:#B8943C; text-decoration:underline; }
+.attach-list .sz{ font-family:'JetBrains Mono',monospace; font-size:11px; color:#9A8C66; white-space:nowrap; }
+.hero .sub{
+  margin-top:14px;
+  font-size:14px; color:#6B6B72;
+  max-width:560px;
+}
+.hero .badge{
+  position:relative; z-index:2;
+  background:linear-gradient(135deg,#F2E6D2,#E3D2B4);
+  border:1px solid #D6CFB8;
+  color:#B58A55;
+  width:72px; height:80px;
+  display:grid; place-items:center;
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  font-family:'Teko',sans-serif; font-size:34px;
+  flex-shrink:0;
+}
+@media (max-width:680px){
+  .hero{flex-direction:column; align-items:flex-start}
+  .hero .badge{align-self:flex-end}
+}
+
+/* 카드 공통 */
+.card{
+  background:#FFFFFF;
+  border:1px solid #E8E2D2;
+  border-radius:6px;
+  margin-top:22px;
+  overflow:hidden;
+}
+.card > .head{
+  padding:18px 24px;
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  border-bottom:1px solid #ECE6D6;
+}
+.card > .head .label{
+  font-family:'Teko',sans-serif; font-size:18px; letter-spacing:.28em; color:#1F1F23;
+}
+.card > .head .hint{
+  font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.14em; color:#9A8C66;
+}
+
+/* 표 (items가 있을 때) */
+table.t{
+  width:100%; border-collapse:collapse; font-size:14px;
+}
+table.t thead th{
+  text-align:left;
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px; letter-spacing:.18em;
+  color:#9A8C66; font-weight:600;
+  padding:12px 24px;
+  background:#FBF8F1;
+  border-bottom:1px solid #ECE6D6;
+}
+table.t tbody td{
+  padding:14px 24px;
+  border-bottom:1px solid #F4EFE0;
+  color:#2A2A2E;
+  vertical-align:top;
+}
+table.t tbody tr:last-child td{border-bottom:none}
+table.t tbody tr:hover td{background:#FCFAF3}
+table.t td.num,
+table.t th.num{
+  text-align:right;
+  font-family:'JetBrains Mono',monospace;
+  font-variant-numeric:tabular-nums;
+  font-weight:700;
+  white-space:nowrap;
+}
+table.t td.time,
+table.t th.time{
+  font-family:'JetBrains Mono',monospace; font-size:12px; color:#6B6B72; white-space:nowrap;
+}
+table.t td.kind{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11.5px; letter-spacing:.16em;
+}
+.kind-charge{ color:#3D7A4F }
+.kind-use{ color:#B58A55 }
+
+/* placeholder 영역 */
+.placeholder{
+  padding:54px 24px;
+  display:flex; flex-direction:column; align-items:center; gap:14px;
+  text-align:center;
+}
+.placeholder .illust{
+  width:120px; height:120px;
+  display:grid; place-items:center;
+  background:linear-gradient(135deg,#FBF8F1,#F4EFE0);
+  border:1px dashed #D6CFB8;
+  border-radius:50%;
+  color:#B58A55;
+  font-family:'Teko',sans-serif; font-size:54px;
+  letter-spacing:.08em;
+}
+.placeholder .ttl{ color:#1F1F23; font-size:16px; font-weight:700 }
+.placeholder .desc{ color:#6B6B72; font-size:13.5px; max-width:420px; line-height:1.6 }
+.placeholder .note{
+  margin-top:6px;
+  padding:8px 14px;
+  background:#FBF8F1;
+  border:1px solid #ECE6D6;
+  border-radius:3px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:11.5px; letter-spacing:.12em;
+  color:#9A8C66;
+}
+
+@media (max-width:640px){
+  table.t thead th, table.t tbody td{padding:10px 14px}
+  .placeholder{padding:36px 16px}
+}
+
+/* ===== 푸터 ===== */
+.shell-footer{
+  background:rgba(255,255,255,.65);
+  border-top:1px solid #E8E2D2;
+  color:#6B6B72;
+}
+.shell-footer .sys{ color:#6B6B72 }
+.shell-footer .sys::before{ background:#D4A852; box-shadow:0 0 8px rgba(212,168,82,.55) }
+.shell-footer .pipe{ background:#E8E2D2 }
+.shell-footer .brand-mini{ color:#1F1F23 }
+.shell-footer .info{ color:#6B6B72 }
+.shell-footer a.info:hover{ color:#B8943C }
+.shell-footer .copy{ color:#9A9A9F }
+
+/* ===== 모바일 ===== */
+@media (max-width:760px){
+  .w-wrap{ padding:14px 12px 30px; }
+  .hero{ flex-direction:column; align-items:flex-start; padding:22px 18px; gap:12px; }
+  .hero .badge{ align-self:flex-end; width:60px; height:66px; font-size:26px; }
+  .hero .val{ font-size:48px; }
+  .card{ padding:14px; }
+  table.t thead{ display:none; }
+  table.t, table.t tbody, table.t tr, table.t td{ display:block; width:100%; }
+  table.t tr{ padding:10px 6px; border-bottom:1px solid #ECE6D6; }
+  table.t td{ padding:3px 0; border:0; font-size:12.5px; }
+  table.t td.num{ text-align:left; font-size:14px; }
+  table.t td.time{ color:#9A8C66; font-size:11px; }
+  .shell-footer{ display:none !important; }
+}
+</style>
+</head>
+<body class="wallet-light" x-data="walletMaterials()" x-init="boot()">
+
+<svg class="defs" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
+<symbol id="i-coin" viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="currentColor" opacity=".18"/><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="12" y="15.5" font-size="8" font-weight="800" text-anchor="middle" fill="currentColor">★</text></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+</defs></svg>
+
+<!-- ===== 헤더 ===== -->
+<header class="l-top">
+  <div class="left">
+    <a href="/lobby.html" class="brand">
+      <span class="mark">◈</span>
+      <div class="name"><b>케빈샘AI코딩학원</b><span>KEVINSAEM · THE GAME</span></div>
+    </a>
+    <nav class="gnb">
+      <a href="/lobby.html">로비</a>
+      <a href="/mission-dogfight.html">미션</a>
+      <a href="/plaza.html">메이커 광장</a>
+      <a href="/lab.html">나의 연구실</a>
+    </nav>
+  </div>
+  <div class="right">
+    <div class="greet" x-show="user.name">
+      <div class="hi">안녕, <span class="who" x-text="user.nickname || user.name"></span></div>
+      <div class="meta">
+        <span x-show="user.grade" x-text="user.grade"></span>
+        <span x-show="user.grade" class="sep">·</span>
+        <span class="role">학생</span>
+      </div>
+    </div>
+    <a class="cur p" href="/wallet/points.html" title="활동 포인트 — 미션·작품·출석 등으로 모이는 점수"><svg><use href="#i-coin"/></svg><span class="v tnum">0</span><span class="lab">P</span></a>
+    <a class="cur c on" href="/wallet/materials.html" title="재료신청 — 수업에 필요한 재료를 학원에 신청"><svg><use href="#i-coin"/></svg><span class="lab">재료신청</span></a>
+    <a class="cur w" href="javascript:void(0)" onclick="alert('곧 오픈됩니다 — 수익/교환권 시스템 준비 중')" title="수익 — 작품 체험·교환으로 받는 교환권 (준비중)"><svg><use href="#i-coin"/></svg><span class="v tnum">0</span><span class="lab">W</span></a>
+    <button class="iconbtn" aria-label="로그아웃" title="로그아웃" @click="logout()"><svg width="16" height="16"><use href="#i-gear"/></svg></button>
+  </div>
+</header>
+
+<!-- ===== 본문 ===== -->
+<div class="w-wrap">
+
+  <a class="back-link" href="/lobby.html">돌아가기</a>
+
+  <!-- hero -->
+  <section class="hero">
+    <div>
+      <div class="lbl">재료신청 · MATERIALS REQUEST</div>
+      <div class="hero-title">수업에 필요한 재료를<br>학원에 신청하세요</div>
+      <div class="sub">신청하신 내용은 사장님께 알림으로 전달되고, 이 페이지에서 진행 상태를 확인할 수 있어요.</div>
+    </div>
+    <div class="badge" aria-hidden="true">C</div>
+  </section>
+
+  <!-- 새 신청 등록 -->
+  <section class="card">
+    <div class="head">
+      <span class="label">새 신청 · NEW REQUEST</span>
+    </div>
+    <form class="req-form" @submit.prevent="submitRequest()">
+      <div class="f">
+        <label>제목 <span class="req">*</span></label>
+        <input type="text" x-model="form.title" maxlength="200" required
+               placeholder="예) 아두이노 우노 R3">
+      </div>
+      <div class="f">
+        <label>요청 내용 <span class="req">*</span></label>
+        <textarea x-model="form.content" maxlength="4000" required rows="4"
+                  placeholder="어떤 재료가 왜 필요한지 적어주세요."></textarea>
+      </div>
+      <div class="row2">
+        <div class="f">
+          <label>쇼핑몰 링크 <span class="opt">(선택)</span></label>
+          <input type="url" x-model="form.shop_url" maxlength="500"
+                 placeholder="https://…">
+        </div>
+        <div class="f">
+          <label>수량 <span class="opt">(선택)</span></label>
+          <input type="number" x-model.number="form.qty" min="1" max="99999"
+                 placeholder="예) 2">
+        </div>
+      </div>
+      <div class="f">
+        <label>파일 첨부 <span class="opt">(선택, 최대 10개 · 30MB/개)</span></label>
+        <input type="file" id="matFiles" multiple
+               @change="pickFiles($event)"
+               accept=".stl,.obj,.3mf,.step,.stp,.pdf,.hwp,.docx,.xlsx,.pptx,.txt,.jpg,.jpeg,.png,.gif,.webp,.bmp,.svg,.zip">
+        <div class="file-hint">3D 출력용 STL·OBJ·STEP, PDF·이미지·문서·ZIP 등</div>
+        <ul class="picked" x-show="form.files.length > 0">
+          <template x-for="(f, idx) in form.files" :key="idx">
+            <li>
+              <span class="fn" x-text="f.name"></span>
+              <span class="sz" x-text="fmtSize(f.size)"></span>
+              <button type="button" class="rm" @click="removePickedFile(idx)" aria-label="제거">×</button>
+            </li>
+          </template>
+        </ul>
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn primary" :disabled="submitting" x-text="submitting ? '보내는 중…' : '신청 등록'"></button>
+        <span class="err" x-show="err" x-text="err"></span>
+        <span class="ok" x-show="okMsg" x-text="okMsg"></span>
+      </div>
+    </form>
+  </section>
+
+  <!-- 내 신청 목록 -->
+  <section class="card">
+    <div class="head">
+      <span class="label">내 신청 · MY REQUESTS</span>
+      <span class="hint" x-show="items.length>0" x-text="`전체 ${items.length.toLocaleString()}건`"></span>
+    </div>
+
+    <template x-if="loading">
+      <div class="placeholder"><div class="ttl">불러오는 중…</div></div>
+    </template>
+
+    <template x-if="!loading && items.length === 0">
+      <div class="placeholder">
+        <div class="illust" aria-hidden="true">◇</div>
+        <div class="ttl">아직 신청 내역이 없어요</div>
+        <div class="desc">위 폼으로 첫 재료 신청을 등록해보세요.</div>
+      </div>
+    </template>
+
+    <template x-if="!loading && items.length > 0">
+      <ul class="req-list">
+        <template x-for="it in items" :key="it.id">
+          <li class="req-item">
+            <div class="req-head">
+              <div class="req-title" x-text="it.title"></div>
+              <span class="badge-status" :class="'s-'+it.status" x-text="statusLabel(it.status)"></span>
+            </div>
+            <div class="req-body" x-text="it.content"></div>
+            <div class="req-meta">
+              <span x-show="it.qty" x-text="`수량 ${it.qty}`"></span>
+              <span x-show="it.total_price" x-text="`총 ${fmtWon(it.total_price)}원`"></span>
+              <a x-show="it.shop_url" :href="it.shop_url" target="_blank" rel="noopener" class="shop-link">쇼핑몰 ↗</a>
+              <span class="time" x-text="fmtTime(it.created_at)"></span>
+            </div>
+            <ul class="attach-list" x-show="it.files && it.files.length > 0">
+              <template x-for="f in it.files" :key="f.id">
+                <li>
+                  <a :href="f.url" target="_blank" rel="noopener" class="attach-link">
+                    📎 <span x-text="f.original_name"></span>
+                  </a>
+                  <span class="sz" x-text="fmtSize(f.size_bytes)"></span>
+                  <button type="button" class="rm"
+                          x-show="it.status === 'pending'"
+                          @click="deleteFile(it.id, f.id)" aria-label="삭제">×</button>
+                </li>
+              </template>
+            </ul>
+            <div class="admin-note" x-show="it.admin_note" x-text="`사장님 메모: ${it.admin_note}`"></div>
+          </li>
+        </template>
+      </ul>
+    </template>
+  </section>
+
+</div>
+
+<!-- ===== 푸터 ===== -->
+<footer class="shell-footer">
+  <div class="left">
+    <span class="sys">SYSTEM · ONLINE</span>
+    <span class="pipe"></span>
+    <span class="brand-mini">케빈샘AI코딩학원</span>
+    <span class="pipe"></span>
+    <span class="info">경기도 안산시 단원구 선부로 183 화성프라자 1837</span>
+  </div>
+  <div class="right">
+    <a href="tel:0507-1307-9398" class="info">TEL · 0507-1307-9398</a>
+    <span class="pipe"></span>
+    <a href="mailto:kevin@kevinsaem.com" class="info">kevin@kevinsaem.com</a>
+    <span class="pipe"></span>
+    <a href="https://www.kevinsaem.com" target="_blank" rel="noopener" class="info">kevinsaem.com ↗</a>
+    <span class="pipe"></span>
+    <span class="copy">© 2026 케빈샘코딩전문학원 · ALL RIGHTS RESERVED</span>
+  </div>
+</footer>
+
+<script>
+function walletMaterials(){return{
+  user:{ id:null, name:'', nickname:'', grade:'' },
+  items:[],
+  loading:true,
+  submitting:false,
+  err:'',
+  okMsg:'',
+  form:{ title:'', content:'', shop_url:'', qty:null, files:[] },
+  MAX_FILE_SIZE: 30 * 1024 * 1024,
+  MAX_FILES: 10,
+
+  async boot(){
+    try{
+      const me = await this.api('/api/auth/me');
+      if(me){ this.user = { id:me.id, name:me.name, nickname:me.nickname||'', grade:me.grade||'' }; }
+    }catch(e){
+      if(e?.status===401){ location.href='/'; return; }
+    }
+    await this.loadList();
+  },
+
+  async loadList(){
+    this.loading = true;
+    try{
+      const data = await this.api('/api/materials/requests/me');
+      this.items = (data && Array.isArray(data.items)) ? data.items : [];
+    }catch(e){
+      if(e?.status===401){ location.href='/'; return; }
+    }finally{
+      this.loading = false;
+    }
+  },
+
+  pickFiles(ev){
+    const chosen = Array.from(ev.target.files || []);
+    for(const f of chosen){
+      if(this.form.files.length >= this.MAX_FILES){
+        this.err = `파일은 최대 ${this.MAX_FILES}개까지 첨부 가능합니다.`;
+        break;
+      }
+      if(f.size > this.MAX_FILE_SIZE){
+        this.err = `${f.name} 은 너무 커요 (최대 30MB)`;
+        continue;
+      }
+      this.form.files.push(f);
+    }
+    // 같은 파일 다시 선택 가능하도록 input 초기화
+    ev.target.value = '';
+  },
+
+  removePickedFile(idx){
+    this.form.files.splice(idx, 1);
+  },
+
+  async submitRequest(){
+    this.err = ''; this.okMsg = '';
+    if(!this.form.title.trim()){ this.err = '제목을 입력해주세요.'; return; }
+    if(!this.form.content.trim()){ this.err = '요청 내용을 입력해주세요.'; return; }
+    this.submitting = true;
+    try{
+      const body = {
+        title: this.form.title.trim(),
+        content: this.form.content.trim(),
+        shop_url: this.form.shop_url?.trim() || null,
+        qty: this.form.qty ? Number(this.form.qty) : null,
+      };
+      const created = await this.api('/api/materials/requests', { method:'POST', body });
+
+      // 파일 업로드 — 파일당 개별 요청 (nginx 상한 회피, 대용량 STL 대응)
+      let fileMsg = '';
+      let failed = 0;
+      if(this.form.files.length > 0 && created?.id){
+        for(const f of this.form.files){
+          try{
+            const fd = new FormData();
+            fd.append('files', f, f.name);
+            const r = await fetch(`/api/materials/requests/${created.id}/files`, {
+              method:'POST', credentials:'same-origin', body: fd,
+            });
+            if(!r.ok){ failed++; }
+          }catch(_){ failed++; }
+        }
+        if(failed > 0){ fileMsg = ` (파일 ${failed}개 업로드 실패)`; }
+      }
+
+      this.form = { title:'', content:'', shop_url:'', qty:null, files:[] };
+      this.okMsg = '신청이 등록됐어요. 사장님께 알림 전달했습니다.' + fileMsg;
+      await this.loadList();
+      setTimeout(()=>{ this.okMsg = ''; }, 5000);
+    }catch(e){
+      if(e?.status===401){ location.href='/'; return; }
+      this.err = '등록 실패 — 잠시 후 다시 시도해주세요.';
+    }finally{
+      this.submitting = false;
+    }
+  },
+
+  async deleteFile(reqId, fileId){
+    if(!confirm('첨부 파일을 삭제할까요?')) return;
+    try{
+      const r = await fetch(`/api/materials/requests/${reqId}/files/${fileId}`, {
+        method:'DELETE', credentials:'same-origin',
+      });
+      if(!r.ok){
+        const detail = await r.json().catch(()=>null);
+        alert('삭제 실패: ' + (detail?.detail || r.status));
+        return;
+      }
+      await this.loadList();
+    }catch(_){
+      alert('삭제 중 오류가 발생했어요');
+    }
+  },
+
+  fmtSize(bytes){
+    const b = Number(bytes) || 0;
+    if(b < 1024) return b + ' B';
+    if(b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+    return (b / (1024*1024)).toFixed(1) + ' MB';
+  },
+
+  async api(path, opts={}){
+    const r = await fetch(path, {
+      method:opts.method||'GET',
+      credentials:'same-origin',
+      headers: opts.body?{'Content-Type':'application/json'}:undefined,
+      body: opts.body?JSON.stringify(opts.body):undefined
+    });
+    if(!r.ok){ const e=new Error('http'); e.status=r.status; throw e; }
+    return r.json();
+  },
+
+  fmt(n){ return (n||0).toLocaleString() },
+  fmtWon(n){ return (n||0).toLocaleString() },
+
+  statusLabel(s){
+    return ({
+      pending:'대기', in_progress:'진행중', done:'완료',
+      failed:'실패', rejected:'거절'
+    })[s] || s;
+  },
+
+  fmtTime(iso){
+    if(!iso) return '';
+    try{
+      const d = new Date(iso);
+      if(isNaN(d.getTime())) return iso;
+      const m = String(d.getMonth()+1).padStart(2,'0');
+      const day = String(d.getDate()).padStart(2,'0');
+      const hh = String(d.getHours()).padStart(2,'0');
+      const mm = String(d.getMinutes()).padStart(2,'0');
+      return `${d.getFullYear()}.${m}.${day} ${hh}:${mm}`;
+    }catch(_){ return iso }
+  },
+
+  async logout(){
+    try{ await this.api('/api/auth/logout',{method:'POST'}); }catch(_){}
+    location.href='/';
+  }
+}}
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e1a24"/>
+      <stop offset="1" stop-color="#050810"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="55%" cy="35%" r="55%">
+      <stop offset="0" stop-color="#3FD7C9" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#3FD7C9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="340" fill="url(#bg)"/>
+  <circle cx="330" cy="140" r="220" fill="url(#glow)"/>
+  <!-- 브라우저 창 -->
+  <g transform="translate(170,90)">
+    <rect x="0" y="0" width="260" height="160" rx="6" fill="rgba(255,255,255,0.04)"
+          stroke="rgba(63,215,201,0.5)" stroke-width="2"/>
+    <!-- 상단 바 -->
+    <path d="M0 26 h260" stroke="rgba(63,215,201,0.5)" stroke-width="2"/>
+    <circle cx="14" cy="13" r="4" fill="#FF6B6B"/>
+    <circle cx="30" cy="13" r="4" fill="#F4C430"/>
+    <circle cx="46" cy="13" r="4" fill="#3FD7C9"/>
+    <!-- 주소 표시 라인 -->
+    <rect x="70" y="8" width="180" height="10" rx="2" fill="rgba(255,255,255,0.06)"/>
+    <!-- 콘텐츠 라인 -->
+    <rect x="20" y="46" width="120" height="10" fill="rgba(63,215,201,0.4)"/>
+    <rect x="20" y="66" width="200" height="6" fill="rgba(255,255,255,0.15)"/>
+    <rect x="20" y="80" width="180" height="6" fill="rgba(255,255,255,0.10)"/>
+    <rect x="20" y="94" width="150" height="6" fill="rgba(255,255,255,0.10)"/>
+    <!-- 이미지 자리 -->
+    <rect x="20" y="112" width="60" height="36" fill="rgba(244,196,48,0.20)" stroke="#F4C430" stroke-width="1"/>
+    <rect x="90" y="112" width="60" height="36" fill="rgba(63,215,201,0.15)" stroke="#3FD7C9" stroke-width="1"/>
+    <rect x="160" y="112" width="60" height="36" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.30)" stroke-width="1"/>
+  </g>
+</svg>

@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MISSION DOGFIGHT · 베타 · 케빈샘AI코딩학원</title>
+<link rel="icon" type="image/png" href="assets/favicon/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="assets/shell.css">
+<script defer src="assets/sound.js"></script>
+<script>
+  // 미션 만들기 BGM — Plans in Motion (Kevin MacLeod, CC-BY)
+  window.KG_BGM_SRC = 'assets/audio/bgm-mission.mp3';
+  window.KG_BGM_LABEL = 'Plans in Motion — Kevin MacLeod';
+</script>
+<script defer src="assets/bgm.js"></script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow:hidden;height:100%;background:#040608;color:var(--ink);font-family:'Pretendard',sans-serif}
+
+.df-stage{position:fixed;inset:0;display:grid;grid-template-rows:42px 1fr 100px}
+
+/* ===== 헤더 ===== */
+.df-top{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 20px;background:rgba(7,10,16,.85);border-bottom:1px solid var(--line-2);z-index:20;
+}
+.df-top .brand{display:flex;align-items:center;gap:12px}
+.df-top .brand a{
+  display:inline-flex; align-items:center; gap:6px;
+  color:var(--ink-hi); text-decoration:none;
+  font-family:'Pretendard',sans-serif; font-size:13px; font-weight:700;
+  letter-spacing:.04em;
+  padding:7px 14px; border-radius:3px;
+  background:rgba(63,215,201,.12); border:1px solid rgba(63,215,201,.5);
+  transition:background .15s, border-color .15s, transform .12s;
+}
+.df-top .brand a:hover{
+  background:rgba(63,215,201,.25); border-color:var(--cyan); color:#fff;
+  transform:translateX(-2px);
+}
+.df-top .ttl{font-family:'Teko',sans-serif;font-size:18px;letter-spacing:.34em;color:var(--cyan)}
+.df-top .ttl b{color:var(--gold);margin-left:6px;font-size:11px;letter-spacing:.32em;padding:2px 6px;border:1px solid rgba(244,196,48,.5);border-radius:2px;font-weight:600}
+.df-top .right{display:flex;align-items:center;gap:14px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-low);letter-spacing:.18em}
+.df-top .right .callsign{color:var(--cyan)}
+
+/* ===== 게임 캔버스 ===== */
+.df-stage main{position:relative;overflow:hidden;background:#040608}
+#game-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* ===== HUD 오버레이 ===== */
+.hud{position:absolute;inset:0;pointer-events:none;z-index:10}
+.hud .corner{
+  position:absolute;width:22px;height:22px;
+  pointer-events:none;
+}
+.hud .corner.tl{top:14px;left:14px;border-top:2px solid rgba(63,215,201,.55);border-left:2px solid rgba(63,215,201,.55)}
+.hud .corner.tr{top:14px;right:14px;border-top:2px solid rgba(63,215,201,.55);border-right:2px solid rgba(63,215,201,.55)}
+.hud .corner.bl{bottom:14px;left:14px;border-bottom:2px solid rgba(244,196,48,.4);border-left:2px solid rgba(244,196,48,.4)}
+.hud .corner.br{bottom:14px;right:14px;border-bottom:2px solid rgba(244,196,48,.4);border-right:2px solid rgba(244,196,48,.4)}
+
+/* TC 시간 게이지 */
+.hud-time{
+  position:absolute;top:18px;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:4px;min-width:240px;
+}
+.hud-time .label{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ink-low);letter-spacing:.28em}
+.hud-time .num{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--cyan);font-weight:700;letter-spacing:.08em}
+.hud-time .bar{width:240px;height:3px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;position:relative}
+.hud-time .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--cyan);box-shadow:0 0 6px var(--cyan);width:0;transition:width .35s;border-radius:2px}
+.hud-time .bar i.warn{background:#F4C430;box-shadow:0 0 6px #F4C430}
+.hud-time .bar i.danger{background:#FF6B6B;box-shadow:0 0 8px #FF6B6B;animation:hudPulse 1s ease-in-out infinite}
+@keyframes hudPulse{0%,100%{opacity:1}50%{opacity:.6}}
+
+/* ML 쿨다운 (얇은 세로 바, 좌측) */
+.hud-cool{
+  position:absolute;left:22px;top:50%;transform:translateY(-50%);
+  width:4px;height:120px;background:rgba(255,255,255,.05);border-radius:2px;
+}
+.hud-cool i{position:absolute;left:0;right:0;bottom:0;background:var(--cyan);box-shadow:0 0 4px var(--cyan);height:0;border-radius:2px;transition:height .15s}
+.hud-cool .lab{position:absolute;left:10px;top:-6px;font-family:'Teko',sans-serif;font-size:11px;letter-spacing:.28em;color:var(--ink-low)}
+
+/* 미션 확정 버튼 — 시간 100% 채우면 활성 (RTB 대체) */
+.hud-rtb{
+  position:absolute; top:160px; left:50%; transform:translateX(-50%);
+  pointer-events:none; opacity:.32; transition:opacity .25s;
+  font-family:'Teko',sans-serif; font-size:14px; letter-spacing:.32em;
+  color:var(--gold); background:rgba(7,10,16,.6);
+  padding:10px 22px; border:1px dashed rgba(244,196,48,.4); border-radius:2px;
+  cursor:not-allowed;
+}
+.hud-rtb.on{
+  pointer-events:auto; opacity:1; cursor:pointer;
+  border-style:solid; border-color:var(--gold); background:var(--gold); color:#0a0d14;
+  font-weight:800;
+  box-shadow:0 0 20px rgba(244,196,48,.5);
+  animation:hudRTBPulse 1.4s ease-in-out infinite;
+}
+@keyframes hudRTBPulse{0%,100%{box-shadow:0 0 14px rgba(244,196,48,.4)}50%{box-shadow:0 0 28px rgba(244,196,48,.75)}}
+
+/* 미션 등록 플라잉 (격추 시 화면 중앙 → 하단 큐로) */
+.mission-fly{
+  position:fixed; left:50%; top:42%;
+  transform:translate(-50%, -50%) scale(1);
+  z-index:50; pointer-events:none;
+  background:rgba(7,10,16,.92); backdrop-filter:blur(4px);
+  border:2px solid var(--c, var(--cyan));
+  border-radius:4px; padding:14px 28px;
+  box-shadow:0 0 30px var(--c-glow, rgba(63,215,201,.55)), 0 14px 40px rgba(0,0,0,.5);
+  font-family:'Pretendard',sans-serif;
+  opacity:0;
+  transition:transform .55s cubic-bezier(.4,.6,.3,1), opacity .35s, top .55s cubic-bezier(.4,.6,.3,1), left .55s cubic-bezier(.4,.6,.3,1);
+}
+.mission-fly.c-code{ --c:#3FD7C9; --c-glow:rgba(63,215,201,.45) }
+.mission-fly.c-build{ --c:#F4C430; --c-glow:rgba(244,196,48,.45) }
+.mission-fly.c-creat{ --c:#B19BFF; --c-glow:rgba(177,155,255,.45) }
+.mission-fly.c-train{ --c:#5FE08A; --c-glow:rgba(95,224,138,.45) }
+.mission-fly.c-mentor{ --c:#FF7DA0; --c-glow:rgba(255,125,160,.45) }
+.mission-fly.c-team{ --c:#5AA8FF; --c-glow:rgba(90,168,255,.45) }
+.mission-fly.c-textbook{ --c:#6366f1; --c-glow:rgba(99,102,241,.45) }
+.mission-fly.c-plaza{ --c:#FF9E3D; --c-glow:rgba(255,158,61,.45) }
+.mission-fly .mf-lab{font-family:'Teko',sans-serif;font-size:11px;letter-spacing:.34em;color:var(--c, var(--cyan));text-align:center}
+.mission-fly .mf-name{font-size:20px;font-weight:700;color:var(--ink-hi);margin-top:4px;text-align:center;letter-spacing:.02em}
+.mission-fly .mf-min{font-family:'JetBrains Mono',monospace;font-size:40px;font-weight:800;color:var(--c, var(--cyan));text-align:center;margin-top:6px;letter-spacing:.04em;text-shadow:0 0 12px var(--c-glow, rgba(63,215,201,.6))}
+.mission-fly.on{ opacity:1 }
+.mission-fly.to-queue{ top:88%; transform:translate(-50%, -50%) scale(.35); opacity:0 }
+
+/* 락온 잡힘 표시 — 중앙 큰 텍스트 */
+.lock-cut{
+  position:absolute; top:35%; left:50%; transform:translate(-50%, -50%);
+  pointer-events:none; z-index:12;
+  font-family:'Teko',sans-serif; font-size:34px; letter-spacing:.32em;
+  color:#F4C430; text-shadow:0 0 16px rgba(244,196,48,.7);
+  opacity:0; transition:opacity .15s;
+}
+.lock-cut.on{ opacity:1; animation:lockCutPulse .8s ease-in-out infinite; }
+@keyframes lockCutPulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.06)}}
+
+/* 키 안내 (하단 좌측, 작게) */
+.hud-keys{
+  position:absolute; left:24px; top:28px; z-index:11;
+  font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--ink-low);
+  letter-spacing:.04em; line-height:1.5;
+}
+.hud-keys b{color:var(--cyan); font-weight:700; margin-right:4px}
+
+/* 미사일 키 표시 (활성/비활성) */
+.hud-keys-row{
+  position:absolute; left:50%; transform:translateX(-50%);
+  bottom:118px; z-index:11;
+  display:flex; gap:6px; pointer-events:none;
+}
+.kk{
+  display:flex; flex-direction:column; align-items:center;
+  width:36px; padding:6px 0;
+  background:rgba(7,10,16,.55); border:1px solid var(--line-2); border-radius:3px;
+  font-family:'JetBrains Mono',monospace;
+  transition:border-color .15s, background .15s, opacity .15s;
+}
+.kk .n{font-size:13px;font-weight:800;color:var(--cyan)}
+.kk .m{font-size:9px;color:var(--ink-low);letter-spacing:.04em;margin-top:1px}
+.kk.disabled{opacity:.28}
+.kk.disabled .n{color:var(--ink-dim)}
+.kk.sel{border-color:var(--gold); background:rgba(244,196,48,.12);}
+.kk.sel .n{color:var(--gold)}
+
+/* 시간 수정 모달 (작은 floating) */
+.tmod{
+  position:fixed; inset:0; z-index:160;
+  display:none; align-items:center; justify-content:center;
+  background:rgba(4,6,8,.7); backdrop-filter:blur(3px);
+}
+.tmod.on{ display:flex }
+.tmod-card{
+  min-width:320px; max-width:90vw;
+  background:linear-gradient(180deg, rgba(14,18,28,.96), rgba(10,13,22,.96));
+  border:1px solid var(--cyan); border-radius:4px;
+  padding:20px 24px;
+  box-shadow:0 30px 80px rgba(0,0,0,.5);
+}
+.tmod-card .nm{font-family:'Teko',sans-serif;font-size:24px;letter-spacing:.18em;color:var(--cyan)}
+.tmod-card .sub{font-size:12px;color:var(--ink-low);letter-spacing:.06em;margin-top:4px}
+.tmod-card .mins{
+  display:flex; align-items:center; justify-content:center; gap:12px;
+  margin:20px 0; padding:14px 0;
+  border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+}
+.tmod-card .mins button{
+  width:42px; height:42px; border-radius:50%;
+  background:rgba(63,215,201,.1); color:var(--cyan); border:1px solid var(--cyan);
+  font-size:22px; font-weight:800; cursor:pointer;
+}
+.tmod-card .mins button:hover{background:var(--cyan); color:#0a0d14}
+.tmod-card .mins .val{font-family:'JetBrains Mono',monospace; font-size:38px; font-weight:800; color:var(--ink-hi); min-width:80px; text-align:center}
+.tmod-card .actions{display:flex; gap:10px; justify-content:flex-end}
+.tmod-card .actions button{
+  padding:8px 16px; font-family:'Teko',sans-serif; font-size:12px; letter-spacing:.28em;
+  background:transparent; color:var(--ink); border:1px solid var(--line-2); border-radius:2px; cursor:pointer;
+}
+.tmod-card .actions button:hover{border-color:var(--cyan); color:var(--cyan)}
+.tmod-card .actions button.primary{background:var(--cyan); color:#062320; border-color:var(--cyan); font-weight:700}
+
+/* 결과 모달 */
+.result-modal{
+  position:fixed; inset:0; z-index:200;
+  background:rgba(4,6,8,.92); backdrop-filter:blur(6px);
+  display:none; align-items:center; justify-content:center; padding:24px;
+}
+.result-modal.on{ display:flex; animation:rmFade .25s ease; }
+@keyframes rmFade{from{opacity:0}to{opacity:1}}
+.result-card{
+  width:min(720px, 96vw); max-height:88vh; overflow:auto;
+  background:linear-gradient(180deg, rgba(14,18,28,.96), rgba(10,13,22,.96));
+  border:1px solid var(--cyan); border-radius:4px;
+  box-shadow:0 30px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(63,215,201,.18);
+  padding:24px 28px;
+}
+.result-card .rs-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px}
+.result-card .rs-ttl{font-family:'Teko',sans-serif; font-size:30px; letter-spacing:.22em; color:var(--cyan)}
+.result-card .rs-sub{font-size:12px; color:var(--ink-low); letter-spacing:.18em; margin-bottom:18px}
+.result-card .rs-line{
+  display:flex; justify-content:space-between; align-items:baseline;
+  padding:8px 0; border-bottom:1px dashed var(--line);
+  font-size:14px; color:var(--ink);
+}
+.result-card .rs-line b{font-family:'JetBrains Mono',monospace; color:var(--cyan); font-size:16px; font-weight:700}
+.result-card .rs-list{
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:8px; margin-top:14px;
+}
+.result-card .rs-card{
+  padding:10px 12px; background:rgba(20,26,38,.6); border-radius:3px;
+  border-left:3px solid var(--c, var(--cyan));
+  font-size:12px; color:var(--ink);
+}
+.result-card .rs-card b{font-family:'JetBrains Mono',monospace; color:var(--c, var(--cyan)); margin-right:6px}
+.result-card.rs-card.c-code{ --c:#3FD7C9 }
+.result-card .rs-card.c-build{ --c:#F4C430 }
+.result-card .rs-card.c-creat{ --c:#B19BFF }
+.result-card .rs-card.c-train{ --c:#5FE08A }
+.result-card .rs-card.c-mentor{ --c:#FF7DA0 }
+.result-card .rs-card.c-team{ --c:#5AA8FF }
+.result-card .rs-card.c-textbook{ --c:#6366f1 }
+.result-card .rs-card.c-plaza{ --c:#FF9E3D }
+.result-card .rs-saved{
+  display:inline-block; margin-bottom:12px; padding:6px 12px;
+  font-family:'Teko',sans-serif; font-size:12px; letter-spacing:.32em;
+  border-radius:2px;
+}
+.result-card .rs-saved.on{ background:rgba(63,215,201,.12); color:var(--cyan); border:1px solid rgba(63,215,201,.5); }
+.result-card .rs-saved.err{ background:rgba(255,107,107,.12); color:#FF6B6B; border:1px solid rgba(255,107,107,.5); }
+.result-card .rs-saved.free{ background:rgba(244,196,48,.12); color:var(--gold); border:1px solid rgba(244,196,48,.5); }
+.result-card .rs-actions{display:flex; gap:10px; margin-top:22px; justify-content:flex-end}
+.result-card .rs-btn{
+  padding:10px 18px; font-family:'Teko',sans-serif; font-size:13px; letter-spacing:.28em;
+  background:transparent; color:var(--ink); border:1px solid var(--line-2); border-radius:2px; cursor:pointer;
+  transition:all .15s;
+}
+.result-card .rs-btn:hover{border-color:var(--cyan); color:var(--cyan)}
+.result-card .rs-btn.primary{background:var(--cyan); color:#062320; border-color:var(--cyan); font-weight:700}
+.result-card .rs-btn.primary:hover{background:#5BE5D8}
+
+/* 타겟 정보 — 콕핏 시야창 중앙 상단 (사장님 P.2) */
+.hud-target{
+  position:absolute; top:78px; left:50%; transform:translateX(-50%);
+  text-align:center; min-width:300px;
+  padding:10px 22px;
+  background:rgba(7,10,16,.78); backdrop-filter:blur(6px);
+  border:1px solid rgba(63,215,201,.5);
+  border-radius:3px;
+  box-shadow:0 0 20px rgba(0,0,0,.5), inset 0 0 0 1px rgba(63,215,201,.1);
+}
+.hud-target::before{
+  content:""; position:absolute; left:50%; bottom:-8px; transform:translateX(-50%);
+  width:1px; height:8px; background:rgba(63,215,201,.5);
+}
+.hud-target .lab{font-family:'Teko',sans-serif;font-size:10px;letter-spacing:.34em;color:var(--ink-low);display:block}
+.hud-target .nm{font-family:'Pretendard',sans-serif;font-size:18px;font-weight:700;color:var(--ink-hi);line-height:1.1;margin-top:4px;letter-spacing:.02em}
+.hud-target .meta{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--cyan);margin-top:4px;letter-spacing:.08em;font-weight:600}
+
+/* 상태 텍스트 — 우상단 */
+.hud-status{
+  position:absolute;right:22px;top:36px;
+  font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);letter-spacing:.18em;text-align:right;
+}
+
+/* 레이더 모니터 (좌하) */
+.hud-radar-wrap{
+  position:absolute; left:18px; bottom:18px; z-index:11;
+  width:220px; height:130px;
+  background:rgba(7,10,16,.5);
+  border:1px solid rgba(63,215,201,.35);
+  border-radius:3px;
+  box-shadow:0 0 0 1px rgba(63,215,201,.08), 0 14px 30px rgba(0,0,0,.4);
+  transform:perspective(420px) rotateX(8deg);
+  transform-origin:bottom center;
+  pointer-events:none;
+}
+.hud-radar-wrap::before{
+  content:""; position:absolute; top:-1px; left:-1px;
+  width:14px; height:14px; border-top:2px solid var(--cyan); border-left:2px solid var(--cyan); opacity:.7;
+}
+#hud-radar{ display:block; width:100%; height:100%; }
+
+/* 웨이브/FIELD 배지 — 우상단 status 아래 */
+.hud-wave{
+  position:absolute; top:62px; right:20px; z-index:11;
+  display:flex; align-items:center; gap:10px;
+  font-family:'Teko',sans-serif; font-size:12px; letter-spacing:.32em;
+  padding:5px 12px; background:rgba(63,215,201,.06); color:var(--cyan);
+  border:1px solid rgba(63,215,201,.4); border-radius:2px;
+}
+.hud-wave .prog{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--ink); letter-spacing:.06em}
+
+/* 웨이브 인트로 시네마틱 */
+.wave-intro{
+  position:absolute; inset:0; z-index:50; pointer-events:none;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:radial-gradient(ellipse at center, rgba(63,215,201,.12), transparent 65%);
+  opacity:0; transition:opacity .35s;
+}
+.wave-intro.on{ opacity:1; animation:wiSlideIn .55s cubic-bezier(.2,.8,.2,1); }
+@keyframes wiSlideIn{
+  0%   { transform:translateY(8px) }
+  60%  { transform:translateY(0) }
+  100% { transform:translateY(0) }
+}
+.wave-intro .num{
+  font-family:'Teko',sans-serif; font-size:88px; letter-spacing:.18em; color:var(--cyan);
+  text-shadow:0 0 22px rgba(63,215,201,.7);
+  line-height:.95;
+}
+.wave-intro .name{
+  font-family:'Teko',sans-serif; font-size:30px; letter-spacing:.32em; color:var(--ink-hi);
+  margin-top:4px;
+}
+.wave-intro .sub{
+  font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:.28em; color:var(--ink-low);
+  margin-top:14px; text-align:center;
+}
+.wave-intro::before, .wave-intro::after{
+  content:""; position:absolute; left:50%; transform:translateX(-50%);
+  width:280px; height:1px; background:linear-gradient(90deg, transparent, var(--cyan), transparent);
+}
+.wave-intro::before{ top:44%; }
+.wave-intro::after{  bottom:38%; }
+
+/* 토스트 */
+.hud-toast{
+  position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);
+  font-family:'Teko',sans-serif;font-size:24px;letter-spacing:.22em;color:var(--cyan);
+  text-shadow:0 0 12px rgba(63,215,201,.6);
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.hud-toast.on{opacity:1}
+
+/* ===== 하단 미션 큐 ===== */
+.df-bottom{
+  background:rgba(7,10,16,.88);border-top:1px solid var(--line-2);
+  padding:14px 24px;display:flex;align-items:center;gap:24px;z-index:20;
+}
+.df-bottom .lbl{font-family:'Teko',sans-serif;font-size:13px;letter-spacing:.36em;color:var(--cyan);min-width:130px;display:flex;align-items:center;gap:8px}
+.df-bottom .lbl::before{content:"";width:3px;height:16px;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+#hud-queue{display:flex;align-items:center;gap:6px;flex:1;overflow-x:auto;padding:4px 0}
+.queue-slot{
+  flex-shrink:0;width:108px;height:74px;border-radius:3px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  border:1px dashed var(--line-2);color:var(--ink-low);
+  font-family:'Pretendard',sans-serif;
+  background:rgba(12,16,25,.4);
+  position:relative; transition:border-color .15s, transform .12s;
+  padding:6px 8px;
+}
+.queue-slot .min{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700}
+.queue-slot .nm{font-size:11px;color:var(--ink);font-weight:600;line-height:1.1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.queue-slot.filled .x-btn{
+  position:absolute; top:-8px; right:-8px;
+  width:22px; height:22px; border-radius:50%;
+  background:#FF6B6B; color:#fff;
+  display:flex; align-items:center; justify-content:center;
+  font-size:14px; font-weight:800; line-height:1; cursor:pointer;
+  box-shadow:0 0 8px rgba(255,107,107,.5);
+  border:0; padding:0;
+  opacity:0; transition:opacity .15s, transform .12s;
+  z-index:2;
+}
+.queue-slot.filled:hover .x-btn{ opacity:1 }
+.queue-slot.filled .x-btn:hover{ transform:scale(1.15) }
+.queue-slot.filled{
+  background:rgba(20,28,40,.7);
+  border-style:solid;border-color:var(--c, var(--cyan));
+  color:var(--c, var(--cyan));
+  box-shadow:0 0 10px var(--c-glow, rgba(63,215,201,.25));
+  cursor:pointer; pointer-events:auto;
+}
+.queue-slot.filled:hover{
+  border-color:#FF6B6B; transform:translateY(-2px);
+}
+.queue-slot.filled::after{
+  content:"×"; position:absolute; top:-7px; right:-7px;
+  width:18px; height:18px; border-radius:50%;
+  background:#FF6B6B; color:#fff;
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px; font-weight:800; line-height:1;
+  opacity:0; transition:opacity .15s; pointer-events:none;
+  box-shadow:0 0 8px rgba(255,107,107,.5);
+}
+.queue-slot.filled:hover::after{ opacity:0 }   /* ::after × 비활성 — 실제 버튼으로 대체 */
+.queue-slot.c-code{ --c:#3FD7C9; --c-glow:rgba(63,215,201,.22) }
+.queue-slot.c-build{ --c:#F4C430; --c-glow:rgba(244,196,48,.22) }
+.queue-slot.c-creat{ --c:#B19BFF; --c-glow:rgba(177,155,255,.22) }
+.queue-slot.c-train{ --c:#5FE08A; --c-glow:rgba(95,224,138,.22) }
+.queue-slot.c-mentor{ --c:#FF7DA0; --c-glow:rgba(255,125,160,.22) }
+.queue-slot.c-team{ --c:#5AA8FF; --c-glow:rgba(90,168,255,.22) }
+.queue-slot.c-textbook{ --c:#6366f1; --c-glow:rgba(99,102,241,.22) }
+.queue-slot.c-plaza{ --c:#FF9E3D; --c-glow:rgba(255,158,61,.22) }
+
+.df-bottom .sum{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--cyan);font-weight:700;letter-spacing:.06em;flex-shrink:0}
+.df-bottom .help{font-family:'Pretendard',sans-serif;font-size:11px;color:var(--ink-low);letter-spacing:.04em;flex-shrink:0;border-left:1px solid var(--line);padding-left:14px}
+.df-bottom .help b{color:var(--cyan);font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="df-stage">
+
+  <!-- 헤더 -->
+  <header class="df-top">
+    <div class="brand">
+      <a href="lobby.html">← 로비</a>
+      <span class="ttl">MISSION DOGFIGHT <b>BETA M1</b></span>
+    </div>
+    <div class="right">
+      <span>CALLSIGN <span class="callsign" id="hud-callsign">PILOT</span></span>
+    </div>
+  </header>
+
+  <!-- 게임 무대 -->
+  <main>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- HUD 오버레이 -->
+    <div class="hud">
+      <span class="corner tl"></span>
+      <span class="corner tr"></span>
+      <span class="corner bl"></span>
+      <span class="corner br"></span>
+
+      <div class="hud-time">
+        <span class="label">CLASS TIME</span>
+        <div class="bar"><i id="hud-timebar-fill"></i></div>
+        <span class="num"><b id="hud-time-num">0</b> / <b id="hud-time-total">90</b> MIN</span>
+      </div>
+
+      <div class="hud-cool">
+        <i id="hud-cooldown-fill"></i>
+        <span class="lab">CANNON</span>
+      </div>
+
+      <div class="hud-status" id="hud-status">BOOT</div>
+
+      <!-- 레이더 모니터 -->
+      <div class="hud-radar-wrap">
+        <canvas id="hud-radar"></canvas>
+      </div>
+
+      <!-- 웨이브 배지 -->
+      <div class="hud-wave">
+        <span id="hud-wave-badge">W1/3 · 워밍업</span>
+        <span class="prog" id="hud-wave-progress">0/0</span>
+      </div>
+
+      <!-- 웨이브 인트로 시네마틱 -->
+      <div class="wave-intro" id="wave-intro">
+        <div class="num" id="wave-intro-num">WAVE 1</div>
+        <div class="name" id="wave-intro-name">워밍업</div>
+        <div class="sub" id="wave-intro-sub">조준 감각 잡기</div>
+      </div>
+
+      <button class="hud-rtb" id="hud-rtb" type="button" title="시간 100% 채우면 활성">✓ 미션 확정</button>
+
+      <!-- 키 안내 (ROBLOX 스타일) -->
+      <div class="hud-keys">
+        <div><b>W / S</b> 앞·뒤 이동 · <b>A / D</b> 좌·우 회전</div>
+        <div><b>↑ / ↓</b> 시점 위·아래 · <b>← / →</b> 좌·우 회전</div>
+        <div><b>마우스</b> 십자 조준 (커서 따라감)</div>
+        <div><b>Shift</b> 부스트 (1.7×)</div>
+        <div><b>1~9</b> 미사일 선택 (1=10분 ... 9=90분) · <b>SPACE</b> 발사</div>
+        <div><b>슬롯 클릭</b> 시간 수정 · <b>×</b> 취소</div>
+      </div>
+
+      <!-- 락온 잡힘 표시 -->
+      <div class="lock-cut" id="lock-cut">▶ TARGET ACQUIRED ◀</div>
+
+      <!-- T.1: 미사일 키 표시 (활성/비활성 라이트) -->
+      <div class="hud-keys-row" id="hud-keys-row">
+        <div class="kk" data-min="10"><span class="n">1</span><span class="m">10′</span></div>
+        <div class="kk" data-min="20"><span class="n">2</span><span class="m">20′</span></div>
+        <div class="kk" data-min="30"><span class="n">3</span><span class="m">30′</span></div>
+        <div class="kk" data-min="40"><span class="n">4</span><span class="m">40′</span></div>
+        <div class="kk" data-min="50"><span class="n">5</span><span class="m">50′</span></div>
+        <div class="kk" data-min="60"><span class="n">6</span><span class="m">60′</span></div>
+        <div class="kk" data-min="70"><span class="n">7</span><span class="m">70′</span></div>
+        <div class="kk" data-min="80"><span class="n">8</span><span class="m">80′</span></div>
+        <div class="kk" data-min="90"><span class="n">9</span><span class="m">90′</span></div>
+      </div>
+
+      <div class="hud-target">
+        <div class="lab">TARGET</div>
+        <div class="nm" id="hud-target-name">— NO TARGET —</div>
+        <div class="meta" id="hud-target-meta"></div>
+      </div>
+
+      <div class="hud-toast" id="hud-toast"></div>
+    </div>
+  </main>
+
+  <!-- 미션 큐 -->
+  <footer class="df-bottom">
+    <span class="lbl">MISSION QUEUE</span>
+    <div id="hud-queue"></div>
+    <span class="sum" id="hud-queue-sum">Σ 0 MIN</span>
+    <span class="help">W/S = 앞뒤 · A/D = 회전 · 마우스 = 조준 · <b>SPACE = 발사</b></span>
+  </footer>
+
+</div>
+
+<!-- 시간 수정 모달 -->
+<div class="tmod" id="tmod">
+  <div class="tmod-card">
+    <div class="nm" id="tmod-name">미션</div>
+    <div class="sub">시간 조정 (5분 단위)</div>
+    <div class="mins">
+      <button type="button" id="tmod-minus">−</button>
+      <span class="val"><span id="tmod-val">25</span>분</span>
+      <button type="button" id="tmod-plus">+</button>
+    </div>
+    <div class="sub" id="tmod-info">남은 시간: 0분</div>
+    <div class="actions" style="margin-top:18px">
+      <button type="button" id="tmod-cancel">취소</button>
+      <button type="button" class="primary" id="tmod-save">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 결과 모달 -->
+<div class="result-modal" id="result-modal">
+  <div class="result-card">
+    <div class="rs-head">
+      <span class="rs-ttl">MISSION COMPLETE</span>
+      <button class="rs-btn" id="result-close" type="button">✕</button>
+    </div>
+    <div class="rs-sub">오늘의 작전이 확정되었습니다</div>
+    <div id="result-body"></div>
+    <div class="rs-actions">
+      <button class="rs-btn" id="result-again" type="button">다시 출격</button>
+      <button class="rs-btn primary" id="result-exit" type="button">로비로 돌아가기 →</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="assets/mission-game/main.js?v=20260611-camera-relative-ws"></script>
+</body>
+</html>

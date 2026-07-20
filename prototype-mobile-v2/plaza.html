@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>광장 · 케빈샘 학습</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.19/index.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+  <style>
+    body.loading .after-load { visibility: hidden; }
+    .skeleton { display: none; }
+    body.loading .skeleton { display: block; padding: var(--pm-s8) 0; color: var(--pm-ink-dim); font-size: 14px; text-align: center; }
+
+    .intro { padding: var(--pm-s5) 0 var(--pm-s3); }
+    .intro h1 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; margin: 0 0 4px; }
+    .intro p { margin: 0; font-size: 13px; color: var(--pm-ink-low); font-weight: 500; }
+
+    /* 이번 주의 메이커 (featured) */
+    .feat { padding: 2px 0 var(--pm-s2); }
+    .feat-head { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; flex-wrap: wrap; }
+    .feat-head h2 { font-size: 16px; font-weight: 800; letter-spacing: -.01em; margin: 0; color: var(--pm-ink-hi); }
+    .feat-head .sub { font-size: 11.5px; color: var(--pm-ink-low); font-weight: 600; }
+    .feat-scroll { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none;
+      margin: 0 calc(var(--pm-content-x)*-1); padding: 2px var(--pm-content-x) 8px; }
+    .feat-scroll::-webkit-scrollbar { display: none; }
+    .fcard { flex: 0 0 148px; border: 1px solid var(--pm-line); border-radius: 14px; overflow: hidden;
+      background: #fff; position: relative; }
+    .fcard .fthumb { aspect-ratio: 4/3; display: grid; place-items: center; position: relative; }
+    .fcard .fthumb img { width: 100%; height: 100%; object-fit: cover; }
+    .fcard .fthumb .ph { font-size: 24px; font-weight: 800; color: #fff; opacity: .9; }
+    .fcard .rankb { position: absolute; top: 8px; left: 8px; min-width: 26px; height: 26px; padding: 0 6px;
+      border-radius: 999px; display: grid; place-items: center; font-size: 13px; font-weight: 800;
+      background: #F4C430; color: #1a1405; box-shadow: 0 1px 5px rgba(0,0,0,.22); }
+    .fcard .fbody { padding: 8px 10px 10px; }
+    .fcard .ft { font-size: 13px; font-weight: 700; color: var(--pm-ink-hi); line-height: 1.3;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .fcard .fa { font-size: 11px; color: var(--pm-ink-low); font-weight: 600; margin-top: 5px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .fcard .fa .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fcard .fa .fl { color: var(--pm-pink); font-weight: 700; font-family: var(--pm-font-mono); flex-shrink: 0; }
+
+    /* 필터 */
+    .filters { position: sticky; top: var(--pm-header-h); z-index: 30; background: var(--pm-bg);
+      padding: 10px 0; margin: 0 calc(var(--pm-content-x)*-1); }
+    .filter-scroll { display: flex; gap: 6px; overflow-x: auto; padding: 0 var(--pm-content-x); scrollbar-width: none; }
+    .filter-scroll::-webkit-scrollbar { display: none; }
+    .fchip { flex-shrink: 0; border: 1px solid var(--pm-line-strong); background: #fff; border-radius: 999px;
+      padding: 8px 15px; font-size: 13px; font-weight: 700; color: var(--pm-ink-low); white-space: nowrap; }
+    .fchip[aria-selected="true"] { background: var(--pm-ink-hi); color: #fff; border-color: var(--pm-ink-hi); }
+    .sort-row { display: flex; gap: 12px; padding: 12px var(--pm-content-x) 4px; }
+    .sort-row button { background: none; border: none; font-size: 13px; font-weight: 700; color: var(--pm-ink-dim); padding: 2px 0; }
+    .sort-row button[aria-selected="true"] { color: var(--pm-cyan-deep); }
+
+    /* 갤러리 공유 버튼 */
+    .share-gallery { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
+      margin: 2px 0 6px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--pm-cyan);
+      background: var(--pm-cyan-soft); color: var(--pm-cyan-deep); font-size: 14px; font-weight: 800;
+      cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform var(--pm-dur-fast) var(--pm-ease); }
+    .share-gallery:active { transform: scale(.99); }
+    .share-gallery svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+    /* 그리드 */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 8px; }
+    .wcard { border: 1px solid var(--pm-line); border-radius: 14px; overflow: hidden; background: #fff; }
+    .wthumb { aspect-ratio: 4/3; display: grid; place-items: center; position: relative; }
+    .wthumb img { width: 100%; height: 100%; object-fit: cover; }
+    .wthumb .ph { font-size: 26px; font-weight: 800; color: #fff; opacity: .9; }
+    .wthumb .catb { position: absolute; top: 8px; left: 8px; font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 6px; background: rgba(255,255,255,.92); }
+    .wthumb .hotb { position: absolute; top: 8px; right: 8px; font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 6px; background: var(--pm-danger); color: #fff; }
+    .wbody { padding: 10px 12px 12px; }
+    .wtitle { font-size: 14px; font-weight: 700; color: var(--pm-ink-hi); line-height: 1.3;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .wmeta { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+    .wauthor { font-size: 11.5px; color: var(--pm-ink-low); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wstats { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .wlike { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; color: var(--pm-ink-low); background: none; border: none; padding: 4px; }
+    .wlike svg { width: 15px; height: 15px; }
+    .wlike[aria-pressed="true"] { color: var(--pm-pink); }
+    .wlike[aria-pressed="true"] svg { fill: var(--pm-pink); stroke: var(--pm-pink); }
+    .wviews { font-size: 11.5px; color: var(--pm-ink-dim); font-weight: 600; font-family: var(--pm-font-mono); }
+
+    .empty { text-align: center; padding: var(--pm-s8) var(--pm-s5); color: var(--pm-ink-low); font-size: 14px; font-weight: 500; }
+
+    /* 상세 시트 커스텀 */
+    .ws-thumb { aspect-ratio: 16/9; border-radius: 12px; overflow: hidden; display: grid; place-items: center; margin-bottom: 14px; }
+    .ws-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .ws-thumb .ph { font-size: 34px; font-weight: 800; color: #fff; }
+    .ws-cat { display: inline-flex; margin-bottom: 8px; }
+    .ws-title { font-size: 19px; font-weight: 800; letter-spacing: -.01em; margin: 0 0 4px; }
+    .ws-author { font-size: 13px; color: var(--pm-ink-low); font-weight: 600; margin: 0 0 12px; }
+    .ws-desc { font-size: 14px; line-height: 1.65; color: var(--pm-ink); font-weight: 500; margin: 0 0 16px; white-space: pre-wrap; }
+    .ws-stats { display: flex; gap: 16px; font-size: 12.5px; color: var(--pm-ink-low); font-weight: 600; margin-bottom: 16px; }
+    .ws-stats b { color: var(--pm-ink-hi); font-family: var(--pm-font-mono); }
+    .ws-actions { display: flex; gap: 8px; }
+    .ws-report { text-align: center; margin-top: 12px; }
+    .ws-report button { background: none; border: none; font-size: 12px; color: var(--pm-ink-dim); font-weight: 600; }
+  </style>
+</head>
+<body data-page="plaza" class="loading">
+  <div class="pm-page">
+
+    <header class="pm-header">
+      <div class="pm-header-left"><span class="pm-header-title">메이커 광장</span></div>
+    </header>
+
+    <div class="pm-content">
+      <section class="intro">
+        <h1>친구들의 작품</h1>
+        <p>구경하고 좋아요를 눌러보세요</p>
+      </section>
+
+      <!-- 갤러리 공유 (수강생 → SNS) -->
+      <button class="share-gallery" id="share-gallery">
+        <span>우리 학원 작품 갤러리 공유하기</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+      </button>
+
+      <!-- 이번 주의 메이커 -->
+      <section class="feat" id="feat" style="display:none">
+        <div class="feat-head">
+          <h2>🏆 이번 주의 메이커</h2>
+          <span class="sub">이번 주 가장 많은 응원을 받은 작품</span>
+        </div>
+        <div class="feat-scroll" id="feat-scroll"></div>
+      </section>
+
+      <!-- 필터 -->
+      <div class="filters">
+        <div class="filter-scroll" id="cats">
+          <button class="fchip" data-cat="all" aria-selected="true">전체</button>
+          <button class="fchip" data-cat="game" aria-selected="false">게임</button>
+          <button class="fchip" data-cat="web" aria-selected="false">웹</button>
+          <button class="fchip" data-cat="app" aria-selected="false">앱</button>
+          <button class="fchip" data-cat="code" aria-selected="false">코드</button>
+        </div>
+        <div class="sort-row" id="sorts">
+          <button data-sort="latest" aria-selected="true">최신</button>
+          <button data-sort="popular" aria-selected="false">인기</button>
+          <button data-sort="hot" aria-selected="false">지금 뜨는</button>
+        </div>
+      </div>
+
+      <div class="skeleton">불러오는 중…</div>
+      <div class="after-load">
+        <div class="grid" id="grid"></div>
+        <div class="empty" id="empty" style="display:none">아직 작품이 없어요</div>
+      </div>
+    </div>
+
+    <nav class="pm-tabbar">
+      <a href="lobby.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>홈</a>
+      <a href="plaza.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 14l5-4 4 3 4-4 5 4"/></svg>광장</a>
+      <a href="lab.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h9l5 5v13"/><path d="M14 3v6h6"/></svg>연구실</a>
+      <a href="grow.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M17 8h4v4"/></svg>성장</a>
+      <a href="shop.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 11a2 2 0 0 1-2 1.8H9A2 2 0 0 1 7 19L6 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>쇼핑</a>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+    const nf = (n) => (Number(n) || 0).toLocaleString();
+
+    async function api(path, opts) {
+      const r = await fetch(path, Object.assign({ credentials: 'same-origin' }, opts || {}));
+      if (r.status === 401 || r.status === 403) { location.replace('login.html'); throw new Error('unauth'); }
+      return r;
+    }
+
+    const CAT = {
+      game: { ko: '게임', grad: 'linear-gradient(135deg,#F06595,#E64980)', chip: 'color:#C2255C;background:#FFECF3' },
+      web:  { ko: '웹',  grad: 'linear-gradient(135deg,#3FD7C9,#14A19A)', chip: 'color:#148A80;background:#E5FAF7' },
+      app:  { ko: '앱',  grad: 'linear-gradient(135deg,#7C4DFF,#6236E0)', chip: 'color:#6236E0;background:#EFEAFF' },
+      code: { ko: '코드', grad: 'linear-gradient(135deg,#F4C430,#C9A100)', chip: 'color:#A17A00;background:#FEF6D9' },
+    };
+    function catOf(c) { return CAT[c] || { ko: c || '작품', grad: 'linear-gradient(135deg,#8B95A1,#4E5968)', chip: 'color:#4E5968;background:#F1F3F5' }; }
+    function heart(filled) {
+      return `<svg viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>`;
+    }
+
+    const state = { cat: 'all', sort: 'latest', items: [], featured: [], meId: null };
+
+    // ── 갤러리 공유 (수강생 → SNS) ──
+    async function shareGallery() {
+      const base = location.origin + '/gallery';
+      const url = state.meId ? `${base}?ref=${state.meId}` : base;
+      const title = '케빈샘 AI코딩학원 학생 작품 갤러리';
+      const text = '케빈샘 학원 학생들이 AI로 만든 작품 구경해보세요! 🙌';
+      if (navigator.share) {
+        try { await navigator.share({ title, text, url }); } catch (e) {}
+      } else {
+        try { await navigator.clipboard.writeText(url); pmToast('갤러리 링크를 복사했어요'); }
+        catch (e) { pmToast(url); }
+      }
+    }
+    document.getElementById('share-gallery').addEventListener('click', shareGallery);
+
+    // ── 이번 주의 메이커 ──
+    function featCard(it, rank) {
+      const c = catOf(it.category);
+      const medal = rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : ('#' + rank);
+      return `<div class="fcard" data-fopen="${it.id}">`
+        + `<div class="fthumb" style="background:${c.grad}">${thumbInner(it)}`
+        + `<span class="rankb">${medal}</span></div>`
+        + `<div class="fbody"><div class="ft">${esc(it.title)}</div>`
+        + `<div class="fa"><span class="nm">${esc(it.author_name)}</span>`
+        + `<span class="fl">♥ ${nf(it.likes)}</span></div></div></div>`;
+    }
+    async function loadFeatured() {
+      try {
+        const d = await (await api('/api/game/plaza/featured')).json();
+        const list = d.items || [];
+        if (!list.length) { $('#feat').style.display = 'none'; return; }
+        state.featured = list;
+        $('#feat-scroll').innerHTML = list.map((it, i) => featCard(it, i + 1)).join('');
+        $('#feat').style.display = 'block';
+        $('#feat-scroll').querySelectorAll('[data-fopen]').forEach(el => el.addEventListener('click', () => {
+          const it = state.featured.find(x => x.id === parseInt(el.dataset.fopen, 10));
+          if (it) openDetail(it);
+        }));
+      } catch (e) { /* featured는 부가정보 — 실패해도 목록은 뜸 */ }
+    }
+
+    function thumbInner(it) {
+      const c = catOf(it.category);
+      if (it.thumbnail_url) return `<img src="${esc(it.thumbnail_url)}" alt="" loading="lazy" onerror="this.style.display='none'" />`;
+      return `<span class="ph">${esc((it.title || '?').slice(0, 1))}</span>`;
+    }
+
+    function renderGrid() {
+      const grid = $('#grid');
+      if (!state.items.length) { grid.innerHTML = ''; $('#empty').style.display = 'block'; return; }
+      $('#empty').style.display = 'none';
+      grid.innerHTML = state.items.map((it, i) => {
+        const c = catOf(it.category);
+        const likeBtn = it.is_mine
+          ? `<span class="wlike" style="opacity:.6"><span>${it.likes}</span></span>`
+          : `<button class="wlike" data-like="${it.id}" aria-pressed="${it.is_liked_by_me}">${heart(it.is_liked_by_me)}<span>${it.likes}</span></button>`;
+        return `<div class="wcard" data-open="${i}">`
+          + `<div class="wthumb" style="background:${c.grad}">${thumbInner(it)}`
+          + `<span class="catb" style="${c.chip}">${c.ko}</span>`
+          + (it.is_hot ? `<span class="hotb">HOT</span>` : '')
+          + `</div>`
+          + `<div class="wbody"><div class="wtitle">${esc(it.title)}</div>`
+          + `<div class="wmeta"><span class="wauthor">${esc(it.author_name)}</span>`
+          + `<span class="wstats">${likeBtn}<span class="wviews">${nf(it.views)}</span></span></div></div></div>`;
+      }).join('');
+
+      // 카드 열기
+      grid.querySelectorAll('[data-open]').forEach(el => el.addEventListener('click', (e) => {
+        if (e.target.closest('[data-like]')) return; // 좋아요는 별도
+        openDetail(state.items[parseInt(el.dataset.open, 10)]);
+      }));
+      // 좋아요 토글
+      grid.querySelectorAll('[data-like]').forEach(btn => btn.addEventListener('click', (e) => {
+        e.stopPropagation(); toggleLike(parseInt(btn.dataset.like, 10), btn);
+      }));
+    }
+
+    async function toggleLike(id, btnEl, itemObj) {
+      try {
+        const r = await api(`/api/game/plaza/items/${id}/like`, { method: 'POST' });
+        const d = await r.json();
+        const it = state.items.find(x => x.id === id);
+        if (it) { it.is_liked_by_me = d.liked; it.likes = d.likes_count; }
+        if (itemObj && itemObj !== it) { itemObj.is_liked_by_me = d.liked; itemObj.likes = d.likes_count; }
+        // featured 카드 좋아요 수도 동기화
+        const f = state.featured.find(x => x.id === id);
+        if (f) { f.is_liked_by_me = d.liked; f.likes = d.likes_count; }
+        if (btnEl) { btnEl.setAttribute('aria-pressed', d.liked); btnEl.innerHTML = heart(d.liked) + `<span>${d.likes_count}</span>`; }
+      } catch (e) { if (String(e && e.message) !== 'unauth') pmToast('잠시 후 다시 시도해요'); }
+    }
+
+    async function openDetail(it) {
+      // 조회 기록 (실패 무시)
+      api(`/api/game/plaza/items/${it.id}/view`, { method: 'POST' }).catch(() => {});
+      const c = catOf(it.category);
+      const scrim = document.createElement('div'); scrim.className = 'pm-sheet-scrim';
+      const sheet = document.createElement('div'); sheet.className = 'pm-sheet';
+      const likeBlock = it.is_mine ? '' :
+        `<button class="pm-btn ghost" id="d-like" aria-pressed="${it.is_liked_by_me}" style="flex:0 0 auto;min-width:64px">${heart(it.is_liked_by_me)}<span style="margin-left:4px" id="d-likec">${it.likes}</span></button>`;
+      sheet.innerHTML = `<div class="grabber"></div>`
+        + `<div class="ws-thumb" style="background:${c.grad}">${thumbInner(it)}</div>`
+        + `<span class="pm-chip ws-cat" style="${c.chip}">${c.ko}</span>`
+        + `<h3 class="ws-title">${esc(it.title)}</h3>`
+        + `<p class="ws-author">${esc(it.author_name)}${it.author_grade ? ' · ' + esc(it.author_grade) : ''}${it.stack ? ' · ' + esc(it.stack) : ''}</p>`
+        + `<p class="ws-desc">${esc(it.description || it.summary || '')}</p>`
+        + `<div class="ws-stats"><span>좋아요 <b>${it.likes}</b></span><span>조회 <b>${nf(it.views)}</b></span></div>`
+        + `<div class="ws-actions">`
+        + (it.url ? `<button class="pm-btn primary block" id="d-visit">체험하러 가기</button>` : `<button class="pm-btn ghost block" disabled>체험 링크 없음</button>`)
+        + likeBlock + `</div>`
+        + `<div class="ws-report"><button id="d-report">🚩 신고하기</button></div>`;
+      document.body.appendChild(scrim); document.body.appendChild(sheet);
+      requestAnimationFrame(() => { scrim.classList.add('show'); sheet.classList.add('show'); });
+      function close() { scrim.classList.remove('show'); sheet.classList.remove('show'); setTimeout(() => { scrim.remove(); sheet.remove(); }, 300); }
+      scrim.addEventListener('click', close);
+
+      const visitBtn = sheet.querySelector('#d-visit');
+      if (visitBtn) visitBtn.addEventListener('click', () => {
+        api(`/api/game/plaza/items/${it.id}/visit`, { method: 'POST' }).catch(() => {});
+        window.open(it.url, '_blank', 'noopener');
+      });
+      const dLike = sheet.querySelector('#d-like');
+      if (dLike) dLike.addEventListener('click', async () => {
+        await toggleLike(it.id, null, it);
+        const it2 = state.items.find(x => x.id === it.id) || it;
+        dLike.setAttribute('aria-pressed', it2.is_liked_by_me);
+        dLike.innerHTML = heart(it2.is_liked_by_me) + `<span style="margin-left:4px">${it2.likes}</span>`;
+        renderGrid();
+      });
+      sheet.querySelector('#d-report').addEventListener('click', () => { close(); openReport(it.id); });
+    }
+
+    function openReport(id) {
+      const reasons = [
+        { code: 'inappropriate', label: '부적절한 내용' },
+        { code: 'copycat', label: '베낀 작품 같아요' },
+        { code: 'broken_link', label: '링크가 안 열려요' },
+        { code: 'external_changed', label: '내용이 바뀌었어요' },
+        { code: 'other', label: '기타' },
+      ];
+      pmSheet({
+        title: '이 작품을 신고할까요?',
+        desc: '신고 내용은 선생님이 확인해요.',
+        actions: reasons.map(r => ({
+          label: r.label, style: 'ghost',
+          onClick: async () => {
+            try {
+              const rr = await api(`/api/game/plaza/items/${id}/report`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reason_code: r.code }),
+              });
+              pmToast(rr.ok ? '신고를 접수했어요' : '신고에 실패했어요');
+            } catch (e) { if (String(e && e.message) !== 'unauth') pmToast('잠시 후 다시 시도해요'); }
+          },
+        })),
+      });
+    }
+
+    async function load() {
+      $('#grid').innerHTML = ''; document.body.classList.add('loading');
+      try {
+        const meR = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (!meR.ok) { location.replace('login.html'); return; }
+        const me = await meR.json().catch(() => null);
+        if (me && me.id) state.meId = me.id;
+        const q = `?sort=${state.sort}&category=${state.cat}&limit=40`;
+        const d = await (await api('/api/game/plaza/items' + q)).json();
+        state.items = d.items || [];
+        renderGrid();
+        document.body.classList.remove('loading');
+      } catch (e) {
+        if (String(e && e.message) !== 'unauth') {
+          document.body.classList.remove('loading');
+          $('#grid').innerHTML = '<div class="empty">불러오지 못했어요. 새로고침 해주세요.</div>';
+        }
+      }
+    }
+
+    // 필터 이벤트
+    document.querySelectorAll('#cats .fchip').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('#cats .fchip').forEach(x => x.setAttribute('aria-selected', 'false'));
+      b.setAttribute('aria-selected', 'true'); state.cat = b.dataset.cat; load();
+    }));
+    document.querySelectorAll('#sorts button').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('#sorts button').forEach(x => x.setAttribute('aria-selected', 'false'));
+      b.setAttribute('aria-selected', 'true'); state.sort = b.dataset.sort; load();
+    }));
+
+    load();
+    loadFeatured();
+  </script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a1610"/>
+      <stop offset="1" stop-color="#050810"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="35%" r="55%">
+      <stop offset="0" stop-color="#F4C430" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#F4C430" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="340" fill="url(#bg)"/>
+  <circle cx="310" cy="130" r="220" fill="url(#glow)"/>
+  <!-- 망치 (좌하 → 우상 45°) -->
+  <g transform="translate(220,220) rotate(-30)">
+    <rect x="0" y="-6" width="130" height="12" rx="2" fill="#F4C430"/>
+    <rect x="130" y="-18" width="34" height="36" rx="3" fill="#3FD7C9"/>
+  </g>
+  <!-- 렌치 (우하 → 좌상 45°) -->
+  <g transform="translate(380,220) rotate(30) scale(-1,1)">
+    <rect x="-6" y="0" width="12" height="120" rx="2" fill="#F4C430"/>
+    <circle cx="0" cy="-8" r="20" fill="none" stroke="#F4C430" stroke-width="12"/>
+    <rect x="-16" y="-24" width="12" height="14" fill="#0a0d14"/>
+  </g>
+</svg>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>작품 출품 · 외부 연동 프로세스 — 케빈샘AI코딩학원</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  @page { size: A4 portrait; margin: 0; }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{font-family:'Pretendard',sans-serif; color:#0a0d14; background:#fff; -webkit-print-color-adjust:exact; print-color-adjust:exact}
+  body{ width:210mm; min-height:297mm; padding:14mm 14mm 12mm; }
+
+  /* 헤더 */
+  .hd{display:flex; align-items:baseline; justify-content:space-between; border-bottom:2px solid #0a0d14; padding-bottom:8px}
+  .hd .ttl{font-size:22px; font-weight:800; letter-spacing:-.02em}
+  .hd .ttl b{color:#0a8a7e}
+  .hd .meta{font-family:'Menlo',monospace; font-size:10px; color:#666; letter-spacing:.06em}
+  .sub{margin-top:5px; font-size:11px; color:#444; line-height:1.5}
+
+  /* 본문 그리드 */
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:8mm; margin-top:9mm}
+
+  /* 단계 박스 */
+  .stage{
+    border:1.5px solid #0a8a7e; border-radius:6px; padding:8px 10px 9px;
+    background:#f4fffd; position:relative;
+  }
+  .stage .n{
+    position:absolute; top:-10px; left:-10px;
+    width:22px; height:22px; border-radius:50%;
+    background:#0a8a7e; color:#fff; font-weight:800; font-size:11px;
+    display:grid; place-items:center; font-family:'Menlo',monospace;
+  }
+  .stage .who{
+    font-family:'Menlo',monospace; font-size:9px; color:#0a8a7e;
+    letter-spacing:.18em; text-transform:uppercase;
+  }
+  .stage h3{font-size:13px; font-weight:800; margin-top:1px; color:#0a0d14}
+  .stage ul{margin:5px 0 0 14px; font-size:10.5px; line-height:1.5; color:#1a1f28}
+  .stage ul li{margin-bottom:1px}
+  .stage .note{font-size:9.5px; color:#666; margin-top:5px; font-style:italic}
+
+  /* 우측 컬럼은 SDK·포인트 흐름 */
+  .stage.sdk{border-color:#b58800; background:#fffbef}
+  .stage.sdk .n{background:#b58800}
+  .stage.sdk .who{color:#b58800}
+
+  /* 화살표 줄 */
+  .arrow{
+    text-align:center; font-size:14px; color:#0a8a7e;
+    margin:2px 0; font-weight:700;
+  }
+  .arrow.gold{ color:#b58800 }
+
+  /* 핵심 다이어그램 (외부 연동) */
+  .diagram{
+    margin-top:8mm; border:1.5px solid #0a0d14; border-radius:6px;
+    padding:9px 10px 10px; background:#f7f8fa;
+  }
+  .diagram h4{font-size:12px; letter-spacing:.04em; margin-bottom:6px; color:#0a0d14}
+  .diagram h4 b{color:#b58800}
+  .flow{
+    display:grid; grid-template-columns:1fr auto 1fr auto 1fr;
+    gap:6px; align-items:center; font-size:10px;
+  }
+  .node{
+    border:1.5px solid #444; border-radius:5px; padding:7px 8px;
+    background:#fff; text-align:center; min-height:54px;
+    display:flex; flex-direction:column; justify-content:center;
+  }
+  .node .lab{font-family:'Menlo',monospace; font-size:8.5px; color:#666; letter-spacing:.12em}
+  .node .nm{font-weight:700; font-size:11px; margin-top:2px; color:#0a0d14}
+  .node .desc{font-size:9px; color:#444; margin-top:3px; line-height:1.4}
+  .ar{font-family:'Menlo',monospace; font-size:11px; color:#0a0d14; text-align:center}
+  .ar .small{font-size:8px; color:#666; display:block; letter-spacing:.04em}
+
+  /* 환산·정책 박스 */
+  .policy{
+    margin-top:7mm; display:grid; grid-template-columns:1fr 1fr 1fr; gap:5mm;
+  }
+  .policy .p{
+    border:1px solid #ccc; border-radius:5px; padding:7px 9px;
+    background:#fff;
+  }
+  .policy .p .h{font-size:9.5px; font-family:'Menlo',monospace; letter-spacing:.16em; color:#0a8a7e; margin-bottom:3px}
+  .policy .p .b{font-size:10.5px; line-height:1.5; color:#1a1f28}
+  .policy .p .b b{color:#0a0d14}
+
+  /* 푸터 */
+  .ft{
+    margin-top:8mm; padding-top:6px; border-top:1px solid #ccc;
+    display:flex; justify-content:space-between; font-size:9.5px; color:#666;
+  }
+  .ft b{color:#0a0d14}
+</style>
+</head>
+<body>
+
+<div class="hd">
+  <div>
+    <div class="ttl">작품 출품 · 외부 연동 <b>프로세스</b></div>
+    <div class="sub">학생이 만든 작품을 출품 → 심사 → 광장 게재 → 외부 방문자의 활동 시간이 포인트로 적립되는 전체 흐름</div>
+  </div>
+  <div class="meta">
+    KEVINSAEM GAME · v0.1<br>
+    2026-06-09
+  </div>
+</div>
+
+<div class="grid">
+
+  <!-- 좌 컬럼: 출품·심사·게재 -->
+  <div>
+    <div class="stage">
+      <div class="n">1</div>
+      <div class="who">학생 · 나의 연구실</div>
+      <h3>작품 출품 등록</h3>
+      <ul>
+        <li>썸네일 이미지 · 작품 제목 · 한 줄 소개</li>
+        <li>접속 URL (Replit · Vercel · GH Pages 등)</li>
+        <li>카테고리 · 사용 스택 태그</li>
+      </ul>
+      <div class="note">여러 작품을 동시에 등록 가능 (상태 분리)</div>
+    </div>
+    <div class="arrow">▼</div>
+
+    <div class="stage">
+      <div class="n">2</div>
+      <div class="who">멘토 · 관리자</div>
+      <h3>심사 (승인 / 반려)</h3>
+      <ul>
+        <li>심사 대시보드에서 큐로 확인</li>
+        <li>승인 → 광장 게재 / 반려 → 사유 코멘트</li>
+        <li>반려 작품은 수정 후 재출품 가능</li>
+      </ul>
+    </div>
+    <div class="arrow">▼</div>
+
+    <div class="stage">
+      <div class="n">3</div>
+      <div class="who">시스템 · 메이커 광장</div>
+      <h3>광장에 공개 게재</h3>
+      <ul>
+        <li>광장(plaza.html) 카드로 노출</li>
+        <li>방문자 수 · 활동 시간 · 좋아요 표시</li>
+        <li>작품은 언제든 학생이 회수 가능</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 우 컬럼: 외부 SDK · 포인트 -->
+  <div>
+    <div class="stage sdk">
+      <div class="n">4</div>
+      <div class="who">학생 · SDK 통합</div>
+      <h3>외부 작품에 한 줄 삽입</h3>
+      <ul>
+        <li>출품 시 발급되는 <b>작품 키(publishable)</b></li>
+        <li>&lt;script&gt; 한 줄 작품 페이지 head에 붙임</li>
+        <li>케빈샘 로그인 위젯 자동 노출</li>
+      </ul>
+      <div class="note">학생이 코드 한 줄만 복사·붙여넣기 — 다른 작업 불필요</div>
+    </div>
+    <div class="arrow gold">▼</div>
+
+    <div class="stage sdk">
+      <div class="n">5</div>
+      <div class="who">방문자 · 외부 작품 페이지</div>
+      <h3>방문 · 활동 시간 기록</h3>
+      <ul>
+        <li>방문자가 케빈샘 계정으로 로그인</li>
+        <li>SDK가 N초마다 서버에 heartbeat 송신</li>
+        <li>탭 비활성·이탈 자동 감지하여 종료</li>
+      </ul>
+    </div>
+    <div class="arrow gold">▼</div>
+
+    <div class="stage sdk">
+      <div class="n">6</div>
+      <div class="who">시스템 · 포인트 적립</div>
+      <h3>방문자에게 P 누적</h3>
+      <ul>
+        <li>서버 시간 기준 정직한 활동 분 산출</li>
+        <li>일일 상한 · 중복 방지 규칙 적용</li>
+        <li>방문자 지갑(P)에 자동 적립 + 이력</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- 외부 연동 신호 다이어그램 -->
+<div class="diagram">
+  <h4>외부 작품 ↔ 케빈샘 서버 — <b>핵심 신호 흐름</b></h4>
+  <div class="flow">
+    <div class="node">
+      <div class="lab">EXTERNAL</div>
+      <div class="nm">학생 작품 페이지</div>
+      <div class="desc">Replit · Vercel · GH Pages<br>&lt;script src="kevinsaem-sdk.js"&gt;</div>
+    </div>
+    <div class="ar">→<span class="small">visit/start</span></div>
+    <div class="node">
+      <div class="lab">SDK</div>
+      <div class="nm">방문 세션 시작</div>
+      <div class="desc">work_key + 방문자 토큰<br>heartbeat 간격 응답</div>
+    </div>
+    <div class="ar">→<span class="small">heartbeat ×N</span></div>
+    <div class="node">
+      <div class="lab">KEVINSAEM</div>
+      <div class="nm">서버 정산 · 포인트</div>
+      <div class="desc">시간 cap · 어뷰즈 차단<br>지갑 P 누적 + 이력</div>
+    </div>
+  </div>
+</div>
+
+<!-- 정책 요약 -->
+<div class="policy">
+  <div class="p">
+    <div class="h">환산 (초안)</div>
+    <div class="b"><b>1분 활동 = 1 P</b><br>일일 상한·중복 방지·서버 NOW() 기준 정직 측정</div>
+  </div>
+  <div class="p">
+    <div class="h">자기 작품 방문</div>
+    <div class="b">기본 <b>0 P</b> 또는 절반 (사장님 결정 항목) — 무한 새고침 방지</div>
+  </div>
+  <div class="p">
+    <div class="h">신뢰 경계</div>
+    <div class="b">공개 키(publishable) + 서버 비밀 분리, heartbeat 간격 검증, 봇·자동화 차단</div>
+  </div>
+</div>
+
+<div class="ft">
+  <div><b>kevinsaem_students_gameweb</b> · 작품 출품·외부 연동 프로세스 한장 요약</div>
+  <div>상세는 docs/SPEC_submission_*.md 참고</div>
+</div>
+
+</body>
+</html>

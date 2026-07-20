@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="/assets/mobile.css">
+<script defer src="/assets/mobile.js"></script>
+<title>캐시 전환 · 케빈샘AI코딩학원</title>
+<link rel="icon" type="image/png" href="/assets/favicon/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="/assets/shell.css">
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body.wallet-light{
+  background: linear-gradient(180deg,#F7F4EC 0%,#FCFAF3 100%);
+  color:#2A2A2E; font-family:'Pretendard',sans-serif;
+}
+.l-top{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:18px clamp(24px,3vw,52px); max-width:1700px; margin:0 auto;
+  border-bottom:1px solid #E8E2D2; background:rgba(255,255,255,.78); backdrop-filter:blur(8px);
+}
+.l-top .brand{display:flex;align-items:center;gap:14px;text-decoration:none}
+.l-top .brand .mark{width:42px;height:46px;display:grid;place-items:center;background:linear-gradient(135deg,#F7EFD8,#EDE3C0);border:1px solid #D6CFB8;color:#B8943C;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font-weight:800;font-size:16px}
+.l-top .brand .name b{font-size:15px;letter-spacing:.1em;color:#1F1F23;display:block;font-weight:800}
+.l-top .brand .name span{font-size:10.5px;letter-spacing:.46em;color:#6B6B72}
+.l-top .right{display:flex;align-items:center;gap:14px}
+.iconbtn{width:36px;height:36px;display:grid;place-items:center;border:1px solid #E8E2D2;border-radius:3px;color:#6B6B72;background:#FFFFFF;cursor:pointer}
+.iconbtn:hover{color:#B8943C}
+.back-link{display:inline-flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.16em;color:#6B6B72;text-decoration:none;margin-bottom:14px}
+.back-link::before{content:"◀"; font-size:10px}
+.back-link:hover{color:#B8943C}
+
+.w-wrap{max-width:1100px; margin:0 auto; padding:32px clamp(20px,3vw,52px)}
+
+/* HERO — 잔액 큰 카드 */
+.hero{
+  background:linear-gradient(135deg, #FFFFFF 0%, #FBF8F1 100%);
+  border:1px solid #E8E2D2; border-radius:6px;
+  padding:32px clamp(24px,4vw,42px);
+  display:flex; align-items:center; justify-content:space-between; gap:30px;
+  position:relative; overflow:hidden;
+}
+.hero::after{
+  content:""; position:absolute; right:-40px; top:-40px;
+  width:260px; height:260px; border-radius:50%;
+  background:radial-gradient(circle, rgba(255,125,160,.18) 0%, transparent 70%);
+}
+.hero .lbl{font-family:'Teko',sans-serif; font-size:17px; letter-spacing:.32em; color:#C45580; margin-bottom:8px}
+.hero .val{font-family:'Teko',sans-serif; font-weight:700; font-size:clamp(56px,7vw,84px); line-height:1; color:#1F1F23; display:flex; align-items:baseline; gap:14px}
+.hero .val .unit{font-size:clamp(22px,2.6vw,30px); color:#C45580; letter-spacing:.18em}
+.hero .sub{margin-top:14px; font-size:14px; color:#6B6B72; max-width:540px}
+.hero .badge{
+  position:relative; z-index:2;
+  background:linear-gradient(135deg,#FFE0EC,#F8C7D8);
+  border:1px solid #FFB3CC; color:#C45580;
+  width:78px; height:84px; display:grid; place-items:center;
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  font-family:'Teko',sans-serif; font-size:36px;
+}
+
+/* 전환 카드 */
+.card{
+  background:#FFFFFF; border:1px solid #E8E2D2; border-radius:6px;
+  margin-top:22px; padding:22px 26px;
+}
+.card > .head{
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:18px; padding-bottom:12px; border-bottom:1px solid #ECE6D6;
+}
+.card > .head .label{font-family:'Teko',sans-serif; font-size:18px; letter-spacing:.28em; color:#1F1F23}
+.card > .head .hint{font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.14em; color:#9A8C66}
+
+.cnv-row{
+  display:grid; grid-template-columns: 1fr auto 1fr auto; gap:18px; align-items:end;
+}
+@media (max-width:760px){ .cnv-row{ grid-template-columns:1fr; gap:12px; } .cnv-arrow{ display:none } }
+.cnv-col{ display:flex; flex-direction:column; gap:8px }
+.cnv-col .lab{font-size:11.5px; letter-spacing:.18em; color:#6B6B72; font-family:'Teko',sans-serif}
+.cnv-col .input{
+  position:relative;
+}
+.cnv-col input{
+  width:100%; font-family:'JetBrains Mono',monospace; font-weight:800;
+  font-size:32px; padding:12px 60px 12px 14px;
+  border:1.5px solid #D6CFB8; border-radius:5px; background:#FBF8F1; color:#1F1F23;
+}
+.cnv-col input:focus{ outline:none; border-color:#B8943C; background:#FFFFFF }
+.cnv-col .input .suffix{
+  position:absolute; right:14px; top:50%; transform:translateY(-50%);
+  font-family:'Teko',sans-serif; font-size:18px; color:#B8943C; letter-spacing:.18em;
+}
+.cnv-col .meta{font-size:12px; color:#6B6B72; font-family:'JetBrains Mono',monospace}
+.cnv-arrow{
+  font-family:'Teko',sans-serif; font-size:32px; color:#C45580; padding:0 6px;
+  align-self:center;
+}
+.cnv-btn{
+  font-family:'Teko',sans-serif; font-size:17px; letter-spacing:.18em; padding:14px 22px;
+  background:#C45580; color:#FFFFFF; border:0; border-radius:5px; cursor:pointer;
+  transition:transform .12s, background .15s, box-shadow .15s;
+  align-self:end;
+}
+.cnv-btn:hover:not(:disabled){ background:#A23E66; transform:translateY(-1px); box-shadow:0 6px 16px rgba(196,85,128,.3) }
+.cnv-btn:disabled{ background:#D6CFB8; cursor:not-allowed }
+
+.preset-row{ display:flex; gap:8px; margin-top:14px; flex-wrap:wrap }
+.preset-row button{
+  padding:6px 14px; border:1px solid #D6CFB8; background:#FFFFFF; border-radius:3px;
+  font-family:'JetBrains Mono',monospace; font-size:12px; color:#6B6B72; cursor:pointer;
+}
+.preset-row button:hover{ border-color:#C45580; color:#C45580 }
+
+/* 일 한도 진행바 */
+.limit-bar{ margin-top:18px; padding-top:14px; border-top:1px dashed #ECE6D6 }
+.limit-bar .row{ display:flex; justify-content:space-between; font-family:'JetBrains Mono',monospace; font-size:11.5px; color:#6B6B72; margin-bottom:6px }
+.limit-bar .row .val{ color:#C45580; font-weight:700 }
+.limit-bar .bar{ height:6px; background:#F0E9D6; border-radius:3px; overflow:hidden; position:relative }
+.limit-bar .bar i{
+  position:absolute; left:0; top:0; bottom:0; background:linear-gradient(90deg,#FFB3CC,#C45580);
+  border-radius:3px; transition:width .8s ease;
+}
+.limit-bar.full .bar i{ background:linear-gradient(90deg,#D6CFB8,#9A8C66) }
+
+/* 에러 안내 */
+.err-line{
+  margin-top:10px; padding:10px 14px; border-radius:3px;
+  background:rgba(255,125,160,.10); border:1px solid rgba(196,85,128,.4);
+  color:#A23E66; font-size:13px;
+}
+
+/* 마켓 진입 CTA */
+.market-cta{
+  display:flex; align-items:center; justify-content:space-between; gap:24px;
+  padding:24px 28px; margin-top:22px; border-radius:6px;
+  background:linear-gradient(135deg, #3FD7C9 0%, #F4C430 100%);
+  color:#1F1F23; text-decoration:none;
+  transition:transform .12s, box-shadow .15s;
+}
+.market-cta:hover{ transform:translateY(-2px); box-shadow:0 8px 24px rgba(63,215,201,.4) }
+.market-cta .left .t1{font-family:'Teko',sans-serif; font-size:28px; letter-spacing:.18em; line-height:1}
+.market-cta .left .t2{margin-top:6px; font-size:14px; color:rgba(31,31,35,.85)}
+.market-cta .right{
+  font-family:'Teko',sans-serif; font-size:20px; letter-spacing:.18em;
+  padding:12px 20px; background:rgba(255,255,255,.85); border-radius:4px;
+}
+
+/* 로그 표 */
+table.t{ width:100%; border-collapse:collapse; font-size:14px }
+table.t thead th{
+  text-align:left; font-family:'JetBrains Mono',monospace; font-size:11px;
+  letter-spacing:.18em; color:#9A8C66; font-weight:600;
+  padding:12px 18px; background:#FBF8F1; border-bottom:1px solid #ECE6D6;
+}
+table.t tbody td{
+  padding:12px 18px; border-bottom:1px solid #F4EFE0; color:#2A2A2E;
+}
+table.t tbody tr:hover td{ background:#FCFAF3 }
+table.t td.num{
+  text-align:right; font-family:'JetBrains Mono',monospace; font-weight:700; white-space:nowrap;
+}
+table.t td.num.plus{ color:#3D7A4F }
+table.t td.num.minus{ color:#A23E66 }
+table.t td.time{ font-family:'JetBrains Mono',monospace; font-size:12px; color:#6B6B72; white-space:nowrap }
+table.t td.kind{
+  font-family:'Teko',sans-serif; font-size:13px; letter-spacing:.18em; color:#1F1F23; text-transform:uppercase;
+}
+table.t td.kind .ic{ margin-right:6px }
+.empty{ padding:42px 18px; text-align:center; color:#9A8C66 }
+.empty .glyph{ font-size:32px; opacity:.5; margin-bottom:6px }
+
+/* 토스트 */
+.toast{
+  position:fixed; right:24px; bottom:24px; z-index:120;
+  padding:12px 18px; background:#1F1F23; color:#FFFFFF; border-radius:4px;
+  box-shadow:0 8px 24px rgba(0,0,0,.3); font-size:13.5px;
+  animation: tin .3s cubic-bezier(.2,.8,.2,1);
+}
+.toast.success{ background:linear-gradient(135deg,#3FD7C9,#1F1F23) }
+.toast.err{ background:#C45580 }
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ===== 모바일 ===== */
+@media (max-width:760px){
+  .w-wrap{ padding:14px 12px 30px; }
+  .hero{ flex-direction:column; align-items:flex-start; padding:22px 18px; gap:14px; }
+  .hero .val{ font-size:48px; }
+  .hero .val .unit{ font-size:20px; }
+  .hero .badge{ width:60px; height:66px; font-size:28px; align-self:flex-end; }
+  .hero .sub{ font-size:12.5px; }
+  .card{ padding:16px 14px; }
+  .card > .head{ flex-wrap:wrap; gap:6px; }
+  .card > .head .label{ font-size:15px; letter-spacing:.18em; }
+  .card > .head .hint{ font-size:10.5px; letter-spacing:.06em; }
+  /* 전환 폼 — 1열 stack */
+  .cnv-arrow{ display:none; }
+  .cnv-row{ grid-template-columns:1fr; gap:12px; }
+  .cnv-col input{ font-size:24px; padding:10px 50px 10px 12px; }
+  .cnv-btn{ width:100%; padding:14px; font-size:15px; }
+  .preset-row{ gap:6px; }
+  .preset-row button{ padding:8px 12px; font-size:11.5px; flex:1; min-width:62px; }
+  /* 마켓 CTA — 패딩 컴팩트 */
+  .market-cta{ flex-direction:column; align-items:stretch; gap:12px; padding:18px; text-align:center; }
+  .market-cta .left .t1{ font-size:22px; }
+  .market-cta .right{ width:100%; text-align:center; padding:10px; }
+  /* 내역 표 → 카드 흐름 */
+  table.t thead{ display:none; }
+  table.t, table.t tbody, table.t tr, table.t td{ display:block; width:100%; }
+  table.t tr{ padding:12px 6px; border-bottom:1px solid #ECE6D6; }
+  table.t td{ padding:3px 0; border:0; font-size:12.5px; }
+  table.t td.kind{ font-size:13px; font-weight:700; }
+  table.t td.num{ text-align:left; font-size:14px; }
+  table.t td.time{ color:#9A8C66; font-size:11px; }
+  .shell-footer{ display:none !important; }
+}
+</style>
+</head>
+<body class="wallet-light" x-data="walletCash()" x-init="boot()">
+
+<header class="l-top">
+  <a href="/lobby.html" class="brand">
+    <span class="mark">◈</span>
+    <div class="name"><b>케빈샘AI코딩학원</b><span>KEVINSAEM · THE GAME</span></div>
+  </a>
+  <div class="right">
+    <button class="iconbtn" title="로그아웃" @click="logout()">⏻</button>
+  </div>
+</header>
+
+<div class="w-wrap">
+
+  <a class="back-link" href="/lobby.html">로비로 돌아가기</a>
+
+  <!-- 잔액 HERO -->
+  <section class="hero">
+    <div>
+      <div class="lbl">캐시 · CASH</div>
+      <div class="val"><span class="tnum" x-text="fmt(balance_w)"></span><span class="unit">W</span></div>
+      <div class="sub">활동 포인트(P)를 캐시(W)로 바꿔 마켓에서 캐릭터 스킨·게임 부스터·학원 굿즈를 살 수 있어요.</div>
+    </div>
+    <div class="badge">W</div>
+  </section>
+
+  <!-- 전환 카드 -->
+  <section class="card">
+    <div class="head">
+      <span class="label">P → W 전환</span>
+      <span class="hint" x-text="`환율 ${rate_p_to_w}P = 1W · 일 한도 ${fmt(daily_convert_limit_w)}W`"></span>
+    </div>
+
+    <div class="cnv-row">
+      <div class="cnv-col">
+        <div class="lab">활동 포인트 (보유 <b class="tnum" x-text="fmt(balance_p)"></b> P)</div>
+        <div class="input">
+          <input type="number" x-model.number="amountP" :max="maxAmountP" min="0" :step="rate_p_to_w"
+                 @input="onAmountInput" placeholder="0">
+          <span class="suffix">P</span>
+        </div>
+        <div class="meta">10P 단위로 입력 · 최대 <span x-text="fmt(maxAmountP)"></span>P</div>
+      </div>
+
+      <div class="cnv-arrow">→</div>
+
+      <div class="cnv-col">
+        <div class="lab">받을 캐시</div>
+        <div class="input" style="background:#FFF8F4">
+          <input type="text" :value="fmt(receiveW)" readonly tabindex="-1"
+                 style="background:#FFF8F4; cursor:default; color:#C45580">
+          <span class="suffix">W</span>
+        </div>
+        <div class="meta">일 잔여 <b class="tnum" x-text="fmt(daily_remaining_w)"></b> W</div>
+      </div>
+
+      <button class="cnv-btn" :disabled="!canConvert" @click="doConvert">
+        ▶ 전환하기
+      </button>
+    </div>
+
+    <div class="preset-row">
+      <button @click="setAmount(50)">50 P</button>
+      <button @click="setAmount(100)">100 P</button>
+      <button @click="setAmount(300)">300 P</button>
+      <button @click="setAmount(500)">500 P</button>
+      <button @click="setAmount(maxAmountP)">최대</button>
+    </div>
+
+    <div class="limit-bar" :class="{ full: today_converted_w >= daily_convert_limit_w }">
+      <div class="row">
+        <span>오늘 전환</span>
+        <span class="val tnum" x-text="`${fmt(today_converted_w)} / ${fmt(daily_convert_limit_w)} W`"></span>
+      </div>
+      <div class="bar"><i :style="`width:${Math.min(100, (today_converted_w/daily_convert_limit_w)*100)}%`"></i></div>
+    </div>
+
+    <div class="err-line" x-show="errMsg" x-cloak x-text="errMsg"></div>
+  </section>
+
+  <!-- 마켓 진입 -->
+  <a class="market-cta" href="/market.html">
+    <div class="left">
+      <div class="t1">학원 마켓 열기</div>
+      <div class="t2">캐릭터 꾸미기 · 게임 부스터 · 학원 굿즈 · 오늘의 할인</div>
+    </div>
+    <div class="right">바로가기 →</div>
+  </a>
+
+  <!-- 내 가방 진입 -->
+  <a class="market-cta" href="/inventory.html"
+     style="background:linear-gradient(135deg,#F4C430 0%,#FFB3CC 100%);">
+    <div class="left">
+      <div class="t1">내 가방 열기</div>
+      <div class="t2">산 아이템 보기 · 장착 · 사용 · 수령 코드 확인</div>
+    </div>
+    <div class="right">바로가기 →</div>
+  </a>
+
+  <!-- 내역 -->
+  <section class="card">
+    <div class="head">
+      <span class="label">캐시 내역 · HISTORY</span>
+      <span class="hint" x-show="items.length>0" x-text="`최근 ${items.length}건 · 전체 ${total_count.toLocaleString()}건`"></span>
+    </div>
+    <template x-if="items.length === 0">
+      <div class="empty">
+        <div class="glyph">◇</div>
+        <div>아직 캐시 내역이 없어요</div>
+        <div style="font-size:12px; margin-top:4px">P를 W로 전환하거나 마켓에서 구매하면 여기 표시돼요</div>
+      </div>
+    </template>
+    <template x-if="items.length > 0">
+      <table class="t">
+        <thead><tr>
+          <th>일시</th><th>구분</th><th class="num">증감</th><th>메모</th>
+        </tr></thead>
+        <tbody>
+          <template x-for="it in items" :key="it.id">
+            <tr>
+              <td class="time" x-text="fmtTime(it.occurred_at)"></td>
+              <td class="kind"><span class="ic" x-text="kindIcon(it.kind)"></span><span x-text="kindLabel(it.kind)"></span></td>
+              <td class="num" :class="it.delta_w>=0 ? 'plus' : 'minus'">
+                <span x-text="(it.delta_w>=0?'+':'') + it.delta_w"></span> W
+              </td>
+              <td x-text="it.note || ''"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </template>
+  </section>
+
+</div>
+
+<template x-if="toast">
+  <div class="toast" :class="toast.kind || ''" x-text="toast.text"></div>
+</template>
+
+<script>
+function walletCash(){return{
+  balance_w:0, balance_p:0,
+  rate_p_to_w:10, daily_convert_limit_w:200, today_converted_w:0,
+  items:[], total_count:0,
+  amountP:0,
+  errMsg:'',
+  toast:null,
+
+  get receiveW(){ return Math.floor((this.amountP||0) / this.rate_p_to_w) },
+  get daily_remaining_w(){ return Math.max(0, this.daily_convert_limit_w - this.today_converted_w) },
+  get maxAmountP(){
+    const fromP = Math.floor(this.balance_p / this.rate_p_to_w) * this.rate_p_to_w;
+    const fromLimit = this.daily_remaining_w * this.rate_p_to_w;
+    return Math.min(fromP, fromLimit);
+  },
+  get canConvert(){
+    return this.amountP > 0
+      && this.amountP <= this.maxAmountP
+      && this.amountP % this.rate_p_to_w === 0;
+  },
+
+  async boot(){
+    try{
+      await this.refresh();
+    }catch(e){
+      if(e?.status===401){ location.href='/'; return; }
+    }
+  },
+  async refresh(){
+    const d = await this.api('/api/wallet/cash');
+    if(d){
+      this.balance_w = d.balance_w||0;
+      this.balance_p = d.balance_p||0;
+      this.rate_p_to_w = d.rate_p_to_w||10;
+      this.daily_convert_limit_w = d.daily_convert_limit_w||200;
+      this.today_converted_w = d.today_converted_w||0;
+      this.items = Array.isArray(d.items)?d.items:[];
+      this.total_count = d.total_count||0;
+    }
+  },
+
+  setAmount(v){ this.amountP = Math.max(0, Math.min(this.maxAmountP, Math.floor(v / this.rate_p_to_w) * this.rate_p_to_w)); this.errMsg=''; },
+  onAmountInput(){
+    if(this.amountP > this.maxAmountP) this.amountP = this.maxAmountP;
+    if(this.amountP < 0) this.amountP = 0;
+    this.errMsg = '';
+  },
+
+  async doConvert(){
+    if(!this.canConvert) return;
+    const amt = this.amountP;
+    try{
+      const r = await this.api('/api/wallet/convert', { method:'POST', body:{ amount_p: amt } });
+      this.amountP = 0;
+      this.errMsg = '';
+      this.toast = { kind:'success', text: `✓ ${amt}P → ${r.received_w}W 전환 완료!` };
+      setTimeout(()=>this.toast=null, 2800);
+      await this.refresh();
+    }catch(e){
+      this.errMsg = e?.message || '전환 실패';
+      this.toast = { kind:'err', text: `✕ ${this.errMsg}` };
+      setTimeout(()=>this.toast=null, 3200);
+    }
+  },
+
+  async api(path, opts={}){
+    const res = await fetch(path, {
+      method: opts.method||'GET',
+      credentials:'same-origin',
+      headers: opts.body?{'Content-Type':'application/json'}:undefined,
+      body: opts.body?JSON.stringify(opts.body):undefined,
+    });
+    if(!res.ok){
+      let detail = `HTTP ${res.status}`;
+      try{ const j = await res.json(); detail = j?.detail || detail; }catch(_){}
+      const err = new Error(detail); err.status = res.status; throw err;
+    }
+    if(res.status===204) return null;
+    return res.json();
+  },
+
+  fmt(n){ return (n||0).toLocaleString(); },
+  fmtTime(iso){
+    if(!iso) return '';
+    try{
+      const d = new Date(iso);
+      if(isNaN(d)) return iso;
+      const m = String(d.getMonth()+1).padStart(2,'0');
+      const day = String(d.getDate()).padStart(2,'0');
+      const hh = String(d.getHours()).padStart(2,'0');
+      const mm = String(d.getMinutes()).padStart(2,'0');
+      return `${d.getFullYear()}.${m}.${day} ${hh}:${mm}`;
+    }catch(_){ return iso; }
+  },
+
+  kindIcon(k){ return {convert:'🔄', purchase:'🛍', refund:'↩', bonus:'🎁'}[k] || '◇'; },
+  kindLabel(k){ return {convert:'전환', purchase:'구매', refund:'환불', bonus:'보너스'}[k] || k; },
+
+  async logout(){
+    try{ await this.api('/api/auth/logout',{method:'POST'}); }catch(_){}
+    location.href='/';
+  },
+}}
+</script>
+</body>
+</html>

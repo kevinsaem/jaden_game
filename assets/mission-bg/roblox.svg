@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101a2d"/>
+      <stop offset="1" stop-color="#050810"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="60%" cy="30%" r="55%">
+      <stop offset="0" stop-color="#3FD7C9" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#3FD7C9" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="600" height="340" fill="url(#bg)"/>
+  <rect width="600" height="340" fill="url(#grid)"/>
+  <circle cx="380" cy="130" r="230" fill="url(#glow)"/>
+  <!-- 아이소메트릭 3개 큐브 (스택) -->
+  <g stroke="#3FD7C9" stroke-width="2" fill="none" opacity="0.9" transform="translate(360,110)">
+    <!-- top cube -->
+    <path d="M0 0 L60 -30 L120 0 L60 30 Z" fill="rgba(63,215,201,0.10)"/>
+    <path d="M0 0 L0 40 L60 70 L60 30 Z" fill="rgba(63,215,201,0.06)"/>
+    <path d="M120 0 L120 40 L60 70 L60 30 Z" fill="rgba(63,215,201,0.04)"/>
+    <!-- mid cube -->
+    <path d="M-90 60 L-30 30 L30 60 L-30 90 Z" fill="rgba(244,196,48,0.10)" stroke="#F4C430"/>
+    <path d="M-90 60 L-90 100 L-30 130 L-30 90 Z" fill="rgba(244,196,48,0.06)" stroke="#F4C430"/>
+    <path d="M30 60 L30 100 L-30 130 L-30 90 Z" fill="rgba(244,196,48,0.04)" stroke="#F4C430"/>
+    <!-- floor cube -->
+    <path d="M60 90 L120 60 L180 90 L120 120 Z" fill="rgba(63,215,201,0.08)"/>
+    <path d="M60 90 L60 130 L120 160 L120 120 Z" fill="rgba(63,215,201,0.04)"/>
+    <path d="M180 90 L180 130 L120 160 L120 120 Z" fill="rgba(63,215,201,0.03)"/>
+  </g>
+</svg>

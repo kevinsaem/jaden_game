@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>지갑 · 케빈샘 학습</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.19/index.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+  <style>
+    body.loading .after-load { visibility: hidden; }
+    .skeleton { display: none; }
+    body.loading .skeleton { display: block; padding: var(--pm-s6) 0; color: var(--pm-ink-dim); font-size: 14px; text-align: center; }
+
+    /* 잔액 히어로 */
+    .bal { text-align: center; padding: var(--pm-s6) 0 var(--pm-s5); }
+    .bal .lbl { font-size: 13px; font-weight: 700; color: var(--pm-ink-low); }
+    .bal .amt { font-family: var(--pm-font-mono); font-size: 40px; font-weight: 800; letter-spacing: -.02em; color: var(--pm-ink-hi); margin-top: 6px; }
+    .bal .amt .u { font-size: 20px; color: var(--pm-ink-low); font-weight: 700; margin-left: 2px; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* 내역 리스트 */
+    .log-empty { text-align: center; color: var(--pm-ink-low); font-size: 13.5px; font-weight: 500; padding: 30px 0; }
+    .sec-lbl { font-size: 13px; font-weight: 700; color: var(--pm-ink-hi); margin: var(--pm-s5) 0 var(--pm-s2); }
+
+    /* 안내 카드 (접기) — 포인트·재료비·캐시 개념 */
+    .intro { margin-top: var(--pm-s5); }
+    .intro summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+      padding: 15px var(--pm-s5); background: var(--pm-cyan-soft); border-radius: var(--pm-r);
+      font-size: 14px; font-weight: 800; color: var(--pm-cyan-deep); letter-spacing: -.01em; }
+    .intro summary::-webkit-details-marker { display: none; }
+    .intro summary .q { display: flex; align-items: center; gap: 8px; }
+    .intro summary .ar { color: var(--pm-cyan-deep); transition: transform .2s ease; }
+    .intro[open] summary { border-radius: var(--pm-r) var(--pm-r) 0 0; }
+    .intro[open] summary .ar { transform: rotate(180deg); }
+    .intro .ibody { background: var(--pm-bg-2); border-radius: 0 0 var(--pm-r) var(--pm-r); padding: 6px var(--pm-s5) 16px; }
+    .intro .irow { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--pm-line); }
+    .intro .irow:last-child { border-bottom: none; }
+    .intro .iic { width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center; font-size: 16px; }
+    .intro .iic.p { background: var(--pm-cyan-soft); }
+    .intro .iic.w { background: var(--pm-violet-soft); }
+    .intro .iic.c { background: var(--pm-gold-soft); }
+    .intro .itx { flex: 1; min-width: 0; }
+    .intro .itt { font-size: 13.5px; font-weight: 800; color: var(--pm-ink-hi); }
+    .intro .idd { font-size: 12.5px; color: var(--pm-ink-low); font-weight: 500; margin-top: 3px; line-height: 1.5; }
+    .intro .idd b { color: var(--pm-cyan-deep); font-weight: 700; }
+    .intro .flow { margin-top: 12px; padding: 12px var(--pm-s4); background: #fff; border: 1px solid var(--pm-line); border-radius: 12px;
+      font-size: 12.5px; font-weight: 700; color: var(--pm-ink); text-align: center; line-height: 1.7; }
+    .intro .flow b { color: var(--pm-cyan-deep); }
+
+    /* 적립 룰 (접기) */
+    .rules { margin-top: var(--pm-s3); }
+    .rules summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+      padding: 14px var(--pm-s5); background: var(--pm-bg-2); border-radius: var(--pm-r); font-size: 13.5px; font-weight: 700; color: var(--pm-ink-hi); }
+    .rules summary::-webkit-details-marker { display: none; }
+    .rules summary .ar { color: var(--pm-ink-dim); transition: transform .2s ease; }
+    .rules[open] summary .ar { transform: rotate(180deg); }
+    .rules .rbody { padding: 6px var(--pm-s5) 4px; }
+
+    /* 전환 카드 (W 탭) */
+    .conv { padding: var(--pm-s5); margin-bottom: var(--pm-s4); }
+    .conv h3 { font-size: 15px; font-weight: 800; margin: 0 0 4px; letter-spacing: -.01em; }
+    .conv .desc { font-size: 12.5px; color: var(--pm-ink-low); font-weight: 500; margin: 0 0 16px; }
+    .conv .stepper { display: flex; align-items: center; gap: 14px; justify-content: center; margin-bottom: 14px; }
+    .conv .stp { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--pm-line-strong); background: #fff;
+      color: var(--pm-ink-hi); font-size: 22px; font-weight: 700; display: grid; place-items: center; line-height: 1; }
+    .conv .stp:active { background: var(--pm-surface-2); }
+    .conv .stp:disabled { opacity: .35; }
+    .conv .pin { text-align: center; }
+    .conv .pin .p { font-family: var(--pm-font-mono); font-size: 30px; font-weight: 800; color: var(--pm-ink-hi); }
+    .conv .pin .p .u { font-size: 15px; color: var(--pm-ink-low); }
+    .conv .arrow { font-size: 13px; color: var(--pm-cyan-deep); font-weight: 700; margin-top: 2px; }
+    .conv .chips { display: flex; gap: 6px; margin: 4px 0 16px; }
+    .conv .chips button { flex: 1; min-height: 38px; border: 1px solid var(--pm-line-strong); background: #fff; border-radius: 10px;
+      font-size: 12.5px; font-weight: 700; color: var(--pm-ink); }
+    .conv .chips button:active { background: var(--pm-surface-2); }
+    .conv .limit { text-align: center; font-size: 11.5px; color: var(--pm-ink-low); font-weight: 500; margin-top: 12px; min-height: 15px; }
+    .conv .limit.warn { color: var(--pm-danger); font-weight: 700; }
+  </style>
+</head>
+<body data-page="wallet" class="loading">
+  <div class="pm-page">
+
+    <header class="pm-header">
+      <div class="pm-header-left"><span class="pm-header-title">지갑</span></div>
+    </header>
+
+    <div class="pm-content">
+      <div class="skeleton">불러오는 중…</div>
+
+      <div class="after-load">
+        <!-- 개념 안내 (접기) -->
+        <details class="intro">
+          <summary>
+            <span class="q">💡 포인트·재료비·캐시, 뭐가 달라요?</span>
+            <span class="ar">⌄</span>
+          </summary>
+          <div class="ibody">
+            <div class="irow">
+              <span class="iic p">🎮</span>
+              <span class="itx">
+                <span class="itt">활동 포인트 (P)</span>
+                <span class="idd">학습하면 쌓이는 점수예요. 모을수록 <b>티어(등급)</b>가 올라가요. 한 번 오른 등급은 캐시로 바꿔 써도 내려가지 않아요.</span>
+              </span>
+            </div>
+            <div class="irow">
+              <span class="iic w">🪙</span>
+              <span class="itx">
+                <span class="itt">캐시 (W)</span>
+                <span class="idd">포인트를 바꾼 <b>상점용 코인</b>이에요. <b>10P = 1W</b>로 교환해서 상점 아이템을 사요.</span>
+              </span>
+            </div>
+            <div class="irow">
+              <span class="iic c">💳</span>
+              <span class="itx">
+                <span class="itt">재료비 (원)</span>
+                <span class="idd">부모님이 넣어둔 <b>수업 재료 예치금</b>이에요. 진짜 현금이고, 학습 포인트와는 <b>별개</b>예요.</span>
+              </span>
+            </div>
+            <div class="flow">
+              학습 → <b>포인트 P</b> 획득 →<br>
+              ① 티어 상승 &nbsp;·&nbsp; ② <b>캐시 W</b>로 바꿔 상점에서 사용
+            </div>
+          </div>
+        </details>
+
+        <!-- 세그먼트 탭 -->
+        <div style="padding-top:var(--pm-s5)">
+          <div class="pm-seg" id="seg">
+            <button data-tab="p" aria-selected="true">포인트</button>
+            <button data-tab="c" aria-selected="false">재료비</button>
+            <button data-tab="w" aria-selected="false">캐시</button>
+          </div>
+        </div>
+
+        <!-- 잔액 -->
+        <div class="bal">
+          <div class="lbl" id="bal-lbl">활동 포인트</div>
+          <div class="amt" id="bal-amt">0<span class="u">P</span></div>
+        </div>
+
+        <!-- P 패널 -->
+        <div class="panel active" data-panel="p">
+          <details class="rules">
+            <summary><span>포인트 적립 방법</span><span class="ar">⌄</span></summary>
+            <div class="rbody"><div class="pm-list" id="rule-list"></div></div>
+          </details>
+          <div class="sec-lbl">최근 내역</div>
+          <div class="pm-list" id="p-log"></div>
+        </div>
+
+        <!-- C 패널 -->
+        <div class="panel" data-panel="c">
+          <div class="sec-lbl">충전·사용 내역</div>
+          <div class="pm-list" id="c-log"></div>
+        </div>
+
+        <!-- W 패널 -->
+        <div class="panel" data-panel="w">
+          <div class="pm-card conv">
+            <h3>포인트를 캐시로 바꾸기</h3>
+            <p class="desc" id="conv-desc">10P = 1W · 되돌릴 수 없어요</p>
+            <div class="stepper">
+              <button class="stp" id="minus">−</button>
+              <div class="pin">
+                <div class="p"><span id="conv-p">0</span><span class="u">P</span></div>
+                <div class="arrow">↓ <span id="conv-w">0</span>W 받아요</div>
+              </div>
+              <button class="stp" id="plus">＋</button>
+            </div>
+            <div class="chips" id="chips">
+              <button data-amt="100">100P</button>
+              <button data-amt="500">500P</button>
+              <button data-amt="1000">1000P</button>
+              <button data-amt="max">가능한 만큼</button>
+            </div>
+            <button class="pm-btn primary block" id="do-convert" disabled style="opacity:.4">바꾸기</button>
+            <div class="limit" id="conv-limit"></div>
+          </div>
+          <div class="sec-lbl">캐시 내역</div>
+          <div class="pm-list" id="w-log"></div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="pm-tabbar">
+      <a href="lobby.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>홈</a>
+      <a href="plaza.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 14l5-4 4 3 4-4 5 4"/></svg>광장</a>
+      <a href="lab.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h9l5 5v13"/><path d="M14 3v6h6"/></svg>연구실</a>
+      <a href="grow.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M17 8h4v4"/></svg>성장</a>
+      <a href="shop.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 11a2 2 0 0 1-2 1.8H9A2 2 0 0 1 7 19L6 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>쇼핑</a>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+    const nf = (n) => (Number(n) || 0).toLocaleString();
+
+    async function api(path, opts) {
+      const r = await fetch(path, Object.assign({ credentials: 'same-origin' }, opts || {}));
+      if (r.status === 401 || r.status === 403) { location.replace('login.html'); throw new Error('unauth'); }
+      return r;
+    }
+    function fmtDate(iso) {
+      try { const d = new Date(iso); return `${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`; }
+      catch (e) { return ''; }
+    }
+
+    const state = { tab: 'p', points: null, materials: null, cash: null, convP: 0 };
+
+    // ── 렌더: 잔액 ──
+    function renderBalance() {
+      const map = {
+        p: ['활동 포인트', nf(state.points ? state.points.balance_p : 0), 'P'],
+        c: ['재료비', nf(state.materials ? state.materials.balance_c : 0), '원'],
+        w: ['캐시', nf(state.cash ? state.cash.balance_w : 0), 'W'],
+      };
+      const [lbl, amt, u] = map[state.tab];
+      $('#bal-lbl').textContent = lbl;
+      $('#bal-amt').innerHTML = `${amt}<span class="u">${u}</span>`;
+    }
+
+    // ── 렌더: P 적립 룰 + 내역 ──
+    function renderPoints() {
+      const d = state.points; if (!d) return;
+      $('#rule-list').innerHTML = d.rules.map(r => {
+        const cap = r.limit_per_day ? `하루 ${r.limit_per_day}회` : '';
+        return `<div class="row"><span class="lead"><span class="t">${esc(r.label)}</span>`
+          + (cap ? `<span class="m">${cap}</span>` : '') + `</span>`
+          + `<span class="r plus">+${r.delta}P</span></div>`;
+      }).join('');
+      $('#p-log').innerHTML = d.items.length ? d.items.map(it => {
+        const sign = it.delta_p >= 0 ? 'plus' : 'minus';
+        const val = (it.delta_p >= 0 ? '+' : '') + it.delta_p + 'P';
+        return `<div class="row"><span class="lead"><span class="t">${esc(it.activity_label || it.activity_key)}</span>`
+          + `<span class="m">${fmtDate(it.occurred_at)}${it.note ? ' · ' + esc(it.note) : ''}</span></span>`
+          + `<span class="r ${sign}">${val}</span></div>`;
+      }).join('') : '<div class="log-empty">아직 내역이 없어요</div>';
+    }
+
+    // ── 렌더: C 내역 ──
+    function renderMaterials() {
+      const d = state.materials; if (!d) return;
+      $('#c-log').innerHTML = d.items.length ? d.items.map(it => {
+        const charge = it.kind === 'charge';
+        const val = (charge ? '+' : '−') + nf(it.amount) + '원';
+        return `<div class="row"><span class="lead"><span class="t">${esc(it.note || (charge ? '충전' : '사용'))}</span>`
+          + `<span class="m">${fmtDate(it.occurred_at)} · ${charge ? '충전' : '사용'}</span></span>`
+          + `<span class="r ${charge ? 'plus' : 'minus'}">${val}</span></div>`;
+      }).join('') : `<div class="log-empty">${esc(d.placeholder_note || '아직 충전·사용 내역이 없어요')}</div>`;
+    }
+
+    // ── 렌더: W 전환 + 내역 ──
+    function convLimits() {
+      const d = state.cash;
+      const balP = d ? d.balance_p : 0;
+      const remainW = d ? Math.max(0, d.daily_convert_limit_w - d.today_converted_w) : 0;
+      const maxByLimitP = remainW * 10;
+      const maxP = Math.min(Math.floor(balP / 10) * 10, maxByLimitP);
+      return { balP, remainW, maxP };
+    }
+    function renderConvert() {
+      const d = state.cash; if (!d) return;
+      // 등급별 일일 한도 안내 (A안: 등급 높을수록 상한↑)
+      const dsc = $('#conv-desc');
+      if (dsc) dsc.textContent = `10P = 1W · 하루 ${nf(d.daily_convert_limit_w)}W까지 · 되돌릴 수 없어요`;
+      const { maxP, remainW } = convLimits();
+      if (state.convP > maxP) state.convP = maxP;
+      $('#conv-p').textContent = nf(state.convP);
+      $('#conv-w').textContent = nf(Math.floor(state.convP / 10));
+      $('#minus').disabled = state.convP <= 0;
+      $('#plus').disabled = state.convP >= maxP;
+      const btn = $('#do-convert');
+      const ok = state.convP >= 10 && state.convP <= maxP;
+      btn.disabled = !ok; btn.style.opacity = ok ? '1' : '.4';
+      const lim = $('#conv-limit');
+      if (maxP < 10) { lim.className = 'limit warn'; lim.textContent = remainW <= 0 ? '오늘 전환 한도를 다 썼어요' : '전환할 포인트가 부족해요'; }
+      else { lim.className = 'limit'; lim.textContent = `오늘 ${remainW}W 더 바꿀 수 있어요`; }
+      // W 내역
+      $('#w-log').innerHTML = d.items.length ? d.items.map(it => {
+        const plus = it.delta_w >= 0;
+        const kindLabel = { convert: '포인트 전환', purchase: '상점 구매', refund: '환불', bonus: '보너스' }[it.kind] || it.kind;
+        return `<div class="row"><span class="lead"><span class="t">${esc(kindLabel)}</span>`
+          + `<span class="m">${fmtDate(it.occurred_at)}${it.note ? ' · ' + esc(it.note) : ''}</span></span>`
+          + `<span class="r ${plus ? 'plus' : 'minus'}">${(plus ? '+' : '') + it.delta_w}W</span></div>`;
+      }).join('') : '<div class="log-empty">아직 캐시 내역이 없어요</div>';
+    }
+
+    // ── 탭 전환 ──
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.dataset.panel === tab));
+      renderBalance();
+    }
+    document.querySelectorAll('#seg button').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+    // ── 전환 조작 ──
+    $('#minus').addEventListener('click', () => { state.convP = Math.max(0, state.convP - 10); renderConvert(); });
+    $('#plus').addEventListener('click', () => { state.convP = state.convP + 10; renderConvert(); });
+    document.querySelectorAll('#chips button').forEach(b => b.addEventListener('click', () => {
+      const { maxP } = convLimits();
+      state.convP = b.dataset.amt === 'max' ? maxP : Math.min(parseInt(b.dataset.amt, 10), maxP);
+      renderConvert();
+    }));
+    $('#do-convert').addEventListener('click', async () => {
+      const amt = state.convP;
+      if (amt < 10) return;
+      const btn = $('#do-convert'); btn.disabled = true; btn.style.opacity = '.5'; btn.textContent = '바꾸는 중…';
+      try {
+        const r = await api('/api/wallet/convert', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ amount_p: amt }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { pmToast((d && d.detail) || '전환에 실패했어요'); return; }
+        pmToast(`${nf(amt)}P를 ${nf(d.received_w)}W로 바꿨어요!`);
+        state.convP = 0;
+        await loadCash();      // 캐시·포인트 갱신
+        await loadPoints();
+        renderConvert(); renderPoints(); renderBalance();
+      } catch (e) { if (String(e && e.message) !== 'unauth') pmToast('연결에 문제가 있어요'); }
+      finally { btn.textContent = '바꾸기'; }
+    });
+
+    // ── 로드 ──
+    async function loadPoints() { state.points = await (await api('/api/wallet/points')).json(); }
+    async function loadMaterials() { state.materials = await (await api('/api/wallet/materials')).json(); }
+    async function loadCash() { state.cash = await (await api('/api/wallet/cash')).json(); }
+
+    async function load() {
+      try {
+        const meR = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (!meR.ok) { location.replace('login.html'); return; }
+        await Promise.all([loadPoints(), loadMaterials(), loadCash()]);
+        renderPoints(); renderMaterials(); renderConvert();
+        // 진입 탭 (?tab=c / ?tab=w)
+        const q = new URLSearchParams(location.search).get('tab');
+        switchTab(['p', 'c', 'w'].includes(q) ? q : 'p');
+        document.body.classList.remove('loading');
+      } catch (e) {
+        if (String(e && e.message) !== 'unauth') {
+          document.body.classList.remove('loading');
+          $('.after-load').innerHTML = '<div class="log-empty">불러오지 못했어요. 새로고침 해주세요.</div>';
+        }
+      }
+    }
+    load();
+  </script>
+</body>
+</html>

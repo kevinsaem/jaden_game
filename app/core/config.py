@@ -33,6 +33,7 @@ class Settings(BaseSettings):
 
     # 보안
     secret_key: str = Field(default="change-me", min_length=8)
+    anthropic_api_key: str | None = None     # REPORT DOGFIGHT AI 코파일럿용
     pin_fail_limit: int = 5
     pin_lock_minutes: int = 30
 

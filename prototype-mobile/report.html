@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>오늘의 리포트 · 케빈샘 학습 게임</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.19/index.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+  <style>
+    .intro { padding: var(--pm-s5) 0 var(--pm-s3); }
+    .intro h1 { font-size: 22px; font-weight: 800; margin: 0 0 6px; letter-spacing: -.02em; }
+    .intro p { margin: 0; font-size: 14px; color: var(--pm-ink-low); font-weight: 500; }
+    .intro .prog {
+      display: inline-flex; align-items: center; gap: 6px; margin-top: var(--pm-s3);
+      font-size: 12px; font-weight: 700; color: var(--pm-cyan-deep);
+      background: var(--pm-cyan-soft); padding: 5px 11px; border-radius: 999px;
+    }
+
+    /* 미션별 리포트 작성 카드 */
+    .r-card { padding: var(--pm-s5); }
+    .r-card + .r-card { margin-top: var(--pm-s4); }
+    .r-card .r-head {
+      display: flex; align-items: center; gap: var(--pm-s2); margin-bottom: var(--pm-s3);
+    }
+    .r-card .r-head .name { font-size: 15.5px; font-weight: 800; color: var(--pm-ink-hi); }
+    .r-card .r-head .tm {
+      margin-left: auto; font-family: var(--pm-font-mono);
+      font-size: 11.5px; color: var(--pm-ink-low); font-weight: 700;
+    }
+    .r-card .r-head .done-chk {
+      color: var(--pm-success); display: none;
+    }
+    .r-card.filled .r-head .done-chk { display: inline-flex; }
+    .r-card.filled .r-head .done-chk svg { width: 18px; height: 18px; }
+
+    /* 키워드 칩 */
+    .kw-row {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--pm-s3);
+    }
+    .kw-row .kw {
+      font-size: 12.5px; font-weight: 700; color: var(--pm-ink);
+      background: var(--pm-surface-2); border: none;
+      padding: 6px 11px; border-radius: 999px;
+    }
+    .kw-row .kw:active { background: var(--pm-cyan-soft); color: var(--pm-cyan-deep); }
+
+    /* 입력창 */
+    .r-field {
+      background: var(--pm-bg-2); border: 1px solid transparent;
+      border-radius: var(--pm-r); padding: 12px 14px;
+      transition: border-color var(--pm-dur-fast), background var(--pm-dur-fast);
+    }
+    .r-field:focus-within { background: #fff; border-color: var(--pm-ink-hi); }
+    .r-field textarea {
+      width: 100%; border: none; outline: none; background: transparent; resize: none;
+      font-family: inherit; font-size: 14.5px; line-height: 1.6; color: var(--pm-ink-hi);
+      min-height: 76px; font-weight: 500;
+    }
+    .r-field textarea::placeholder { color: var(--pm-ink-dim); font-weight: 500; }
+
+    .r-tools { display: flex; align-items: center; justify-content: space-between; margin-top: var(--pm-s3); }
+    .ai-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12.5px; font-weight: 700; color: var(--pm-violet);
+      background: var(--pm-violet-soft); border: none;
+      padding: 8px 13px; border-radius: 999px;
+    }
+    .ai-btn:active { transform: scale(.97); }
+    .ai-btn svg { width: 14px; height: 14px; }
+    .ai-btn:disabled { opacity: .5; }
+    .char-n { font-size: 11.5px; color: var(--pm-ink-dim); font-family: var(--pm-font-mono); font-weight: 600; }
+
+    /* 저장 도크 (하단 고정) */
+    .save-dock {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+      padding: 12px var(--pm-content-x) calc(12px + env(safe-area-inset-bottom, 0));
+      background: rgba(255,255,255,.92); backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--pm-line);
+    }
+    .save-dock .reward { text-align: center; font-size: 11.5px; color: var(--pm-ink-low); margin-bottom: 8px; font-weight: 600; }
+    .save-dock .reward b { color: var(--pm-cyan-deep); }
+    /* 하단 도크 높이만큼 본문 여백 (탭바 대신 도크 사용) */
+    body { padding-bottom: 128px; }
+  </style>
+</head>
+<body data-page="report" class="no-tabs">
+  <div class="pm-page">
+
+    <!-- HEADER -->
+    <header class="pm-header">
+      <div class="pm-header-left">
+        <a href="lobby.html" class="pm-iconbtn" aria-label="뒤로">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+        </a>
+        <span class="pm-header-title">오늘의 리포트</span>
+      </div>
+    </header>
+
+    <div class="pm-content">
+
+      <section class="intro">
+        <h1>오늘 뭘 배웠는지<br>한 줄씩 적어볼까?</h1>
+        <p>미션마다 짧게 적으면 돼요. 막히면 AI가 도와줘요.</p>
+        <span class="prog" id="prog">0 / 2 작성</span>
+      </section>
+
+      <section class="pm-section" style="padding-top: var(--pm-s3)" id="cards"></section>
+
+    </div>
+
+    <!-- 저장 도크 -->
+    <div class="save-dock">
+      <div class="reward">리포트를 저장하면 <b>+10P</b> · 오늘 첫 리포트면 <b>+20P</b></div>
+      <button class="pm-btn primary block" id="btn-save">저장하기</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const MISSIONS = [
+      { ref:'m1', name:'엔트리 게임 만들기', tm:'15:30',
+        kws:['어려웠어요','재미있었어요','처음 해봤어요','성공했어요'],
+        ai:'엔트리로 좌우로 움직이는 게임을 만들었다. 충돌 판정이 어려웠는데 스프라이트가 겹칠 때를 조건으로 잡아서 해결했다.' },
+      { ref:'m2', name:'파이썬 함수 응용', tm:'16:20',
+        kws:['헷갈렸어요','이해했어요','더 하고 싶어요','뿌듯해요'],
+        ai:'함수로 반복되는 코드를 하나로 묶었다. 매개변수에 값을 넘기는 게 처음엔 헷갈렸는데 예제를 두 번 따라 하니 감이 왔다.' },
+    ];
+
+    const cardsEl = document.getElementById('cards');
+    const progEl = document.getElementById('prog');
+
+    cardsEl.innerHTML = MISSIONS.map((m, i) => `
+      <article class="pm-card r-card" data-i="${i}">
+        <div class="r-head">
+          <span class="name">${m.name}</span>
+          <span class="done-chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span>
+          <span class="tm">${m.tm}</span>
+        </div>
+        <div class="kw-row">
+          ${m.kws.map(k => `<button class="kw" data-i="${i}" data-kw="${k}">${k}</button>`).join('')}
+        </div>
+        <div class="r-field">
+          <textarea data-i="${i}" placeholder="오늘 이 미션에서 배운 걸 적어보세요"></textarea>
+        </div>
+        <div class="r-tools">
+          <button class="ai-btn" data-i="${i}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/></svg>
+            AI 코파일럿 초안
+          </button>
+          <span class="char-n" data-i="${i}">0자</span>
+        </div>
+      </article>
+    `).join('');
+
+    function updateProgress() {
+      let filled = 0;
+      MISSIONS.forEach((m, i) => {
+        const ta = cardsEl.querySelector(`textarea[data-i="${i}"]`);
+        const card = cardsEl.querySelector(`.r-card[data-i="${i}"]`);
+        const n = ta.value.trim().length;
+        cardsEl.querySelector(`.char-n[data-i="${i}"]`).textContent = n + '자';
+        const ok = n >= 5;
+        card.classList.toggle('filled', ok);
+        if (ok) filled++;
+      });
+      progEl.textContent = `${filled} / ${MISSIONS.length} 작성`;
+      return filled;
+    }
+
+    // 키워드 칩 → 입력창에 삽입
+    cardsEl.querySelectorAll('.kw').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const i = chip.dataset.i;
+        const ta = cardsEl.querySelector(`textarea[data-i="${i}"]`);
+        const sep = ta.value && !/\s$/.test(ta.value) ? ' ' : '';
+        ta.value += sep + chip.dataset.kw + ' ';
+        ta.focus();
+        updateProgress();
+      });
+    });
+
+    // AI 초안
+    cardsEl.querySelectorAll('.ai-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = btn.dataset.i;
+        const ta = cardsEl.querySelector(`textarea[data-i="${i}"]`);
+        btn.disabled = true; btn.style.opacity = '.5';
+        const original = btn.innerHTML;
+        btn.innerHTML = '작성 중…';
+        setTimeout(() => {
+          ta.value = MISSIONS[i].ai;
+          btn.disabled = false; btn.style.opacity = '';
+          btn.innerHTML = original;
+          updateProgress();
+          pmToast('AI 초안이 들어갔어요 · 내 말로 고쳐도 좋아요');
+        }, 700);
+      });
+    });
+
+    cardsEl.querySelectorAll('textarea').forEach(ta => {
+      ta.addEventListener('input', () => {
+        ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px';
+        updateProgress();
+      });
+    });
+
+    document.getElementById('btn-save').addEventListener('click', () => {
+      const filled = updateProgress();
+      if (filled === 0) { pmToast('한 개라도 적어야 저장할 수 있어요'); return; }
+      pmSheet({
+        title: '리포트 저장 완료 🎉',
+        desc: `${filled}개 미션 리포트를 저장했어요. +10P 적립!\n연구실 노트에서 다시 볼 수 있어요.`,
+        actions: [
+          { label: '연구실에서 보기', style: 'primary', onClick: () => location.href = 'lab.html' },
+          { label: '로비로', style: 'ghost', onClick: () => location.href = 'lobby.html' },
+        ],
+      });
+    });
+
+    updateProgress();
+  </script>
+</body>
+</html>

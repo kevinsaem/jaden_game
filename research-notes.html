@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="/assets/mobile.css">
+<script defer src="/assets/mobile.js"></script>
+<title>전체 연구노트 · 케빈샘AI코딩학원</title>
+<meta name="description" content="수강권별로 묶은 회차별 연구노트 전체 목록">
+<link rel="icon" type="image/png" href="/assets/favicon/favicon.png">
+<link rel="apple-touch-icon" href="/assets/favicon/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/shell.css">
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{min-height:100%}
+
+/* ===== 라이트 톤 변수 (lab.html / wallet 과 동일) ===== */
+body.notes-light{
+  --ink-hi:#1F1F23;
+  --ink:#2A2A2E;
+  --ink-low:#6B6B72;
+  --ink-dim:#9A9A9F;
+  --line:#ECE6D6;
+  --line-2:#E8E2D2;
+  --line-3:#D6CFB8;
+  --cyan:#D4A852;
+  --cyan-soft:#E6CE9A;
+  --cyan-deep:#B8943C;
+  --gold:#B8943C;
+  --soft-cyan:#A8D5D0;
+  --paper:#FFFFFF;
+  --paper-warm:#FBF8F1;
+}
+body.notes-light{
+  background:linear-gradient(180deg,#F7F4EC 0%,#FCFAF3 100%) !important;
+  color:var(--ink);
+  font-family:'Pretendard',sans-serif;
+}
+.tnum{font-variant-numeric:tabular-nums; font-family:'JetBrains Mono',monospace}
+
+/* ===== 헤더 (wallet/points.html 과 동일 패턴) ===== */
+.l-top{position:relative;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:18px clamp(24px,3vw,52px);max-width:1700px;margin:0 auto;width:100%;gap:24px;
+  background:rgba(255,255,255,.78); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  border-bottom:1px solid #ECE6D6;}
+.l-top .left{display:flex;align-items:center;gap:32px}
+.l-top .brand{display:flex;align-items:center;gap:14px;text-decoration:none}
+.l-top .brand .mark{width:42px;height:46px;display:grid;place-items:center;background:linear-gradient(135deg,#F7EFD8,#EDE3C0);border:1px solid #D6CFB8;color:#B8943C;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font-weight:800;font-size:16px}
+.l-top .brand .name b{font-size:15px;letter-spacing:.1em;color:var(--ink-hi);display:block;line-height:1.15;font-weight:800}
+.l-top .brand .name span{font-size:10.5px;letter-spacing:.46em;color:var(--ink-low)}
+.gnb{display:flex;align-items:center;gap:6px}
+.gnb a{font-family:'Teko',sans-serif;font-size:15px;letter-spacing:.32em;padding:9px 16px;color:#6B6B72;border-radius:3px;text-decoration:none;transition:color .15s,background .15s}
+.gnb a:hover{color:#1F1F23;background:rgba(212,168,82,.08)}
+.gnb a.on{color:#B8943C;background:rgba(212,168,82,.10);box-shadow:inset 0 0 0 1px rgba(212,168,82,.45)}
+
+.l-top .right{display:flex;align-items:center;gap:14px}
+.greet{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding-right:14px;border-right:1px solid #E8E2D2}
+.greet .hi{font-size:15px;color:#2A2A2E;font-weight:500;line-height:1.2}
+.greet .hi .who{color:#1F1F23;font-weight:700}
+.greet .meta{display:flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#6B6B72;letter-spacing:.16em}
+.greet .meta .sep{opacity:.5}
+.greet .meta .role{color:#B8943C}
+
+.cur{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;background:rgba(255,255,255,.88);border:1px solid #E8E2D2;border-radius:3px;font-family:'JetBrains Mono',monospace;text-decoration:none;cursor:pointer;transition:border-color .15s,background .15s,transform .12s}
+.cur:hover{border-color:#D4A852;background:#FFFFFF;transform:translateY(-1px)}
+.cur svg{width:15px;height:15px;flex-shrink:0}
+.cur .v{font-size:15px;font-weight:700;color:#1F1F23}
+.cur .lab{font-size:11px;letter-spacing:.18em;color:#9A8C66}
+.cur.p{color:#B8943C} .cur.p svg{color:#B8943C}
+.cur.c{color:#B58A55} .cur.c svg{color:#B58A55}
+.cur.w{color:#C97A7A} .cur.w svg{color:#C97A7A}
+.iconbtn{width:36px;height:36px;display:grid;place-items:center;border:1px solid #E8E2D2;border-radius:3px;color:#6B6B72;background:#FFFFFF;cursor:pointer;transition:color .15s,border-color .15s}
+.iconbtn:hover{color:#B8943C;border-color:#D4A852}
+@media (max-width:900px){.greet{display:none}}
+
+/* ===== 본문 ===== */
+.n-wrap{max-width:1100px; margin:0 auto; padding:28px clamp(20px,3vw,52px) 60px}
+
+.back-link{display:inline-flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.16em;color:#6B6B72;text-decoration:none;margin-bottom:14px;transition:color .15s}
+.back-link:hover{color:#B8943C}
+.back-link::before{content:"◀"; font-size:10px}
+
+/* 페이지 헤더 */
+.page-head{
+  display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;
+  margin-bottom:22px;
+}
+.page-head .ttl{
+  font-family:'Teko',sans-serif; font-weight:700;
+  font-size:38px; letter-spacing:.06em; color:#1F1F23; line-height:1;
+}
+.page-head .sub{
+  font-family:'JetBrains Mono',monospace; font-size:12.5px;
+  color:#9A8C66; letter-spacing:.14em;
+}
+
+/* 그룹 카드 (수강권 단위) */
+.group{
+  background:#FFFFFF;
+  border:1px solid #E8E2D2;
+  border-radius:6px;
+  margin-top:18px;
+  overflow:hidden;
+}
+.group .g-head{
+  display:flex; align-items:center; flex-wrap:wrap; gap:12px;
+  padding:18px 22px;
+  background:#FBF8F1;
+  border-bottom:1px solid #ECE6D6;
+}
+.group .g-head .pkg{
+  font-family:'Teko',sans-serif; font-weight:700;
+  font-size:20px; letter-spacing:.06em; color:#1F1F23;
+}
+.group .g-head .range{
+  font-family:'JetBrains Mono',monospace; font-size:12px;
+  color:#6B6B72; letter-spacing:.06em;
+}
+.group .g-head .sep{ color:#D6CFB8 }
+.group .g-head .prog{
+  margin-left:auto;
+  display:inline-flex; align-items:center; gap:8px;
+  padding:5px 12px;
+  background:linear-gradient(135deg,#F7EFD8,#EDE3C0);
+  border:1px solid #D6CFB8; border-radius:3px;
+  color:#B8943C;
+  font-family:'JetBrains Mono',monospace; font-size:12px;
+  font-weight:700; letter-spacing:.08em;
+}
+
+/* 노트 리스트 */
+.note-items{ display:flex; flex-direction:column }
+.note-item{
+  display:flex; align-items:flex-start; gap:14px;
+  padding:14px 22px;
+  border-bottom:1px solid #F4EFE0;
+  cursor:pointer;
+  background:#FFFFFF;
+  transition:background .15s;
+  text-decoration:none;
+  color:inherit;
+}
+.note-item:last-child{ border-bottom:none }
+.note-item:hover{ background:#FCFAF3 }
+.note-item .marker{
+  flex-shrink:0; width:42px; height:42px;
+  display:grid; place-items:center;
+  background:linear-gradient(135deg,#F7EFD8,#EDE3C0);
+  border:1px solid #D6CFB8; border-radius:3px;
+  color:#B8943C;
+  font-family:'Teko',sans-serif; font-size:18px; font-weight:700; letter-spacing:.04em;
+}
+.note-item .info{ flex:1; min-width:0; display:flex; flex-direction:column; gap:5px }
+.note-item .info .line1{
+  display:flex; align-items:center; flex-wrap:wrap; gap:8px;
+  font-size:13px; color:#2A2A2E;
+}
+.note-item .info .line1 .date{
+  font-family:'JetBrains Mono',monospace; font-weight:700; color:#1F1F23;
+}
+.note-item .info .line1 .sep{ color:#D6CFB8 }
+.note-item .info .line1 .num{
+  font-family:'Teko',sans-serif; font-size:14px; letter-spacing:.14em;
+  color:#B8943C; font-weight:600;
+}
+.note-item .info .line1 .miss{
+  font-family:'JetBrains Mono',monospace; font-size:11.5px;
+  color:#6B6B72; letter-spacing:.06em;
+}
+.note-item .info .line1 .rep-yes{
+  font-family:'JetBrains Mono',monospace; font-size:11px;
+  color:#3D7A4F; letter-spacing:.08em;
+  padding:2px 6px; background:rgba(74,162,103,.12);
+  border:1px solid rgba(74,162,103,.32); border-radius:2px;
+}
+.note-item .info .line1 .rep-no{
+  font-family:'JetBrains Mono',monospace; font-size:11px;
+  color:#9A8C66; letter-spacing:.08em;
+  padding:2px 6px; background:#F4EFE0;
+  border:1px solid #E8E2D2; border-radius:2px;
+}
+.note-item .info .preview{
+  font-size:12.5px; color:#6B6B72; line-height:1.55;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font-style:italic;
+}
+.note-item .chev{ color:#B8943C; font-size:14px; padding-top:11px; flex-shrink:0 }
+
+/* 빈 상태 */
+.empty{
+  margin-top:24px;
+  padding:60px 22px; text-align:center;
+  background:#FFFFFF; border:1px solid #E8E2D2; border-radius:6px;
+}
+.empty .glyph{
+  font-family:'Teko',sans-serif; font-size:46px;
+  color:#D6CFB8; margin-bottom:10px; letter-spacing:.16em;
+}
+.empty .ttl{ color:#1F1F23; font-size:17px; font-weight:600; margin-bottom:6px }
+.empty .desc{ font-size:13.5px; color:#6B6B72; margin-bottom:18px }
+.empty .back{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:11px 22px;
+  background:rgba(212,168,82,.12); color:#B8943C;
+  border:1px solid rgba(212,168,82,.45); border-radius:3px;
+  font-family:'Teko',sans-serif; font-size:13px; letter-spacing:.3em; font-weight:700;
+  text-decoration:none; transition:background .15s;
+}
+.empty .back:hover{ background:rgba(212,168,82,.22) }
+
+.loading{
+  margin-top:24px; padding:48px 22px; text-align:center;
+  font-size:13px; color:#9A8C66;
+}
+
+@media (max-width:640px){
+  .page-head .ttl{ font-size:30px }
+  .group .g-head{ padding:14px 16px }
+  .group .g-head .prog{ margin-left:0 }
+  .note-item{ padding:12px 16px; gap:10px }
+  .note-item .marker{ width:36px; height:36px; font-size:15px }
+}
+
+/* 푸터 라이트 톤 */
+.shell-footer{
+  background:rgba(255,255,255,.65);
+  border-top:1px solid #E8E2D2;
+  color:#6B6B72;
+}
+.shell-footer .sys{ color:#6B6B72 }
+.shell-footer .sys::before{ background:#D4A852; box-shadow:0 0 8px rgba(212,168,82,.55) }
+.shell-footer .pipe{ background:#E8E2D2 }
+.shell-footer .brand-mini{ color:#1F1F23 }
+.shell-footer .info{ color:#6B6B72 }
+.shell-footer a.info:hover{ color:#B8943C }
+.shell-footer .copy{ color:#9A9A9F }
+@media (max-width:760px){
+  .shell-footer{ display:none !important; }
+}
+</style>
+</head>
+<body class="notes-light" x-data="researchNotes()" x-init="boot()">
+
+<svg class="defs" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
+<symbol id="i-coin" viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="currentColor" opacity=".18"/><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="12" y="15.5" font-size="8" font-weight="800" text-anchor="middle" fill="currentColor">★</text></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+</defs></svg>
+
+<!-- ===== 헤더 ===== -->
+<header class="l-top">
+  <div class="left">
+    <a href="/lobby.html" class="brand">
+      <span class="mark">◈</span>
+      <div class="name"><b>케빈샘AI코딩학원</b><span>KEVINSAEM · THE GAME</span></div>
+    </a>
+    <nav class="gnb">
+      <a href="/lobby.html">로비</a>
+      <a href="/mission-dogfight.html">미션</a>
+      <a href="/plaza.html">메이커 광장</a>
+      <a href="/lab.html" class="on">나의 연구실</a>
+    </nav>
+  </div>
+  <div class="right">
+    <div class="greet" x-show="user.name">
+      <div class="hi">안녕, <span class="who" x-text="user.nickname || user.name"></span></div>
+      <div class="meta">
+        <span x-show="user.grade" x-text="user.grade"></span>
+        <span x-show="user.grade" class="sep">·</span>
+        <span class="role">학생</span>
+      </div>
+    </div>
+    <a class="cur p" href="/wallet/points.html" title="활동 포인트"><svg><use href="#i-coin"/></svg><span class="v tnum" x-text="fmt(w.P)"></span><span class="lab">P</span></a>
+    <a class="cur c" href="/wallet/materials.html" title="재료비"><svg><use href="#i-coin"/></svg><span class="v tnum" x-text="fmt(w.C)"></span><span class="lab">C</span></a>
+    <a class="cur w" href="javascript:void(0)" onclick="alert('곧 오픈됩니다 — 수익/교환권 시스템 준비 중')" title="수익 (준비중)"><svg><use href="#i-coin"/></svg><span class="v tnum" x-text="fmt(w.W)"></span><span class="lab">W</span></a>
+    <button class="iconbtn" aria-label="로그아웃" title="로그아웃" @click="logout()"><svg width="16" height="16"><use href="#i-gear"/></svg></button>
+  </div>
+</header>
+
+<!-- ===== 본문 ===== -->
+<div class="n-wrap">
+
+  <a class="back-link" href="/lab.html">나의 연구실로</a>
+
+  <div class="page-head">
+    <h1 class="ttl">전체 연구노트</h1>
+    <span class="sub" x-show="total>0" x-text="`총 ${total}건`"></span>
+  </div>
+
+  <!-- 로딩 -->
+  <template x-if="loading">
+    <div class="loading">불러오는 중…</div>
+  </template>
+
+  <!-- 빈 상태 -->
+  <template x-if="!loading && groups.length===0">
+    <div class="empty">
+      <div class="glyph">◇</div>
+      <div class="ttl">아직 연구노트가 없어요</div>
+      <div class="desc">수업이 끝난 뒤 리포트를 작성하면 회차별로 여기에 모입니다.</div>
+      <a class="back" href="/lab.html">나의 연구실로</a>
+    </div>
+  </template>
+
+  <!-- 그룹 목록 -->
+  <template x-for="(g, gi) in groups" :key="g.enrollment_id || gi">
+    <section class="group">
+      <div class="g-head">
+        <span class="pkg" x-text="g.package_name || `수강권 #${g.enrollment_id||(gi+1)}`"></span>
+        <span class="range" x-show="g.start_date || g.end_date"
+              x-text="`(${dateShort(g.start_date)} ~ ${dateShort(g.end_date)})`"></span>
+        <span class="prog" x-show="g.total_count!=null">
+          <span x-text="`${g.completed_count||0}/${g.total_count||0} 회차`"></span>
+        </span>
+      </div>
+      <div class="note-items">
+        <template x-if="!Array.isArray(g.items) || g.items.length===0">
+          <div style="padding:24px 22px; text-align:center; color:#9A8C66; font-size:13px">
+            이 수강권에는 작성된 노트가 없어요
+          </div>
+        </template>
+        <template x-for="(it, ii) in (g.items||[])" :key="it.session_id || ii">
+          <a class="note-item" :href="`/lab.html?note=${encodeURIComponent(it.session_id)}`">
+            <div class="marker" x-text="it.session_number || '?'"></div>
+            <div class="info">
+              <div class="line1">
+                <span class="date" x-text="dateFull(it.session_date)"></span>
+                <span class="sep">·</span>
+                <span class="num" x-text="`${it.session_number||'?'}회차`"></span>
+                <span class="sep" x-show="it.mission_count!=null">·</span>
+                <span class="miss" x-show="it.mission_count!=null"
+                      x-text="`미션 ${it.mission_count||0}`"></span>
+                <span class="rep-yes" x-show="it.has_report">리포트 ✓</span>
+                <span class="rep-no" x-show="!it.has_report">미작성</span>
+              </div>
+              <template x-if="it.preview">
+                <div class="preview" x-text="`“${it.preview}”`"></div>
+              </template>
+            </div>
+            <span class="chev">▸</span>
+          </a>
+        </template>
+      </div>
+    </section>
+  </template>
+
+</div>
+
+<!-- ===== 푸터 ===== -->
+<footer class="shell-footer">
+  <div class="left">
+    <span class="sys">SYSTEM · ONLINE</span>
+    <span class="pipe"></span>
+    <span class="brand-mini">케빈샘AI코딩학원</span>
+    <span class="pipe"></span>
+    <span class="info">경기도 안산시 단원구 선부로 183 화성프라자 1837</span>
+  </div>
+  <div class="right">
+    <a href="tel:0507-1307-9398" class="info">TEL · 0507-1307-9398</a>
+    <span class="pipe"></span>
+    <a href="mailto:kevin@kevinsaem.com" class="info">kevin@kevinsaem.com</a>
+    <span class="pipe"></span>
+    <a href="https://www.kevinsaem.com" target="_blank" rel="noopener" class="info">kevinsaem.com ↗</a>
+    <span class="pipe"></span>
+    <span class="copy">© 2026 케빈샘코딩전문학원 · ALL RIGHTS RESERVED</span>
+  </div>
+</footer>
+
+<script>
+function researchNotes(){return{
+  user:{ id:null, name:'', nickname:'', grade:'' },
+  w:{P:0,C:0,W:0},
+  loading:true,
+  groups:[],
+  total:0,
+
+  async boot(){
+    try{
+      const me = await this.api('/api/auth/me');
+      if(me){ this.user = { id:me.id, name:me.name, nickname:me.nickname||'', grade:me.grade||'' }; }
+    }catch(e){
+      if(e?.status===401){ location.href='/'; return; }
+    }
+    try{
+      const data = await this.api('/api/game/lobby');
+      if(data){ this.w.P=data.balance_p||0; this.w.C=data.balance_c||0; this.w.W=data.balance_w||0; }
+    }catch(_){}
+    try{
+      const resp = await this.api('/api/lab/research-notes/list');
+      if(resp){
+        this.groups = Array.isArray(resp.groups) ? resp.groups : [];
+        this.total = resp.total_notes || 0;
+      }
+    }catch(e){
+      if(e?.status===401){ location.href='/'; return; }
+      // 그 외는 빈 상태로
+    }finally{
+      this.loading = false;
+    }
+  },
+
+  async api(path, opts={}){
+    const r = await fetch(path, {
+      method:opts.method||'GET',
+      credentials:'same-origin',
+      headers: opts.body?{'Content-Type':'application/json'}:undefined,
+      body: opts.body?JSON.stringify(opts.body):undefined
+    });
+    if(!r.ok){ const e=new Error('http'); e.status=r.status; throw e; }
+    return r.json();
+  },
+
+  fmt(n){ return (n||0).toLocaleString() },
+
+  dateFull(d){
+    if(!d) return '';
+    try{
+      const dt = new Date(d + 'T00:00:00');
+      if(isNaN(dt.getTime())) return d;
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth()+1).padStart(2,'0');
+      const day = String(dt.getDate()).padStart(2,'0');
+      return `${y}.${m}.${day}`;
+    }catch(_){ return d }
+  },
+
+  dateShort(d){
+    if(!d) return '';
+    try{
+      const dt = new Date(d + 'T00:00:00');
+      if(isNaN(dt.getTime())) return d;
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth()+1).padStart(2,'0');
+      const day = String(dt.getDate()).padStart(2,'0');
+      return `${y}.${m}.${day}`;
+    }catch(_){ return d }
+  },
+
+  async logout(){
+    if(!confirm('로그아웃 할까요?')) return;
+    try{ await this.api('/api/auth/logout',{method:'POST'}); }catch(_){}
+    location.href='/';
+  }
+}}
+</script>
+</body>
+</html>

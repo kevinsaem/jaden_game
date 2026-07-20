@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e1a24"/>
+      <stop offset="1" stop-color="#050810"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="40%" r="55%">
+      <stop offset="0" stop-color="#3FD7C9" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#3FD7C9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="340" fill="url(#bg)"/>
+  <circle cx="300" cy="150" r="220" fill="url(#glow)"/>
+  <!-- 다트 과녁 -->
+  <g transform="translate(300,170)" fill="none" stroke-width="4">
+    <circle r="105" stroke="rgba(255,255,255,0.15)"/>
+    <circle r="82"  stroke="#3FD7C9" fill="rgba(63,215,201,0.06)"/>
+    <circle r="58"  stroke="#3FD7C9" fill="rgba(63,215,201,0.12)"/>
+    <circle r="34"  stroke="#F4C430" fill="rgba(244,196,48,0.15)"/>
+    <circle r="12"  fill="#F4C430"/>
+    <!-- 조준선 -->
+    <line x1="-120" y1="0" x2="-105" y2="0" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+    <line x1="105"  y1="0" x2="120"  y2="0" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+    <line x1="0" y1="-120" x2="0" y2="-105" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+    <line x1="0" y1="105"  x2="0" y2="120"  stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+  </g>
+  <!-- 화살 (박힘) -->
+  <g transform="translate(300,170) rotate(-25)">
+    <line x1="-90" y1="0" x2="-4" y2="0" stroke="#F4C430" stroke-width="3"/>
+    <polygon points="-4 -6 4 0 -4 6" fill="#F4C430"/>
+    <polygon points="-96 -8 -84 0 -96 8" fill="rgba(255,255,255,0.6)"/>
+  </g>
+</svg>

@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>성장 · 케빈샘 학습</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.19/index.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+  <style>
+    body.loading .after-load { visibility: hidden; }
+    .skeleton { display: none; }
+    body.loading .skeleton { display: block; padding: var(--pm-s6) 0; color: var(--pm-ink-dim); font-size: 14px; text-align: center; }
+
+    /* 프로필 카드 */
+    .prof { display: flex; align-items: center; gap: 16px; padding: var(--pm-s5); }
+    .prof .ava { width: 60px; height: 60px; flex-shrink: 0; border-radius: 50%;
+      background: linear-gradient(135deg,#14A19A,var(--pm-cyan)); display: grid; place-items: center;
+      color: #fff; font-size: 26px; font-weight: 800; }
+    .prof .info { flex: 1; min-width: 0; }
+    .prof .nm { font-size: 19px; font-weight: 800; letter-spacing: -.01em; color: var(--pm-ink-hi); }
+    .prof .meta { display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .prof .streak { font-size: 12.5px; color: var(--pm-ink-low); font-weight: 600; margin-top: 7px; }
+    .prof .streak b { color: var(--pm-cyan-deep); font-family: var(--pm-font-mono); }
+
+    /* 진행 카드 공통 */
+    .goal-card { padding: var(--pm-s5); }
+    .goal-card + .goal-card { margin-top: var(--pm-s3); }
+    .goal-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+    .goal-t { font-size: 14px; font-weight: 700; color: var(--pm-ink-hi); }
+    .goal-v { font-family: var(--pm-font-mono); font-size: 14px; font-weight: 700; color: var(--pm-ink-hi); }
+    .goal-v .u { color: var(--pm-ink-low); font-weight: 600; font-size: 12px; }
+    .goal-msg { font-size: 12.5px; color: var(--pm-ink-low); font-weight: 500; margin-top: 10px; }
+    .goal-msg b { color: var(--pm-cyan-deep); font-family: var(--pm-font-mono); }
+
+    /* 자산 요약 */
+    .asset-card { padding: 4px var(--pm-s5); }
+    .asset-row { display: flex; align-items: center; gap: 14px; padding: 15px 0; border-bottom: 1px solid var(--pm-line); }
+    .asset-row:last-child { border-bottom: none; }
+    .asset-ic { width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 15px; }
+    .asset-ic.p { background: var(--pm-cyan-soft); color: var(--pm-cyan-deep); }
+    .asset-ic.c { background: var(--pm-gold-soft); color: var(--pm-gold-deep); }
+    .asset-ic.w { background: var(--pm-violet-soft); color: var(--pm-violet); }
+    .asset-body { flex: 1; min-width: 0; }
+    .asset-nm { font-size: 14.5px; font-weight: 700; color: var(--pm-ink-hi); }
+    .asset-sub { font-size: 11.5px; color: var(--pm-ink-low); margin-top: 2px; font-weight: 500; }
+    .asset-val { font-family: var(--pm-font-mono); font-size: 17px; font-weight: 800; color: var(--pm-ink-hi); }
+    .asset-val .u { font-size: 12px; color: var(--pm-ink-low); font-weight: 700; margin-left: 1px; }
+    .asset-go { color: var(--pm-ink-dim); font-size: 20px; margin-left: 4px; }
+  </style>
+</head>
+<body data-page="grow" class="loading">
+  <div class="pm-page">
+
+    <header class="pm-header">
+      <div class="pm-header-left">
+        <span class="pm-header-title">성장 기록</span>
+      </div>
+    </header>
+
+    <div class="pm-content">
+      <div class="skeleton">불러오는 중…</div>
+
+      <div class="after-load">
+        <!-- 프로필 -->
+        <section class="pm-section">
+          <div class="pm-card prof">
+            <div class="ava" id="ava">·</div>
+            <div class="info">
+              <div class="nm" id="nm">···</div>
+              <div class="meta" id="meta"></div>
+              <div class="streak" id="streak"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 오늘의 활동 목표 -->
+        <section class="pm-section" style="padding-top:0">
+          <div class="pm-card goal-card">
+            <div class="goal-head">
+              <span class="goal-t">오늘의 활동 목표</span>
+              <span class="goal-v" id="goal-v">0 <span class="u">/ 50P</span></span>
+            </div>
+            <span class="pm-progress"><i id="goal-bar" style="width:0%"></i></span>
+            <div class="goal-msg" id="goal-msg"></div>
+          </div>
+
+          <!-- 티어 진행 -->
+          <div class="pm-card goal-card">
+            <div class="goal-head">
+              <span class="goal-t" id="tier-t">티어</span>
+              <span class="goal-v" id="tier-v"></span>
+            </div>
+            <span class="pm-progress gold"><i id="tier-bar" style="width:0%"></i></span>
+            <div class="goal-msg" id="tier-msg"></div>
+          </div>
+        </section>
+
+        <!-- 포인트 버는 법 진입 -->
+        <section class="pm-section" style="padding-top:0">
+          <a href="point-guide.html" style="display:flex;align-items:center;gap:12px;padding:13px 15px;background:var(--pm-cyan-soft);border-radius:var(--pm-r);text-decoration:none">
+            <span style="font-size:20px">⭐</span>
+            <span style="flex:1;min-width:0">
+              <span style="display:block;font-size:14px;font-weight:800;color:var(--pm-cyan-deep)">포인트 버는 법</span>
+              <span style="display:block;font-size:11.5px;color:var(--pm-cyan-deep);opacity:.8;font-weight:600;margin-top:1px">무엇을 하면 포인트를 받나요?</span>
+            </span>
+            <span style="color:var(--pm-cyan-deep);font-size:18px;opacity:.7">›</span>
+          </a>
+        </section>
+
+        <!-- 자산 요약 -->
+        <section class="pm-section" style="padding-top:0">
+          <div class="pm-sec-head"><span class="label">내 자산</span><span class="more">쇼핑에서 자세히</span></div>
+          <div class="pm-card asset-card">
+            <a class="asset-row" href="wallet.html">
+              <span class="asset-ic p">P</span>
+              <span class="asset-body"><span class="asset-nm">활동 포인트</span><span class="asset-sub">학습하면 쌓여요</span></span>
+              <span class="asset-val" id="v-p">0<span class="u">P</span></span>
+              <span class="asset-go">›</span>
+            </a>
+            <a class="asset-row" href="wallet.html?tab=c">
+              <span class="asset-ic c">C</span>
+              <span class="asset-body"><span class="asset-nm">재료비</span><span class="asset-sub">수업 재료 예치금</span></span>
+              <span class="asset-val" id="v-c">0<span class="u">원</span></span>
+              <span class="asset-go">›</span>
+            </a>
+            <a class="asset-row" href="shop.html?tab=cash">
+              <span class="asset-ic w">W</span>
+              <span class="asset-body"><span class="asset-nm">캐시</span><span class="asset-sub">쇼핑에서 써요</span></span>
+              <span class="asset-val" id="v-w">0<span class="u">W</span></span>
+              <span class="asset-go">›</span>
+            </a>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- BOTTOM TABS -->
+    <nav class="pm-tabbar">
+      <a href="lobby.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+        홈
+      </a>
+      <a href="plaza.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 14l5-4 4 3 4-4 5 4"/></svg>
+        광장
+      </a>
+      <a href="lab.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h9l5 5v13"/><path d="M14 3v6h6"/></svg>
+        연구실
+      </a>
+      <a href="grow.html" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M17 8h4v4"/></svg>
+        성장
+      </a>
+      <a href="shop.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 11a2 2 0 0 1-2 1.8H9A2 2 0 0 1 7 19L6 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>
+        쇼핑
+      </a>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+    const nf = (n) => (Number(n) || 0).toLocaleString();
+
+    async function api(path) {
+      const r = await fetch(path, { credentials: 'same-origin' });
+      if (r.status === 401 || r.status === 403) { location.replace('login.html'); throw new Error('unauth'); }
+      return r;
+    }
+
+    function render(lobby) {
+      const display = lobby.nickname || lobby.user_name || '학생';
+      $('#ava').textContent = display.slice(0, 1);
+      $('#nm').textContent = display;
+
+      // 티어 칩 + 학년 칩
+      const meta = $('#meta');
+      meta.innerHTML = '';
+      const t = lobby.tier;
+      if (t) {
+        const chip = document.createElement('span');
+        chip.className = 'pm-tier' + (t.key === 'gold' || t.key === 'platinum' || t.key === 'diamond' ? ' gold' : '');
+        chip.textContent = t.name_ko || t.label;
+        meta.appendChild(chip);
+      }
+      if (lobby.grade) {
+        const g = document.createElement('span');
+        g.className = 'pm-chip';
+        g.textContent = lobby.grade;
+        meta.appendChild(g);
+      }
+
+      // 연속 학습
+      $('#streak').innerHTML = lobby.streak_days > 0
+        ? `<b>${lobby.streak_days}</b>일 연속 학습 중이에요`
+        : '오늘부터 다시 시작해요';
+
+      // 오늘의 활동 목표
+      const goal = lobby.daily_goal_p || 50;
+      const today = lobby.today_p || 0;
+      const goalPct = Math.min(100, Math.round(today / goal * 100));
+      $('#goal-v').innerHTML = `${today} <span class="u">/ ${goal}P</span>`;
+      $('#goal-bar').style.width = goalPct + '%';
+      $('#goal-msg').innerHTML = today >= goal
+        ? '오늘 목표를 달성했어요! 잘했어요 🎉'
+        : `목표까지 <b>${goal - today}P</b> 남았어요`;
+
+      // 티어 진행 — '평생 번 P'(lifetime_p) 기준. 캐시로 바꿔 써도 등급 유지.
+      const lifeP = lobby.lifetime_p != null ? lobby.lifetime_p : lobby.balance_p;
+      if (t) {
+        $('#tier-t').textContent = (t.name_ko || t.label) + ' 티어';
+        if (t.next_label && t.next_min_p != null) {
+          const span = Math.max(1, t.next_min_p - (t.min_p || 0));
+          const got = Math.max(0, (lifeP || 0) - (t.min_p || 0));
+          const pct = Math.min(100, Math.round(got / span * 100));
+          $('#tier-v').innerHTML = `${nf(lifeP)} <span class="u">/ ${nf(t.next_min_p)}P</span>`;
+          $('#tier-bar').style.width = pct + '%';
+          $('#tier-msg').innerHTML = `${esc(t.next_label)}까지 <b>${nf(t.to_next)}P</b> 남았어요`;
+        } else {
+          $('#tier-v').innerHTML = `${nf(lifeP)}<span class="u">P</span>`;
+          $('#tier-bar').style.width = '100%';
+          $('#tier-msg').textContent = '최고 등급에 도달했어요 👑';
+        }
+      }
+
+      // 자산
+      $('#v-p').innerHTML = `${nf(lobby.balance_p)}<span class="u">P</span>`;
+      $('#v-c').innerHTML = `${nf(lobby.balance_c)}<span class="u">원</span>`;
+      $('#v-w').innerHTML = `${nf(lobby.balance_w)}<span class="u">W</span>`;
+    }
+
+    async function load() {
+      try {
+        const meR = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (!meR.ok) { location.replace('login.html'); return; }
+        const lobby = await (await api('/api/game/lobby')).json();
+        render(lobby);
+        document.body.classList.remove('loading');
+      } catch (e) {
+        if (String(e && e.message) !== 'unauth') {
+          document.body.classList.remove('loading');
+          $('.pm-content .after-load').innerHTML = '<div style="text-align:center;padding:40px 0;color:var(--pm-ink-low)">불러오지 못했어요. 새로고침 해주세요.</div>';
+        }
+      }
+    }
+    load();
+  </script>
+</body>
+</html>

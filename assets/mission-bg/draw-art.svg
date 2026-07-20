@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#20101a"/>
+      <stop offset="1" stop-color="#050810"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="35%" r="60%">
+      <stop offset="0" stop-color="#F4C430" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#F4C430" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="340" fill="url(#bg)"/>
+  <circle cx="310" cy="130" r="220" fill="url(#glow)"/>
+  <!-- 팔레트 (타원 + 엄지 구멍) -->
+  <g transform="translate(220,110)">
+    <path d="M0 30 Q0 0 45 -8 Q120 -20 160 20 Q180 40 160 60 Q145 74 130 68 Q116 62 115 76 Q112 100 78 108 Q40 116 12 92 Q-16 66 0 30 Z"
+          fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+    <circle cx="120" cy="52" r="12" fill="#0a0d14"/>
+    <!-- 물감 스팟들 -->
+    <circle cx="30" cy="20" r="9" fill="#3FD7C9"/>
+    <circle cx="60" cy="8" r="8" fill="#F4C430"/>
+    <circle cx="95" cy="18" r="9" fill="#FF6B6B"/>
+    <circle cx="45" cy="60" r="8" fill="#a596eb"/>
+    <circle cx="85" cy="85" r="7" fill="#3FD7C9"/>
+  </g>
+  <!-- 붓 -->
+  <g transform="translate(400,80) rotate(30)">
+    <rect x="0" y="0" width="6" height="60" fill="#F4C430"/>
+    <rect x="-2" y="60" width="10" height="14" fill="#3FD7C9"/>
+    <path d="M-4 74 Q3 88 10 74 L10 78 Q3 92 -4 78 Z" fill="rgba(63,215,201,0.6)"/>
+  </g>
+  <!-- 붓 스트로크 -->
+  <path d="M420 200 Q460 210 480 240 Q490 258 470 262"
+        fill="none" stroke="#3FD7C9" stroke-width="6" stroke-linecap="round" opacity="0.7"/>
+</svg>

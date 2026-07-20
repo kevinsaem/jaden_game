@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>포인트 버는 법 · 케빈샘 학습</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.19/index.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+  <style>
+    body.loading .after-load { visibility: hidden; }
+    .skeleton { display: none; }
+    body.loading .skeleton { display: block; padding: var(--pm-s7) 0; color: var(--pm-ink-dim); font-size: 14px; text-align: center; }
+    .pm-content { padding-bottom: calc(var(--pm-tab-h) + 28px); }
+
+    /* 뒤로 가기 헤더 */
+    .backbtn { display: grid; place-items: center; width: 32px; height: 32px; margin-left: -6px; border: none;
+      background: none; color: var(--pm-ink-hi); cursor: pointer; }
+    .backbtn svg { width: 22px; height: 22px; }
+
+    /* 내 포인트 요약 */
+    .pt-box { display: flex; align-items: center; justify-content: space-between;
+      background: var(--pm-cyan-soft); border-radius: 14px; padding: 15px 18px; margin-top: var(--pm-s4); }
+    .pt-lbl { font-size: 13.5px; font-weight: 700; color: var(--pm-cyan-deep); }
+    .pt-val { font-family: var(--pm-font-mono); font-size: 24px; font-weight: 800; color: var(--pm-cyan-deep); letter-spacing: -.01em; }
+    .pt-val .u { font-size: 14px; margin-left: 1px; }
+
+    .lead-copy { margin: var(--pm-s5) 0 var(--pm-s2); }
+    .lead-copy h2 { font-size: 18px; font-weight: 800; letter-spacing: -.02em; margin: 0 0 4px; color: var(--pm-ink-hi); }
+    .lead-copy p { margin: 0; font-size: 13px; color: var(--pm-ink-low); font-weight: 500; }
+
+    /* 규칙 리스트 */
+    .rules { display: flex; flex-direction: column; gap: 9px; }
+    .rrow { display: flex; align-items: center; gap: 12px; padding: 13px 14px; background: var(--pm-surface);
+      border: 1px solid var(--pm-line); border-radius: var(--pm-r); }
+    .rrow .ri { width: 40px; height: 40px; flex-shrink: 0; border-radius: 11px; background: var(--pm-cyan-soft);
+      display: grid; place-items: center; font-size: 20px; }
+    .rrow .rb { flex: 1; min-width: 0; }
+    .rrow .rn { display: block; font-size: 14.5px; font-weight: 700; color: var(--pm-ink-hi); line-height: 1.3; }
+    .rrow .rs { display: block; font-size: 11.5px; color: var(--pm-ink-low); font-weight: 600; margin-top: 2px; }
+    .rrow .rp { flex-shrink: 0; font-family: var(--pm-font-mono); font-size: 16px; font-weight: 800; color: var(--pm-cyan-deep); }
+    .rrow .rp .u { font-size: 11px; margin-left: 1px; opacity: .8; }
+
+    .empty { text-align: center; color: var(--pm-ink-low); font-size: 13.5px; font-weight: 500; padding: 40px 0; }
+
+    /* 하단 흐름 카드 */
+    .flowcard { margin-top: var(--pm-s6); background: var(--pm-bg-2); border-radius: var(--pm-r-lg); padding: 18px; }
+    .flowcard .ft { font-size: 14.5px; font-weight: 800; color: var(--pm-ink-hi); }
+    .flowcard .fsteps { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 14px 0 4px; }
+    .flowcard .fstep { text-align: center; }
+    .flowcard .fbubble { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center;
+      font-family: var(--pm-font-mono); font-weight: 800; font-size: 15px; margin: 0 auto 5px; }
+    .flowcard .fstep.p .fbubble { background: var(--pm-cyan-soft); color: var(--pm-cyan-deep); }
+    .flowcard .fstep.w .fbubble { background: var(--pm-violet-soft); color: var(--pm-violet); }
+    .flowcard .fstep.s .fbubble { background: var(--pm-ink-hi); color: #fff; font-size: 20px; }
+    .flowcard .flab { font-size: 11px; color: var(--pm-ink-low); font-weight: 700; }
+    .flowcard .farrow { color: var(--pm-ink-dim); font-size: 16px; margin-bottom: 18px; }
+    .flowcard .fnote { text-align: center; font-size: 12px; color: var(--pm-ink-low); font-weight: 600; }
+    .flowcard .fnote b { color: var(--pm-cyan-deep); font-family: var(--pm-font-mono); }
+    .flowcard .pm-btn { margin-top: 14px; }
+  </style>
+</head>
+<body data-page="shop" class="loading">
+  <div class="pm-page">
+
+    <header class="pm-header">
+      <div class="pm-header-left">
+        <button class="backbtn" id="back" aria-label="뒤로">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <span class="pm-header-title">포인트 버는 법</span>
+      </div>
+    </header>
+
+    <div class="pm-content">
+      <div class="skeleton">불러오는 중…</div>
+
+      <div class="after-load">
+        <!-- 내 포인트 -->
+        <div class="pt-box">
+          <span class="pt-lbl">내 포인트</span>
+          <span class="pt-val"><span id="bal-p">0</span><span class="u">P</span></span>
+        </div>
+
+        <div class="lead-copy">
+          <h2>이렇게 하면 포인트를 받아요</h2>
+          <p>활동할 때마다 포인트(P)가 쌓여요. 아래는 지금 적립되는 활동이에요.</p>
+        </div>
+
+        <div class="rules" id="rules"></div>
+
+        <!-- P → W → 상점 흐름 -->
+        <div class="flowcard">
+          <div class="ft">모은 포인트로 뭘 하나요?</div>
+          <div class="fsteps">
+            <div class="fstep p"><div class="fbubble">P</div><div class="flab">포인트</div></div>
+            <span class="farrow">›</span>
+            <div class="fstep w"><div class="fbubble">W</div><div class="flab">캐시</div></div>
+            <span class="farrow">›</span>
+            <div class="fstep s"><div class="fbubble">🛍️</div><div class="flab">상점</div></div>
+          </div>
+          <div class="fnote">포인트를 <b>캐시(W)</b>로 바꿔서(<b>10P = 1W</b>) 상점에서 상품을 살 수 있어요.</div>
+          <a class="pm-btn primary block" href="shop.html?tab=cash">캐시로 바꾸러 가기</a>
+        </div>
+      </div>
+    </div>
+
+    <nav class="pm-tabbar">
+      <a href="lobby.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>홈</a>
+      <a href="plaza.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 14l5-4 4 3 4-4 5 4"/></svg>광장</a>
+      <a href="lab.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h9l5 5v13"/><path d="M14 3v6h6"/></svg>연구실</a>
+      <a href="grow.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M17 8h4v4"/></svg>성장</a>
+      <a href="shop.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 11a2 2 0 0 1-2 1.8H9A2 2 0 0 1 7 19L6 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>쇼핑</a>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+    const nf = (n) => (Number(n) || 0).toLocaleString();
+
+    async function api(path, opts) {
+      const r = await fetch(path, Object.assign({ credentials: 'same-origin' }, opts || {}));
+      if (r.status === 401 || r.status === 403) { location.replace('login.html'); throw new Error('unauth'); }
+      return r;
+    }
+
+    // 활동 key → 이모지 (선택적 꾸밈, 없으면 ⭐)
+    const ICON = {
+      daily_login: '📅', class_attend: '🎒', mission_card: '🎯', mission_today: '🎯',
+      work_approved: '🏆', work_submit: '🎨', first_work: '🎨', note_write: '📝', first_note: '📝',
+      streak_7: '🔥', streak_30: '🔥', weekly_bonus: '🎁', like_given: '💛', first_like: '💛',
+      plaza_post: '🌟', report_done: '📋', report_write: '📋',
+    };
+    function iconFor(key) { return ICON[key] || '⭐'; }
+
+    function renderRules(rules) {
+      const box = $('#rules');
+      if (!rules || !rules.length) { box.innerHTML = '<div class="empty">지금은 안내할 적립 활동이 없어요</div>'; return; }
+      box.innerHTML = rules.map(r => {
+        const cap = (r.limit_per_day == null) ? '제한 없이 받을 수 있어요' : `하루 ${nf(r.limit_per_day)}번까지`;
+        const sign = r.delta >= 0 ? '+' : '';
+        return `<div class="rrow">
+          <span class="ri">${iconFor(r.key)}</span>
+          <span class="rb"><span class="rn">${esc(r.label)}</span><span class="rs">${cap}</span></span>
+          <span class="rp">${sign}${nf(r.delta)}<span class="u">P</span></span>
+        </div>`;
+      }).join('');
+    }
+
+    $('#back').addEventListener('click', () => {
+      if (history.length > 1) history.back();
+      else location.href = 'shop.html?tab=cash';
+    });
+
+    async function load() {
+      try {
+        const meR = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (!meR.ok) { location.replace('login.html'); return; }
+        const d = await (await api('/api/wallet/points')).json();
+        $('#bal-p').textContent = nf(d.balance_p);
+        renderRules(Array.isArray(d.rules) ? d.rules : []);
+        document.body.classList.remove('loading');
+      } catch (e) {
+        if (String(e && e.message) !== 'unauth') {
+          document.body.classList.remove('loading');
+          $('.after-load').innerHTML = '<div class="empty">불러오지 못했어요. 새로고침 해주세요.</div>';
+        }
+      }
+    }
+    load();
+  </script>
+</body>
+</html>

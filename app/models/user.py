@@ -91,6 +91,12 @@ class User(Base):
     def is_student(self) -> bool:
         return "student" in self.role_names or self.primary_role == "student"
 
+    @property
+    def is_reviewer(self) -> bool:
+        """작품 심사 권한 — 멘토·관리자·시니어 멘토."""
+        names = self.role_names | {self.primary_role}
+        return bool(names & {"mentor", "senior_mentor", "admin", "super_admin"})
+
     def __repr__(self) -> str:
         return f"<User id={self.id} name={self.name!r} role={self.primary_role}>"
 

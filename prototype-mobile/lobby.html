@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>로비 · 케빈샘 학습 게임</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.19/index.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+  <style>
+    .hello { padding: var(--pm-s5) 0 var(--pm-s3); }
+    .hello h1 {
+      font-size: 26px; font-weight: 800; margin: 0 0 var(--pm-s2);
+      letter-spacing: -.02em;
+    }
+    .hello p {
+      margin: 0; color: var(--pm-ink-low);
+      font-size: 14.5px; font-weight: 500;
+    }
+
+    /* Preview state chip (프로토타입 전용) — 헤더 아래 sticky */
+    .preview-strip {
+      position: sticky; top: var(--pm-header-h); z-index: 30;
+      display: flex; flex-wrap: nowrap; align-items: center; gap: 8px;
+      padding: 10px 12px;
+      margin: 0 calc(var(--pm-content-x) * -1);
+      padding-left: var(--pm-content-x); padding-right: var(--pm-content-x);
+      background: #FEF6D9;
+      border-bottom: 1px solid #F0DDA0;
+      font-size: 11.5px; color: var(--pm-gold-deep); font-weight: 700;
+    }
+    .preview-strip .lbl {
+      letter-spacing: .04em; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .preview-strip .lbl::before {
+      content: ''; width: 6px; height: 6px; border-radius: 50%;
+      background: var(--pm-gold); display: inline-block;
+    }
+    .preview-strip .seg {
+      display: inline-flex; gap: 4px; margin-left: auto; flex-wrap: nowrap;
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+    }
+    .preview-strip .seg::-webkit-scrollbar { display: none; }
+    .preview-strip .seg button {
+      border: 1px solid transparent; background: #fff; color: var(--pm-ink);
+      font-size: 12px; font-weight: 700; padding: 6px 10px;
+      border-radius: 999px; cursor: pointer; white-space: nowrap;
+    }
+    .preview-strip .seg button[aria-selected="true"] {
+      background: var(--pm-ink-hi); color: #fff;
+    }
+
+    /* Goal card */
+    .goal-card { padding: var(--pm-s5); }
+
+    /* Assets */
+    .assets { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-s3); }
+    .assets .asset-p { grid-column: 1 / -1; }
+    .asset {
+      background: var(--pm-surface);
+      border: 1px solid var(--pm-line);
+      border-radius: var(--pm-r);
+      padding: var(--pm-s4);
+      display: flex; flex-direction: column;
+      gap: 6px; min-height: 100px;
+    }
+    .asset .k { font-size: 12px; font-weight: 700; color: var(--pm-ink-low); letter-spacing: .02em; }
+    .asset .v {
+      font-family: var(--pm-font-mono);
+      font-size: 22px; font-weight: 700; letter-spacing: -.02em;
+      color: var(--pm-ink-hi);
+    }
+    .asset .v small {
+      font-family: var(--pm-font-sans); font-size: 12px; font-weight: 600;
+      color: var(--pm-ink-low); margin-left: 3px;
+    }
+    .asset .m { font-size: 11.5px; color: var(--pm-ink-low); font-weight: 500; }
+    .asset.asset-p .v { font-size: 30px; color: var(--pm-cyan-deep); }
+    .asset.asset-p { background: var(--pm-cyan-soft); border-color: transparent; }
+    .asset.asset-p .k { color: var(--pm-cyan-deep); }
+    .asset.asset-p .m { color: var(--pm-cyan-deep); opacity: .8; }
+    .asset.asset-w { position: relative; }
+    .asset.asset-w .soon {
+      position: absolute; top: 12px; right: 12px;
+      font-size: 10px; font-weight: 800; padding: 3px 7px;
+      border-radius: 999px;
+      background: var(--pm-pink-soft); color: var(--pm-pink);
+      letter-spacing: .06em;
+    }
+
+    /* Ops (오늘의 미션) — 각 미션 밑에 리포트·피드백 인라인 */
+    .ops-list .op-wrap { border-bottom: 1px solid var(--pm-line); }
+    .ops-list .op-wrap:last-child { border-bottom: none; }
+    /* 시간을 미션 위로 → 리포트·피드백이 전체 폭 사용 */
+    .ops-list .op { padding: 14px 0 10px; }
+    .ops-list .op .op-top {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--pm-s2); margin-bottom: 6px;
+    }
+    .ops-list .op .time {
+      font-family: var(--pm-font-mono);
+      font-size: 12px; font-weight: 700; color: var(--pm-ink-low);
+      letter-spacing: -.01em;
+    }
+    .ops-list .op .name {
+      font-size: 15px; font-weight: 700; color: var(--pm-ink-hi);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .ops-list .op .type {
+      font-size: 12px; color: var(--pm-ink-low); margin-top: 2px; font-weight: 500;
+    }
+    .st {
+      font-size: 11.5px; font-weight: 700; padding: 4px 10px;
+      border-radius: 999px; white-space: nowrap; flex-shrink: 0;
+    }
+    .st.done { background: var(--pm-success-soft); color: var(--pm-success); }
+    .st.now  { background: var(--pm-cyan-soft);   color: var(--pm-cyan-deep); }
+    .st.wait { background: var(--pm-surface-2);   color: var(--pm-ink-low); }
+
+    /* 미션별 리포트·피드백 인라인 슬롯 — 전체 폭 */
+    .op-detail { padding: 8px 0 14px; }
+    .op-detail:empty { display: none; }
+    .rep-inline {
+      background: var(--pm-bg-2);
+      border-radius: 12px; padding: 12px 14px;
+    }
+    .rep-inline .rep-tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 800; color: var(--pm-cyan-deep);
+      letter-spacing: .02em; margin-bottom: 6px;
+    }
+    .rep-inline .rep-tag::before {
+      content: ''; width: 6px; height: 6px; border-radius: 50%;
+      background: var(--pm-cyan);
+    }
+    .rep-inline .rep-txt {
+      font-size: 13.5px; line-height: 1.6; color: var(--pm-ink); font-weight: 500;
+    }
+    .fb-inline {
+      margin-top: 8px;
+      background: var(--pm-gold-soft);
+      border-radius: 12px; padding: 12px 14px;
+    }
+    .fb-inline .fb-tag {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      font-size: 11px; font-weight: 800; color: var(--pm-gold-deep);
+      margin-bottom: 6px;
+    }
+    .fb-inline .fb-tag .fb-who { color: var(--pm-ink-low); font-weight: 700; }
+    .fb-inline .fb-txt {
+      font-size: 13.5px; line-height: 1.65; color: var(--pm-ink-hi); font-weight: 500;
+    }
+    /* 미션 카드 헤더의 날짜 */
+    .mission-date { font-size: 12.5px; color: var(--pm-ink-low); font-weight: 500; font-family: var(--pm-font-mono); }
+
+    /* Notice */
+    .notice-row {
+      display: flex; align-items: center; gap: var(--pm-s3);
+      padding: 14px var(--pm-s5);
+      background: var(--pm-surface);
+      border: 1px solid var(--pm-line);
+      border-radius: var(--pm-r);
+      cursor: pointer;
+      transition: background .15s ease;
+    }
+    .notice-row:active { background: var(--pm-bg-2); }
+    .notice-row .n-tag {
+      font-size: 10.5px; font-weight: 800;
+      color: var(--pm-gold-deep);
+      padding: 3px 8px; border-radius: 4px;
+      background: var(--pm-gold-soft);
+      letter-spacing: .04em;
+    }
+    .notice-row .n-t { flex: 1; font-size: 14.5px; font-weight: 700;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .notice-row .n-d { font-size: 11.5px; color: var(--pm-ink-low); font-family: var(--pm-font-mono); font-weight: 600; }
+
+    /* 성장 요약 진입 카드 */
+    .grow-entry { display: flex; align-items: center; gap: var(--pm-s3); padding: var(--pm-s4); }
+    .grow-entry .ge-ic {
+      width: 40px; height: 40px; flex-shrink: 0; border-radius: 11px;
+      display: grid; place-items: center;
+      background: var(--pm-cyan-soft); color: var(--pm-cyan-deep);
+    }
+    .grow-entry .ge-ic svg { width: 20px; height: 20px; }
+    .grow-entry .ge-body { flex: 1; min-width: 0; }
+    .grow-entry .ge-t { font-size: 14px; font-weight: 700; color: var(--pm-ink-hi); }
+    .grow-entry .ge-t b { color: var(--pm-cyan-deep); font-family: var(--pm-font-mono); }
+    .grow-entry .ge-m { font-size: 11.5px; color: var(--pm-ink-low); margin-top: 2px; font-weight: 500; }
+    .grow-entry .ge-go { color: var(--pm-ink-dim); font-size: 20px; }
+  </style>
+</head>
+<body data-page="lobby" data-state="mid">
+  <div class="pm-page">
+
+    <!-- HEADER -->
+    <header class="pm-header">
+      <div class="pm-header-left">
+        <div class="who">
+          <div class="avatar">세</div>
+          <div>
+            <div class="name">세훈</div>
+            <div class="sub" id="hdr-sub">실버 · 하루 2일 연속</div>
+          </div>
+        </div>
+      </div>
+      <div class="pm-header-right">
+        <button class="pm-iconbtn" id="btn-bell" aria-label="알림">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 8a6 6 0 1 1 12 0c0 6 3 7 3 7H3s3-1 3-7"/>
+            <path d="M10 21a2 2 0 0 0 4 0"/>
+          </svg>
+          <span class="dot"></span>
+        </button>
+        <button class="pm-iconbtn" id="btn-logout" aria-label="로그아웃">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+            <path d="M10 17l-5-5 5-5"/>
+            <path d="M15 12H5"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="pm-content">
+
+      <!-- 프로토타입 상태 스위치 -->
+      <div class="preview-strip" role="tablist" aria-label="미리보기 상태">
+        <span class="lbl">미리보기 상태</span>
+        <span class="seg">
+          <button data-set="before" role="tab">학습 전</button>
+          <button data-set="mid" role="tab" aria-selected="true">학습 중</button>
+          <button data-set="done" role="tab">리포트 완료</button>
+        </span>
+      </div>
+
+      <!-- 인사말 -->
+      <section class="hello">
+        <h1 id="hello-title">오늘도 왔네, 세훈</h1>
+        <p id="hello-sub">다음 티어까지 <b class="ink-hi mono">320P</b> · 오늘 <b class="ink-hi mono" id="today-p">24P</b> 적립</p>
+      </section>
+
+      <!-- ① 오늘의 미션 (각 미션 밑 리포트·멘토 피드백 인라인) -->
+      <section class="pm-section">
+        <div class="pm-sec-head">
+          <span class="label">오늘의 미션</span>
+          <span class="mission-date">07 · 08 · 화</span>
+        </div>
+        <div class="pm-card">
+          <div class="ops-list">
+            <div class="op-wrap">
+              <div class="op">
+                <div class="op-top">
+                  <span class="time">15:30 ~ 16:20</span>
+                  <span class="st" data-op="1">완료</span>
+                </div>
+                <div class="name">엔트리 게임 만들기</div>
+                <div class="type">교재 · 15강</div>
+              </div>
+              <div class="op-detail" data-detail="1"></div>
+            </div>
+            <div class="op-wrap">
+              <div class="op">
+                <div class="op-top">
+                  <span class="time">16:20 ~ 17:10</span>
+                  <span class="st" data-op="2">진행중</span>
+                </div>
+                <div class="name">파이썬 함수 응용</div>
+                <div class="type">교재 · 8강</div>
+              </div>
+              <div class="op-detail" data-detail="2"></div>
+            </div>
+            <div class="op-wrap">
+              <div class="op">
+                <div class="op-top">
+                  <span class="time">17:10 ~ 17:30</span>
+                  <span class="st" data-op="3">대기</span>
+                </div>
+                <div class="name">오늘의 리포트 작성</div>
+                <div class="type">기록 · AI 코파일럿</div>
+              </div>
+              <div class="op-detail" data-detail="3"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ② 공지 -->
+      <section class="pm-section">
+        <div class="pm-sec-head">
+          <span class="label">공지</span>
+          <a class="more" href="#" id="btn-more-notice">모두 보기 ›</a>
+        </div>
+        <div class="notice-row" id="notice-row">
+          <span class="n-tag">NEW</span>
+          <span class="n-t">7월 여름 특강 신청 안내</span>
+          <span class="n-d">07/07</span>
+        </div>
+      </section>
+
+      <!-- 성장 요약 진입 (목표·티어·자산은 '성장' 탭으로 분리) -->
+      <section class="pm-section" style="padding-top:0">
+        <a class="pm-card link grow-entry" href="grow.html">
+          <div class="ge-ic">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M17 8h4v4"/></svg>
+          </div>
+          <div class="ge-body">
+            <div class="ge-t">오늘의 활동 목표 <b>24 / 50P</b></div>
+            <div class="ge-m">실버 → 골드까지 320P · 내 자산 보기</div>
+          </div>
+          <span class="ge-go">›</span>
+        </a>
+      </section>
+
+    </div>
+
+    <!-- BOTTOM TABS (5) -->
+    <nav class="pm-tabbar">
+      <a href="lobby.html" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+        로비
+      </a>
+      <a href="plaza.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="7" r="2.5"/><path d="M15 20c0-2.5 2-4 4-4s2.5 1 2.5 3"/></svg>
+        광장
+      </a>
+      <a href="lab.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v6l-5 9a3 3 0 0 0 3 4h10a3 3 0 0 0 3-4l-5-9V3"/><path d="M8 3h8"/></svg>
+        연구실
+      </a>
+      <a href="grow.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M17 8h4v4"/></svg>
+        성장
+      </a>
+      <a href="wallet.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M3 10h18"/><circle cx="16" cy="14" r="1.3"/></svg>
+        지갑
+      </a>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    // ==== 상태별 데이터 ====
+    // 각 미션(op)에 report(학생 리포트) / fb·fbWho(멘토 피드백)가 있으면 미션 밑에 인라인 표시
+    const STATES = {
+      before: {
+        hdrSub: '실버 · 하루 1일 연속',
+        title: '오늘 학습 준비됐어요, 세훈',
+        subHtml: '오늘 목표 <b class="ink-hi mono">50P</b> · 지금 <b class="ink-hi mono">0P</b>',
+        goalCur: '0', goalBar: '0%', tierCur: '1,155', tierBar: '77%',
+        assetPv: '1,155', assetPm: '누적 활동 포인트 · 오늘 +0',
+        ops: [
+          { st: '대기', cls: 'wait' },
+          { st: '대기', cls: 'wait' },
+          { st: '대기', cls: 'wait' },
+        ],
+      },
+      mid: {
+        hdrSub: '실버 · 하루 2일 연속',
+        title: '오늘도 왔네, 세훈',
+        subHtml: '다음 티어까지 <b class="ink-hi mono">320P</b> · 오늘 <b class="ink-hi mono">24P</b> 적립',
+        goalCur: '24', goalBar: '48%', tierCur: '1,180', tierBar: '78%',
+        assetPv: '1,180', assetPm: '누적 활동 포인트 · 오늘 +24',
+        ops: [
+          {
+            st: '완료', cls: 'done',
+            report: '엔트리로 좌우로 움직이는 게임을 만들었어요. 충돌 판정이 어려웠는데 스프라이트가 겹칠 때로 해결했어요.',
+            fbWho: '케빈 멘토',
+            fb: '충돌 판정 접근이 아주 좋았어요! 다음엔 점수판도 붙여볼까요? 오늘 집중 최고 👍',
+          },
+          { st: '진행중', cls: 'now' },
+          { st: '대기', cls: 'wait' },
+        ],
+      },
+      done: {
+        hdrSub: '실버 · 오늘 완주',
+        title: '오늘도 수고했어요, 세훈',
+        subHtml: '오늘 <b class="ink-hi mono">105P</b> 적립 · 골드까지 <b class="ink-hi mono">215P</b>',
+        goalCur: '105', goalBar: '100%', tierCur: '1,285', tierBar: '86%',
+        assetPv: '1,285', assetPm: '누적 활동 포인트 · 오늘 +105',
+        ops: [
+          {
+            st: '완료', cls: 'done',
+            report: '엔트리로 좌우로 움직이는 게임을 만들었어요. 충돌 판정이 어려웠는데 스프라이트가 겹칠 때로 해결했어요.',
+            fbWho: '케빈 멘토',
+            fb: '충돌 판정 접근이 아주 좋았어요! 다음엔 점수판도 붙여볼까요? 오늘 집중 최고 👍',
+          },
+          {
+            st: '완료', cls: 'done',
+            report: '함수로 반복되는 코드를 하나로 묶었어요. 매개변수에 값을 넘기는 게 처음엔 헷갈렸는데 예제를 두 번 따라 하니 감이 왔어요.',
+          },
+          { st: '완료', cls: 'done' },
+        ],
+      },
+    };
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+      ));
+    }
+
+    function renderDetail(op) {
+      let html = '';
+      if (op.report) {
+        html += '<div class="rep-inline">'
+          + '<div class="rep-tag">리포트</div>'
+          + `<div class="rep-txt">${escapeHtml(op.report)}</div>`
+          + '</div>';
+      }
+      if (op.fb) {
+        html += '<div class="fb-inline">'
+          + `<div class="fb-tag">멘토 피드백 <span class="fb-who">· ${escapeHtml(op.fbWho || '')}</span></div>`
+          + `<div class="fb-txt">${escapeHtml(op.fb)}</div>`
+          + '</div>';
+      }
+      return html;
+    }
+
+    function applyState(name) {
+      const s = STATES[name];
+      if (!s) return;
+      document.body.dataset.state = name;
+      // 목표·티어·자산은 '성장' 탭으로 이동 → 로비에 없을 수 있으니 존재할 때만 반영
+      const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      const setWidth = (id, v) => { const el = document.getElementById(id); if (el) el.style.width = v; };
+      setText('hdr-sub', s.hdrSub);
+      setText('hello-title', s.title);
+      const hs = document.getElementById('hello-sub'); if (hs) hs.innerHTML = s.subHtml;
+      setText('goal-cur', s.goalCur); setWidth('goal-bar', s.goalBar);
+      setText('tier-cur', s.tierCur); setWidth('tier-bar', s.tierBar);
+      setText('asset-p-v', s.assetPv); setText('asset-p-m', s.assetPm);
+      s.ops.forEach((op, i) => {
+        const pill = document.querySelector(`[data-op="${i + 1}"]`);
+        if (pill) { pill.textContent = op.st; pill.className = 'st ' + op.cls; }
+        const det = document.querySelector(`[data-detail="${i + 1}"]`);
+        if (det) det.innerHTML = renderDetail(op);
+      });
+      document.querySelectorAll('.preview-strip .seg button').forEach(b => {
+        b.setAttribute('aria-selected', b.dataset.set === name ? 'true' : 'false');
+      });
+    }
+
+    // 초기 상태
+    applyState('mid');
+
+    // 상태 스위치
+    document.querySelectorAll('.preview-strip .seg button').forEach(b => {
+      b.addEventListener('click', () => applyState(b.dataset.set));
+    });
+
+    // ==== 인터랙션 ====
+    document.getElementById('btn-bell').addEventListener('click', () => {
+      pmSheet({
+        title: '알림 1건',
+        desc: '7월 여름 특강 신청 안내가 도착했어요.',
+        actions: [
+          { label: '공지 보기', style: 'primary', onClick: () => pmToast('공지 상세는 다음 시안에서 준비') },
+          { label: '닫기', style: 'ghost' },
+        ],
+      });
+    });
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      pmSheet({
+        title: '로그아웃할까요?',
+        desc: '오늘 활동 기록은 안전하게 저장됐어요.',
+        actions: [
+          { label: '로그아웃', style: 'primary', onClick: () => location.href = 'login.html' },
+          { label: '취소', style: 'ghost' },
+        ],
+      });
+    });
+    document.getElementById('notice-row').addEventListener('click', () => {
+      pmSheet({
+        title: '7월 여름 특강 신청 안내',
+        desc: '기간: 7/15 ~ 7/26 (10일간) · 대상: 초4~중2 · 신청 마감 7/12',
+        actions: [
+          { label: '신청 페이지 열기', style: 'primary', onClick: () => pmToast('외부 링크는 시안 단계에서 미연결') },
+          { label: '닫기', style: 'ghost' },
+        ],
+      });
+    });
+    document.getElementById('btn-more-notice').addEventListener('click', (e) => {
+      e.preventDefault();
+      pmToast('전체 공지 화면은 다음 시안에 추가 예정');
+    });
+    document.querySelectorAll('[data-nav]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        pmToast('메이커 광장 시안은 다음 단계 예정');
+      });
+    });
+    document.querySelector('.asset-w').addEventListener('click', () => {
+      pmToast('캐시 W 전환 시스템은 준비 중입니다');
+    });
+    // '오늘의 리포트 작성' 미션 → 리포트 작성 화면
+    document.querySelectorAll('.op').forEach(op => {
+      const nm = op.querySelector('.name');
+      if (nm && nm.textContent.includes('리포트 작성')) {
+        op.style.cursor = 'pointer';
+        op.addEventListener('click', () => { location.href = 'report.html'; });
+      }
+    });
+  </script>
+</body>
+</html>

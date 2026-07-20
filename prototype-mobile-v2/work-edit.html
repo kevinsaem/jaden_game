@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>작품 올리기 · 케빈샘 학습</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.19/index.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+  <style>
+    body.no-tabs { padding-bottom: 0; }
+    .hd-title { font-size: var(--pm-fs-title); font-weight: 800; letter-spacing: -.01em; }
+    .wrap { padding: var(--pm-s5) var(--pm-content-x) 160px; }
+
+    .field-lbl { font-size: 13px; font-weight: 700; color: var(--pm-ink-hi); margin: var(--pm-s5) 2px var(--pm-s2); }
+    .field-lbl:first-child { margin-top: 0; }
+    .field-lbl .opt { color: var(--pm-ink-dim); font-weight: 500; font-size: 12px; margin-left: 4px; }
+
+    .inp, .ta { width: 100%; box-sizing: border-box; background: var(--pm-bg-2); border: 1px solid transparent;
+      border-radius: var(--pm-r); padding: 14px 16px; font-size: 15.5px; font-family: inherit; color: var(--pm-ink-hi); outline: none; font-weight: 500; }
+    .inp:focus, .ta:focus { background: #fff; border-color: var(--pm-ink-hi); }
+    .inp::placeholder, .ta::placeholder { color: var(--pm-ink-dim); }
+    .ta { resize: none; min-height: 110px; line-height: 1.55; }
+    .cnt { text-align: right; font-size: 11px; color: var(--pm-ink-dim); margin-top: 4px; font-family: var(--pm-font-mono); }
+
+    /* 카테고리 칩 */
+    .cats { display: flex; gap: 8px; }
+    .cats button { flex: 1; min-height: 46px; border: 1.5px solid var(--pm-line-strong); background: #fff; border-radius: 12px;
+      font-size: 13.5px; font-weight: 700; color: var(--pm-ink-low); }
+    .cats button[aria-selected="true"] { border-color: var(--pm-cyan); background: var(--pm-cyan-soft); color: var(--pm-cyan-deep); }
+
+    /* 썸네일 */
+    .thumb-box { position: relative; aspect-ratio: 16/10; border-radius: var(--pm-r); overflow: hidden;
+      background: var(--pm-bg-2); border: 1.5px dashed var(--pm-line-strong); display: grid; place-items: center; cursor: pointer; }
+    .thumb-box img { width: 100%; height: 100%; object-fit: cover; }
+    .thumb-ph { text-align: center; color: var(--pm-ink-low); font-size: 13px; font-weight: 600; }
+    .thumb-ph svg { width: 28px; height: 28px; display: block; margin: 0 auto 6px; stroke: var(--pm-ink-dim); }
+    .thumb-box.busy { opacity: .6; }
+    .thumb-clear { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%;
+      background: rgba(0,0,0,.55); color: #fff; border: none; font-size: 16px; display: none; place-items: center; }
+    .thumb-box.has .thumb-clear { display: grid; }
+    .thumb-box.has .thumb-ph { display: none; }
+
+    /* 하단 도크 */
+    .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+      background: rgba(255,255,255,.97); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--pm-line); padding: 12px var(--pm-content-x) calc(14px + env(safe-area-inset-bottom, 0px));
+      display: flex; gap: 10px; }
+    .dock .pm-btn { flex: 1; }
+
+    .status-note { font-size: 12.5px; font-weight: 600; padding: 12px 14px; border-radius: 12px; margin-bottom: 4px; }
+    .status-note.rejected { background: var(--pm-danger-soft); color: var(--pm-danger); }
+    .status-note.info { background: var(--pm-cyan-soft); color: var(--pm-cyan-deep); }
+  </style>
+</head>
+<body data-page="work-edit" class="no-tabs">
+  <div class="pm-page">
+    <header class="pm-header">
+      <div class="pm-header-left">
+        <button class="pm-iconbtn" id="back" aria-label="뒤로">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <span class="hd-title" id="hd-title">작품 올리기</span>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <div id="status-slot"></div>
+
+      <div class="field-lbl">대표 이미지 <span class="opt">선택</span></div>
+      <div class="thumb-box" id="thumb-box">
+        <input type="file" id="thumb-input" accept="image/*" hidden />
+        <div class="thumb-ph" id="thumb-ph">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          사진 올리기
+        </div>
+        <button class="thumb-clear" id="thumb-clear" type="button" aria-label="이미지 삭제">×</button>
+      </div>
+
+      <div class="field-lbl">제목</div>
+      <input class="inp" id="f-title" maxlength="120" placeholder="작품 이름을 적어요" />
+
+      <div class="field-lbl">종류</div>
+      <div class="cats" id="cats">
+        <button data-cat="game" aria-selected="false">게임</button>
+        <button data-cat="web" aria-selected="false">웹</button>
+        <button data-cat="app" aria-selected="false">앱</button>
+        <button data-cat="code" aria-selected="false">코드</button>
+      </div>
+
+      <div class="field-lbl">한 줄 소개 <span class="opt">선택</span></div>
+      <input class="inp" id="f-summary" maxlength="200" placeholder="어떤 작품인지 한 줄로" />
+
+      <div class="field-lbl">작품 링크 <span class="opt">체험할 수 있는 주소</span></div>
+      <input class="inp" id="f-url" inputmode="url" placeholder="https://..." />
+
+      <div class="field-lbl">설명 <span class="opt">선택</span></div>
+      <textarea class="ta" id="f-desc" maxlength="4000" placeholder="어떻게 만들었는지, 무엇을 배웠는지 자유롭게 적어요"></textarea>
+      <div class="cnt"><span id="desc-cnt">0</span>/4000</div>
+
+      <div class="field-lbl">사용한 기술 <span class="opt">선택 · 쉼표로 구분</span></div>
+      <input class="inp" id="f-stack" placeholder="예: Python, HTML" />
+    </div>
+
+    <div class="dock">
+      <button class="pm-btn ghost" id="btn-save">임시저장</button>
+      <button class="pm-btn primary" id="btn-submit">제출하기</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const params = new URLSearchParams(location.search);
+    const editId = params.get('id') ? parseInt(params.get('id'), 10) : null;
+
+    const state = { thumbnail_url: null, category: null, status: null };
+
+    async function api(path, opts) {
+      const r = await fetch(path, Object.assign({ credentials: 'same-origin' }, opts || {}));
+      if (r.status === 401 || r.status === 403) { location.replace('login.html'); throw new Error('unauth'); }
+      return r;
+    }
+
+    // 카테고리
+    document.querySelectorAll('#cats button').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('#cats button').forEach(x => x.setAttribute('aria-selected', 'false'));
+      b.setAttribute('aria-selected', 'true'); state.category = b.dataset.cat;
+    }));
+
+    // 설명 글자수
+    $('#f-desc').addEventListener('input', (e) => { $('#desc-cnt').textContent = e.target.value.length; });
+
+    // 썸네일
+    $('#thumb-box').addEventListener('click', (e) => { if (e.target.id !== 'thumb-clear') $('#thumb-input').click(); });
+    $('#thumb-clear').addEventListener('click', (e) => {
+      e.stopPropagation(); state.thumbnail_url = null;
+      $('#thumb-box').classList.remove('has'); $('#thumb-box').style.backgroundImage = '';
+      const old = $('#thumb-box img'); if (old) old.remove();
+    });
+    $('#thumb-input').addEventListener('change', async (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const box = $('#thumb-box'); box.classList.add('busy');
+      const fd = new FormData(); fd.append('file', file);
+      try {
+        const r = await api('/api/lab/works/upload-thumbnail', { method: 'POST', body: fd });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { pmToast((d && d.detail) || '이미지 업로드에 실패했어요'); return; }
+        state.thumbnail_url = d.url;
+        let img = box.querySelector('img'); if (!img) { img = document.createElement('img'); box.appendChild(img); }
+        img.src = d.url; box.classList.add('has');
+      } catch (e2) { if (String(e2 && e2.message) !== 'unauth') pmToast('이미지 업로드에 실패했어요'); }
+      finally { box.classList.remove('busy'); e.target.value = ''; }
+    });
+
+    function collect() {
+      const title = $('#f-title').value.trim();
+      const stackRaw = $('#f-stack').value.trim();
+      const stack_tags = stackRaw ? stackRaw.split(',').map(s => s.trim()).filter(Boolean).slice(0, 8) : null;
+      return {
+        title,
+        summary: $('#f-summary').value.trim() || null,
+        description: $('#f-desc').value.trim() || null,
+        external_url: $('#f-url').value.trim() || null,
+        thumbnail_url: state.thumbnail_url,
+        category: state.category,
+        stack_tags,
+      };
+    }
+    function validate(body) {
+      if (!body.title || body.title.length < 2) { pmToast('제목을 2글자 이상 적어주세요'); return false; }
+      if (body.external_url && !/^https?:\/\//.test(body.external_url)) { pmToast('링크는 http:// 또는 https:// 로 시작해야 해요'); return false; }
+      return true;
+    }
+
+    // 저장 (draft 생성/수정). 반환: work id 또는 null
+    async function saveDraft() {
+      const body = collect();
+      if (!validate(body)) return null;
+      try {
+        let r;
+        if (editId) {
+          r = await api(`/api/lab/works/${editId}`, {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+          });
+        } else {
+          r = await api('/api/lab/works', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+          });
+        }
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { pmToast((d && d.detail) || '저장에 실패했어요'); return null; }
+        return d.id;
+      } catch (e) { if (String(e && e.message) !== 'unauth') pmToast('연결에 문제가 있어요'); return null; }
+    }
+
+    $('#btn-save').addEventListener('click', async () => {
+      const btn = $('#btn-save'); btn.disabled = true;
+      const id = await saveDraft();
+      btn.disabled = false;
+      if (id) { pmToast('임시저장했어요'); setTimeout(() => location.replace('lab.html?tab=works'), 700); }
+    });
+
+    $('#btn-submit').addEventListener('click', async () => {
+      const btn = $('#btn-submit'); btn.disabled = true; btn.style.opacity = '.6'; btn.textContent = '제출 중…';
+      const id = await saveDraft();
+      if (!id) { btn.disabled = false; btn.style.opacity = '1'; btn.textContent = '제출하기'; return; }
+      try {
+        const r = await api(`/api/lab/works/${id}/submit`, { method: 'POST' });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { pmToast((d && d.detail) || '제출에 실패했어요'); btn.disabled = false; btn.style.opacity = '1'; btn.textContent = '제출하기'; return; }
+        pmToast('심사 요청을 보냈어요! 통과되면 광장에 올라가요 🎉');
+        setTimeout(() => location.replace('lab.html?tab=works'), 900);
+      } catch (e) { if (String(e && e.message) !== 'unauth') pmToast('연결에 문제가 있어요'); btn.disabled = false; btn.style.opacity = '1'; btn.textContent = '제출하기'; }
+    });
+
+    $('#back').addEventListener('click', () => location.href = 'lab.html?tab=works');
+
+    // 편집 모드: 기존 값 로드
+    async function loadForEdit() {
+      if (!editId) return;
+      $('#hd-title').textContent = '작품 수정';
+      try {
+        const meR = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (!meR.ok) { location.replace('login.html'); return; }
+        const list = await (await api('/api/lab/works')).json();
+        const w = (list.items || []).find(x => x.id === editId);
+        if (!w) { pmToast('작품을 찾을 수 없어요'); setTimeout(() => location.replace('lab.html?tab=works'), 800); return; }
+        state.status = w.status;
+        // 수정 가능 상태 안내
+        const slot = $('#status-slot');
+        if (w.status === 'rejected') {
+          slot.innerHTML = `<div class="status-note rejected">반려된 작품이에요${w.rejection_reason ? ' · ' + w.rejection_reason : ''}. 고쳐서 다시 제출할 수 있어요.</div>`;
+        } else if (w.status !== 'draft') {
+          slot.innerHTML = `<div class="status-note info">심사 후에는 수정할 수 없어요. 회수 후 새로 올려주세요.</div>`;
+        }
+        $('#f-title').value = w.title || '';
+        $('#f-summary').value = w.summary || '';
+        $('#f-desc').value = w.description || ''; $('#desc-cnt').textContent = (w.description || '').length;
+        $('#f-url').value = w.external_url || '';
+        $('#f-stack').value = (w.stack_tags || []).join(', ');
+        if (w.category) {
+          const cb = document.querySelector(`#cats button[data-cat="${w.category}"]`);
+          if (cb) { cb.setAttribute('aria-selected', 'true'); state.category = w.category; }
+        }
+        if (w.thumbnail_url) {
+          state.thumbnail_url = w.thumbnail_url;
+          const box = $('#thumb-box'); const img = document.createElement('img'); img.src = w.thumbnail_url;
+          box.appendChild(img); box.classList.add('has');
+        }
+      } catch (e) {}
+    }
+    loadForEdit();
+  </script>
+</body>
+</html>

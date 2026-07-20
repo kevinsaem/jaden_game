@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>성장 · 케빈샘 학습 게임</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.19/index.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+  <style>
+    /* 프로필 카드 */
+    .me {
+      display: flex; align-items: center; gap: var(--pm-s4);
+      padding: var(--pm-s5);
+    }
+    .me .avatar {
+      width: 60px; height: 60px; border-radius: 20px; flex-shrink: 0;
+      background: linear-gradient(135deg, #14A19A, var(--pm-cyan));
+      display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 22px;
+    }
+    .me .who { min-width: 0; flex: 1; }
+    .me .nm { font-size: 19px; font-weight: 800; color: var(--pm-ink-hi); letter-spacing: -.01em; }
+    .me .row2 { display: flex; align-items: center; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
+    .me .tier {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 800; color: var(--pm-gold-deep);
+      background: var(--pm-gold-soft); padding: 4px 9px; border-radius: 999px;
+    }
+    .me .tier svg { width: 12px; height: 12px; }
+    .me .streak {
+      font-size: 11px; font-weight: 700; color: var(--pm-cyan-deep);
+      background: var(--pm-cyan-soft); padding: 4px 9px; border-radius: 999px;
+    }
+
+    /* 목표/티어 카드 (로비에서 이동) */
+    .goal-card { padding: var(--pm-s5); }
+
+    /* 자산 요약 */
+    .assets { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-s3); }
+    .assets .asset-p { grid-column: 1 / -1; }
+    .asset {
+      background: var(--pm-surface); border: 1px solid var(--pm-line);
+      border-radius: var(--pm-r); padding: var(--pm-s4);
+      display: flex; flex-direction: column; gap: 6px; min-height: 92px;
+      cursor: pointer; transition: transform .15s ease;
+    }
+    .asset:active { transform: scale(.99); }
+    .asset .k { font-size: 12px; font-weight: 700; color: var(--pm-ink-low); }
+    .asset .v { font-family: var(--pm-font-mono); font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: var(--pm-ink-hi); }
+    .asset .v small { font-family: var(--pm-font-sans); font-size: 12px; font-weight: 600; color: var(--pm-ink-low); margin-left: 3px; }
+    .asset .m { font-size: 11.5px; color: var(--pm-ink-low); font-weight: 500; }
+    .asset.asset-p { background: var(--pm-cyan-soft); border-color: transparent; }
+    .asset.asset-p .v { font-size: 28px; color: var(--pm-cyan-deep); }
+    .asset.asset-p .k, .asset.asset-p .m { color: var(--pm-cyan-deep); }
+    .asset.asset-p .m { opacity: .8; }
+    .asset.asset-w { position: relative; }
+    .asset.asset-w .soon {
+      position: absolute; top: 12px; right: 12px;
+      font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 999px;
+      background: var(--pm-pink-soft); color: var(--pm-pink);
+    }
+
+    .sec-more { display: block; text-align: center; margin-top: var(--pm-s4); }
+  </style>
+</head>
+<body data-page="grow">
+  <div class="pm-page">
+
+    <!-- HEADER -->
+    <header class="pm-header">
+      <div class="pm-header-left">
+        <a href="lobby.html" class="pm-iconbtn" aria-label="뒤로">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+        </a>
+        <span class="pm-header-title">성장</span>
+      </div>
+    </header>
+
+    <div class="pm-content">
+
+      <!-- 프로필 -->
+      <section class="pm-section" style="padding-bottom:0">
+        <div class="pm-card me">
+          <div class="avatar">세</div>
+          <div class="who">
+            <div class="nm">세훈</div>
+            <div class="row2">
+              <span class="tier">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17l-6.1 3.6 1.4-6.8L2.2 9.1l6.9-.8Z"/></svg>
+                실버 · 티어 3
+              </span>
+              <span class="streak">2일 연속 출석</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 오늘의 활동 목표 + 티어 진행 -->
+      <section class="pm-section">
+        <div class="pm-sec-head"><span class="label">오늘의 성장</span></div>
+        <div class="pm-card goal-card">
+          <div class="pm-progress-row">
+            <span class="lbl">오늘의 활동 목표</span>
+            <span class="val">24 / 50 <span class="muted">P</span></span>
+          </div>
+          <div class="pm-progress"><i style="width: 48%"></i></div>
+
+          <hr class="divider" />
+
+          <div class="pm-progress-row">
+            <span class="lbl">실버 → 골드</span>
+            <span class="val">1,180 / 1,500 <span class="muted">P</span></span>
+          </div>
+          <div class="pm-progress gold"><i style="width: 78%"></i></div>
+        </div>
+      </section>
+
+      <!-- 자산 요약 -->
+      <section class="pm-section" style="padding-top:0">
+        <div class="pm-sec-head">
+          <span class="label">내 자산</span>
+          <a class="more" href="wallet.html">지갑 열기 ›</a>
+        </div>
+        <div class="assets">
+          <a class="asset asset-p" href="wallet.html">
+            <div class="k">활동 포인트 P</div>
+            <div class="v">1,180</div>
+            <div class="m">누적 활동 포인트 · 오늘 +24</div>
+          </a>
+          <a class="asset" href="wallet.html">
+            <div class="k">재료비 C</div>
+            <div class="v">42,000<small>원</small></div>
+            <div class="m">재료 잔액</div>
+          </a>
+          <a class="asset asset-w" href="wallet.html">
+            <span class="soon">SOON</span>
+            <div class="k">캐시 W</div>
+            <div class="v">0</div>
+            <div class="m">P → W 전환</div>
+          </a>
+        </div>
+        <a class="pm-btn ghost block sec-more" href="wallet.html">적립 룰 · 내역 · 전환 보기</a>
+      </section>
+
+    </div>
+
+    <!-- BOTTOM TABS (5) -->
+    <nav class="pm-tabbar">
+      <a href="lobby.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+        로비
+      </a>
+      <a href="plaza.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="7" r="2.5"/><path d="M15 20c0-2.5 2-4 4-4s2.5 1 2.5 3"/></svg>
+        광장
+      </a>
+      <a href="lab.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v6l-5 9a3 3 0 0 0 3 4h10a3 3 0 0 0 3-4l-5-9V3"/><path d="M8 3h8"/></svg>
+        연구실
+      </a>
+      <a href="grow.html" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M17 8h4v4"/></svg>
+        성장
+      </a>
+      <a href="wallet.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M3 10h18"/><circle cx="16" cy="14" r="1.3"/></svg>
+        지갑
+      </a>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

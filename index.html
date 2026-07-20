@@ -2,7 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="/assets/mobile.css">
+<script defer src="/assets/mobile.js"></script>
 <title>케빈샘AI코딩학원</title>
 <meta name="description" content="케빈샘AI코딩학원 수강생 전용 게임 인덱스 — 너의 AI에이전트에게, 너의 코드를 쓰게 하라.">
 <link rel="icon" type="image/png" href="assets/favicon/favicon.png">
@@ -524,6 +526,22 @@ a,button{font-family:inherit; color:inherit; text-decoration:none; background:no
   box-shadow:0 6px 16px rgba(63,215,201,.32);
 }
 .auth-mode[hidden]{ display:none !important }
+/* 회원가입 1단계 · 캠퍼스 선택 */
+#campusStep[hidden], #signupStep[hidden]{ display:none !important }
+.campus-list{ display:flex; flex-direction:column; gap:10px; margin-top:6px }
+.campus-loading{ color:var(--ink-low); font-size:14px; text-align:center; padding:22px 0 }
+.campus-card{ display:flex; align-items:center; justify-content:space-between; gap:12px;
+  width:100%; padding:16px 18px; border:1px solid rgba(255,255,255,.12); border-radius:12px;
+  background:rgba(255,255,255,.03); color:var(--ink); cursor:pointer;
+  font-size:15px; font-weight:600; text-align:left; transition:border-color .15s, background .15s, color .15s }
+.campus-card:hover{ border-color:var(--cyan); background:rgba(63,215,201,.07); color:#fff }
+.campus-card .arw{ color:var(--cyan); font-size:18px; font-weight:700 }
+.chosen-campus{ display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:11px 15px; margin-bottom:16px; border-radius:10px;
+  background:rgba(63,215,201,.08); border:1px solid rgba(63,215,201,.25) }
+.chosen-campus .cc-name{ font-size:13.5px; font-weight:700; color:var(--cyan); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.chosen-campus button{ flex-shrink:0; background:none; border:none; color:var(--ink-low); font-size:12px; font-weight:600; cursor:pointer; text-decoration:underline }
+.chosen-campus button:hover{ color:#fff }
 .modal .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .modal .f select{
   width:100%; padding:12px 14px;
@@ -564,15 +582,248 @@ a,button{font-family:inherit; color:inherit; text-decoration:none; background:no
   .roster{ grid-template-columns:repeat(9, 1fr); max-width:none }
 }
 @media (max-width:760px){
-  .session{ display:none }
-  .roster{ grid-template-columns:repeat(9, minmax(0,1fr)); gap:5px }
-  .copy h1{ font-size:42px }
-  .signpost .lbl{ display:none }
-  .dock{ grid-template-columns:1fr; justify-items:center }
-  .footer{ flex-direction:column; align-items:flex-start; gap:8px; font-size:10px }
-  .footer .right{ flex-direction:column; align-items:flex-start; gap:6px }
-  .footer .pipe{ display:none }
+  /* ─────────────────────────────────────────────
+   * 인덱스 모바일 — 최신 시네마틱 게임 사이트 트렌드
+   * 풀스크린 hero · 빅 타이포 · 1 CTA · 캐릭터 가로 슬라이드
+   * ─────────────────────────────────────────────*/
+  html,body{ overflow:auto !important; }
+  body{ font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',sans-serif; }
+  .session, .ribbon, .ribbon-row, .footer{ display:none !important; }
+  .layer-grid, .layer-radial, .layer-noise{ opacity:.25 !important; }
+
+  /* 페이지 전체 — 풀스크린 + 그라데이션 + 미세 grid */
+  .page{
+    position:relative !important;
+    grid-template-rows: auto 1fr auto !important;
+    min-height: 100dvh;
+    background:
+      radial-gradient(circle at 50% 25%, rgba(63,215,201,.14) 0%, transparent 55%),
+      radial-gradient(circle at 80% 90%, rgba(63,215,201,.06) 0%, transparent 50%),
+      linear-gradient(180deg, #050810 0%, #0a0d14 60%, #050810 100%) !important;
+  }
+  .page::before{
+    background:
+      linear-gradient(180deg, transparent 0%, rgba(0,0,0,.4) 100%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.015) 0 1px, transparent 1px 3px) !important;
+  }
+
+  /* 헤더 — 미니멀, 상단 고정 */
+  .top{
+    padding:14px 18px !important;
+    display:flex !important; align-items:center !important; gap:10px !important;
+    background: rgba(7,10,16,.4);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255,255,255,.04);
+  }
+  .top .session{ display:none !important; }
+  .top .brand{ flex:1; min-width:0; display:flex; align-items:center; gap:10px; }
+  .top .brand .mark{ width:30px !important; height:34px !important; font-size:13px !important; }
+  .top .brand .name b{ font-size:12.5px !important; letter-spacing:.02em !important; line-height:1.15 !important; white-space:nowrap !important; }
+  .top .brand .name span{ font-size:8.5px !important; letter-spacing:.32em !important; color:#9aa3b3 !important; }
+
+  /* 우상단 로그인 버튼 — 미니멀 라인 스타일 */
+  .top-login-btn{
+    flex-shrink:0; padding:8px 16px;
+    font-family:'Pretendard','Apple SD Gothic Neo',sans-serif;
+    font-size:13px; font-weight:700; letter-spacing:.02em;
+    background:transparent; color:#3FD7C9;
+    border:1px solid rgba(63,215,201,.5); border-radius:20px;
+    cursor:pointer; min-height:34px;
+    transition: background .15s, transform .12s;
+  }
+  .top-login-btn:active{ background:rgba(63,215,201,.15); transform:scale(.97); }
+
+  /* ───── 메인 무대 — 풀스크린 1열 ───── */
+  .stage{
+    display:flex !important; flex-direction:column !important;
+    padding: 38px 24px 28px !important;
+    gap: 28px !important;
+    min-height: 0 !important; align-items:stretch !important;
+  }
+
+  /* 카피 */
+  .copy{ max-width:none; text-align:left; padding:0; position:relative; z-index:5; }
+  .copy .index{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.14em;
+    color:#9aa3b3; padding:5px 11px; margin-bottom:22px;
+    border:1px solid rgba(255,255,255,.10); border-radius:20px;
+    background:rgba(63,215,201,.04);
+  }
+  .copy .index .num{ color:#3FD7C9; font-weight:700; }
+  .copy .index .sep{ color:rgba(255,255,255,.2); }
+  .copy .kicker{
+    font-family:'Pretendard',sans-serif;
+    font-size:10.5px; letter-spacing:.32em; font-weight:600;
+    color:#3FD7C9; text-transform:uppercase;
+    margin-bottom:14px; justify-content:flex-start;
+    display:flex; align-items:center; gap:10px;
+  }
+  .copy .kicker::before{
+    content:''; width:24px; height:1px; background:#3FD7C9; opacity:.5; display:block !important;
+  }
+  .copy h1{
+    font-family:'Pretendard','Apple SD Gothic Neo',sans-serif !important;
+    font-weight:900 !important;
+    font-size: clamp(34px, 9vw, 44px) !important;
+    line-height:1.1 !important;
+    letter-spacing:-.02em !important;
+    color: #ffffff !important;
+    margin: 0;
+    text-shadow: 0 4px 24px rgba(0,0,0,.6);
+  }
+  .copy h1 br{ display:none; }
+  .copy h1 .accent{
+    color: #3FD7C9 !important;
+    text-shadow: 0 0 28px rgba(63,215,201,.55) !important;
+    background: linear-gradient(180deg, #5BE5D8 0%, #3FD7C9 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .copy h1 .accent::after{ display:none !important; }
+  .copy .lead{
+    margin-top:18px;
+    font-family:'Pretendard',sans-serif;
+    font-size:13.5px; letter-spacing:.04em; color:#9aa3b3; line-height:1.5;
+  }
+
+  /* CTA — 풀폭 큰 시안 버튼, 글로우 */
+  .copy .cta-row{ margin-top:24px; flex-direction:column !important; gap:10px; max-width:none !important; }
+  .copy .cta{
+    width:100% !important; padding:18px 22px !important;
+    background: linear-gradient(135deg, #3FD7C9 0%, #5BE5D8 100%) !important;
+    color: #062320 !important;
+    border-radius: 6px !important;
+    font-size:15px !important; font-weight:800 !important; letter-spacing:.04em !important;
+    box-shadow:
+      0 12px 32px rgba(63,215,201,.38),
+      inset 0 1px 0 rgba(255,255,255,.45) !important;
+    justify-content:space-between !important;
+    transition: transform .15s, box-shadow .2s !important;
+  }
+  .copy .cta:active{ transform: translateY(1px) scale(.99); }
+  .copy .cta .play{ width:28px; height:28px; background:rgba(6,35,32,.18); border-radius:50%; display:grid; place-items:center; }
+  .copy .cta .play svg{ width:12px; height:12px; }
+  .copy .cta .label{ display:flex; align-items:center; gap:12px; }
+  .copy .cta .arrow{ font-size:18px; opacity:.7; }
+  .cta-note{
+    justify-content:flex-start; font-size:11px; color:#6E7385; letter-spacing:.04em;
+    margin-top:4px; padding-left:2px;
+  }
+  .cta-note::before{ display:none; }
+
+  /* ───── 우측 캐릭터 무대 (모바일 큰 단일 캐릭터 + 시안 글로우) ───── */
+  .hero{
+    display:block !important;
+    position:relative !important;
+    width:100% !important;
+    height: 360px !important;
+    border-radius: 12px;
+    overflow:hidden;
+    margin-top: 4px;
+    background:
+      radial-gradient(circle at 50% 80%, rgba(63,215,201,.22) 0%, transparent 60%),
+      linear-gradient(180deg, rgba(15,20,30,.7) 0%, rgba(7,10,16,.98) 100%);
+    border: 1px solid rgba(63,215,201,.18);
+    box-shadow:
+      0 16px 40px rgba(0,0,0,.55),
+      inset 0 -40px 80px rgba(63,215,201,.06);
+  }
+  /* 바닥 시안 반사광 */
+  .hero::before{
+    content:''; position:absolute; left:50%; bottom:0; transform:translateX(-50%);
+    width:70%; height:36%;
+    background: radial-gradient(ellipse at 50% 100%, rgba(63,215,201,.30) 0%, transparent 70%);
+    pointer-events:none; z-index:1;
+  }
+  .hero .stage-frame{
+    position:absolute !important; inset:0 !important;
+    display:flex !important; align-items:flex-end !important; justify-content:center !important;
+  }
+  .hero .char{
+    position:absolute !important; inset:0 !important;
+    display:flex !important; align-items:flex-end !important; justify-content:center !important;
+    opacity:0; transform:translateY(8px) scale(.98);
+    transition: opacity .45s ease, transform .55s ease;
+    z-index:2;
+  }
+  .hero .char.active{ opacity:1 !important; transform:none !important; }
+  .hero .char img{
+    height: 100% !important;
+    width: auto !important;
+    max-width: 92% !important;
+    object-fit: contain !important;
+    object-position: center bottom !important;
+    filter: drop-shadow(0 12px 24px rgba(0,0,0,.6));
+  }
+  .hero .glow{ display:none !important; }   /* PC 글로우 효과 모바일은 hero 박스 자체로 대체 */
+  .char-info{ display:none !important; }
+
+  /* ───── 도크 — 9 캐릭터 가로 스크롤 (썸네일 작은 row) ───── */
+  .dock{
+    grid-template-columns:1fr !important; justify-items:stretch !important;
+    padding: 0 24px 32px !important; gap:18px !important;
+  }
+  .roster{
+    grid-template-columns: none !important;
+    grid-auto-flow: column !important;
+    grid-auto-columns: 64px !important;
+    overflow-x:auto !important; overflow-y:hidden !important;
+    -webkit-overflow-scrolling:touch;
+    scroll-snap-type: x mandatory;
+    gap: 10px !important; padding: 4px 0 8px !important;
+    max-width:none !important;
+  }
+  .roster::-webkit-scrollbar{ display:none; }
+  .roster .thumb{
+    aspect-ratio: 3/4;
+    min-height:0; padding:0 !important;
+    border-radius:8px !important;
+    overflow:hidden;
+    background: linear-gradient(180deg, rgba(63,215,201,.05), rgba(0,0,0,.4));
+    border: 1px solid rgba(255,255,255,.08) !important;
+    scroll-snap-align: start;
+    position:relative;
+  }
+  .roster .thumb.on{
+    border-color: #3FD7C9 !important;
+    box-shadow: 0 0 18px rgba(63,215,201,.45);
+  }
+  .roster .thumb img{
+    width:100% !important; height:100% !important; object-fit:cover !important;
+    object-position: center 20%;
+  }
+  .roster .thumb .idx{ font-size:9px !important; top:3px !important; right:4px !important; padding:1px 4px; background:rgba(0,0,0,.65); border-radius:2px; color:#3FD7C9; }
+  .roster .thumb .corner{ display:none; }
+
+  /* 본원 이정표 — 미니멀 */
+  .signpost{
+    width:100% !important; justify-content:center !important; gap:10px !important;
+    padding:14px 16px !important; font-size:12px !important;
+    background: rgba(255,255,255,.03) !important;
+    border: 1px solid rgba(255,255,255,.08) !important;
+    border-radius: 8px !important;
+  }
+  .signpost .lbl{ display:flex !important; flex-direction:column; line-height:1.1; }
+  .signpost .lbl .top-line{ font-size:11px !important; letter-spacing:.06em !important; color:#fff !important; font-weight:600; }
+  .signpost .lbl .bottom-line{ font-size:9px !important; letter-spacing:.22em !important; color:#9aa3b3 !important; }
+
+  /* 로그인 모달 — 풀스크린 친화 */
+  .modal{
+    width: calc(100vw - 24px) !important;
+    max-width:100% !important;
+    padding:24px 20px !important;
+    max-height: calc(100vh - 24px) !important;
+    overflow-y:auto !important;
+  }
+  .modal input, .modal select{ font-size:16px !important; }
+  .modal .submit{ font-size:15px !important; padding:14px !important; }
 }
+
+/* iOS Safari 웹폰트 깨짐 안전망 — 평소엔 Pretendard, 실패시 시스템 한글 폰트 */
+body, .copy h1{ font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic','맑은 고딕','Noto Sans KR',sans-serif; }
 </style>
 </head>
 <body>
@@ -583,13 +834,15 @@ a,button{font-family:inherit; color:inherit; text-decoration:none; background:no
   <header class="top">
     <div class="brand">
       <span class="mark">◈</span>
-      <div class="name"><b>KEVINSAEM · THE GAME</b><span>AI ACADEMY</span></div>
+      <div class="name"><b>케빈샘AI코딩학원</b><span>KEVINSAEM · THE GAME</span></div>
     </div>
     <div class="session">
       <span class="live">SEASON 1 · LIVE</span>
       <span class="pipe"></span>
       <span>2026 SPRING</span>
     </div>
+    <!-- 모바일 전용 빠른 로그인 진입 (PC에선 hidden) -->
+    <button type="button" class="top-login-btn mobile-only" id="topLoginBtn">로그인</button>
   </header>
 
   <!-- 무대 -->
@@ -604,20 +857,20 @@ a,button{font-family:inherit; color:inherit; text-decoration:none; background:no
         <span class="sep">·</span>
         <span>ROSTER</span>
       </div>
-      <div class="kicker">SELECT YOUR AGENT</div>
+      <div class="kicker">에이전트를 골라보세요</div>
       <h1>
-        너의 <span class="accent">AI에이전트</span>에게,<br>
+        너의 <span class="accent">AI 에이전트</span>에게,<br>
         너의 <span class="accent">코드</span>를 쓰게 하라.
       </h1>
-      <div class="lead">— BEGIN YOUR SEASON</div>
+      <div class="lead">시즌을 시작합니다</div>
 
       <div class="cta-row">
         <button class="cta" id="btnEnter">
           <span class="label">
             <span class="play">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/></svg>
             </span>
-            ENTER THE GAME
+            <span class="cta-label-text">로그인하고 시작하기</span>
           </span>
           <span class="arrow">→</span>
         </button>
@@ -630,16 +883,16 @@ a,button{font-family:inherit; color:inherit; text-decoration:none; background:no
       <div class="stage-frame">
         <div class="glow"></div>
 
-        <!-- 9 character slides (data-driven) -->
-        <div class="char" data-i="0"><img src="assets/characters/01-mina/full.png" alt=""></div>
-        <div class="char" data-i="1"><img src="assets/characters/02-nova/full.png" alt=""></div>
-        <div class="char" data-i="2"><img src="assets/characters/03-luna/full.png" alt=""></div>
-        <div class="char" data-i="3"><img src="assets/characters/04-code/full.png" alt=""></div>
-        <div class="char" data-i="4"><img src="assets/characters/05-ray/full.png" alt=""></div>
-        <div class="char" data-i="5"><img src="assets/characters/06-fin/full.png" alt=""></div>
-        <div class="char" data-i="6"><img src="assets/characters/07-blaze/full.png" alt=""></div>
-        <div class="char" data-i="7"><img src="assets/characters/08-acy/full.png" alt=""></div>
-        <div class="char" data-i="8"><img src="assets/characters/09-momo/full.png" alt=""></div>
+        <!-- 9 character slides (3D 캐릭터 PNG로 교체) -->
+        <div class="char" data-i="0"><img src="assets/characters/3d/01-mina-3d.png" alt=""></div>
+        <div class="char" data-i="1"><img src="assets/characters/3d/02-nova-3d.png" alt=""></div>
+        <div class="char" data-i="2"><img src="assets/characters/3d/03-luna-3d.png" alt=""></div>
+        <div class="char" data-i="3"><img src="assets/characters/3d/04-code-3d.png" alt=""></div>
+        <div class="char" data-i="4"><img src="assets/characters/3d/05-ray-3d.png" alt=""></div>
+        <div class="char" data-i="5"><img src="assets/characters/3d/06-fin-3d.png" alt=""></div>
+        <div class="char" data-i="6"><img src="assets/characters/3d/07-blaze-3d.png" alt=""></div>
+        <div class="char" data-i="7"><img src="assets/characters/3d/08-acy-3d.png" alt=""></div>
+        <div class="char" data-i="8"><img src="assets/characters/3d/09-momo-3d.png" alt=""></div>
 
         <!-- 캐릭터 정보 카드 -->
         <div class="char-info">
@@ -659,15 +912,15 @@ a,button{font-family:inherit; color:inherit; text-decoration:none; background:no
   <div class="dock">
     <!-- 9명 썸네일 셀렉터 -->
     <div class="roster" id="roster">
-      <button class="thumb" data-i="0"><img src="assets/characters/01-mina/full.png" alt=""><span class="idx mono">01</span><span class="corner"></span></button>
-      <button class="thumb" data-i="1"><img src="assets/characters/02-nova/full.png" alt=""><span class="idx mono">02</span><span class="corner"></span></button>
-      <button class="thumb" data-i="2"><img src="assets/characters/03-luna/full.png" alt=""><span class="idx mono">03</span><span class="corner"></span></button>
-      <button class="thumb" data-i="3"><img src="assets/characters/04-code/full.png" alt=""><span class="idx mono">04</span><span class="corner"></span></button>
-      <button class="thumb" data-i="4"><img src="assets/characters/05-ray/full.png" alt=""><span class="idx mono">05</span><span class="corner"></span></button>
-      <button class="thumb" data-i="5"><img src="assets/characters/06-fin/full.png" alt=""><span class="idx mono">06</span><span class="corner"></span></button>
-      <button class="thumb" data-i="6"><img src="assets/characters/07-blaze/full.png" alt=""><span class="idx mono">07</span><span class="corner"></span></button>
-      <button class="thumb" data-i="7"><img src="assets/characters/08-acy/full.png" alt=""><span class="idx mono">08</span><span class="corner"></span></button>
-      <button class="thumb" data-i="8"><img src="assets/characters/09-momo/full.png" alt=""><span class="idx mono">09</span><span class="corner"></span></button>
+      <button class="thumb" data-i="0"><img src="assets/characters/3d/01-mina-3d.png" alt=""><span class="idx mono">01</span><span class="corner"></span></button>
+      <button class="thumb" data-i="1"><img src="assets/characters/3d/02-nova-3d.png" alt=""><span class="idx mono">02</span><span class="corner"></span></button>
+      <button class="thumb" data-i="2"><img src="assets/characters/3d/03-luna-3d.png" alt=""><span class="idx mono">03</span><span class="corner"></span></button>
+      <button class="thumb" data-i="3"><img src="assets/characters/3d/04-code-3d.png" alt=""><span class="idx mono">04</span><span class="corner"></span></button>
+      <button class="thumb" data-i="4"><img src="assets/characters/3d/05-ray-3d.png" alt=""><span class="idx mono">05</span><span class="corner"></span></button>
+      <button class="thumb" data-i="5"><img src="assets/characters/3d/06-fin-3d.png" alt=""><span class="idx mono">06</span><span class="corner"></span></button>
+      <button class="thumb" data-i="6"><img src="assets/characters/3d/07-blaze-3d.png" alt=""><span class="idx mono">07</span><span class="corner"></span></button>
+      <button class="thumb" data-i="7"><img src="assets/characters/3d/08-acy-3d.png" alt=""><span class="idx mono">08</span><span class="corner"></span></button>
+      <button class="thumb" data-i="8"><img src="assets/characters/3d/09-momo-3d.png" alt=""><span class="idx mono">09</span><span class="corner"></span></button>
     </div>
 
     <!-- 학원 본원 이정표 -->
@@ -732,15 +985,14 @@ a,button{font-family:inherit; color:inherit; text-decoration:none; background:no
         <h2 id="modalTitle">ENTER THE GAME</h2>
         <div class="sub">이름 + 4자리 PIN으로 입장</div>
       </div>
-      <form class="fields" id="loginForm" autocomplete="on">
-        <!-- ⚠ 개발 편의용 디폴트 값. 카페24 배포 전 반드시 value="" 또는 속성 제거할 것. -->
+      <form class="fields" id="loginForm" autocomplete="off">
         <div class="f">
           <label>NAME · 이름</label>
-          <input type="text" name="name" required minlength="2" maxlength="50" placeholder="실명을 입력하세요" autocomplete="username" autofocus value="테스트학생">
+          <input type="text" name="name" required minlength="2" maxlength="50" placeholder="실명을 입력하세요" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" autofocus>
         </div>
         <div class="f">
           <label>ACCESS CODE · 4자리 PIN</label>
-          <input type="password" name="pin" required class="code mono" maxlength="4" pattern="\d{4}" placeholder="• • • •" autocomplete="current-password" inputmode="numeric" value="1234">
+          <input type="password" name="pin" required class="code mono" maxlength="4" pattern="\d{4}" placeholder="• • • •" autocomplete="new-password" inputmode="numeric">
         </div>
         <div class="err" id="loginErr"></div>
         <div class="cta-row">
@@ -754,36 +1006,58 @@ a,button{font-family:inherit; color:inherit; text-decoration:none; background:no
 
     <!-- ───── 회원가입 모드 ───── -->
     <div class="auth-mode" data-mode="signup" hidden>
+      <!-- STEP 1 · 캠퍼스 선택 (가입 첫 화면) -->
+      <div id="campusStep">
+        <div class="head">
+          <span class="badge">학원생 자가가입</span>
+          <h2>SELECT CAMPUS</h2>
+          <div class="sub">먼저 다니는 캠퍼스를 선택하세요</div>
+        </div>
+        <div class="campus-list" id="campusList">
+          <div class="campus-loading">캠퍼스 불러오는 중…</div>
+        </div>
+      </div>
+
+      <!-- STEP 2 · 정보 입력 (캠퍼스 선택 후 표시) -->
+      <div id="signupStep" hidden>
       <div class="head">
         <span class="badge">학원생 자가가입</span>
         <h2>JOIN THE GAME</h2>
         <div class="sub">기본 정보를 입력하면 바로 시작할 수 있어요</div>
       </div>
-      <form class="fields" id="signupForm" autocomplete="on">
+      <div class="chosen-campus">
+        <span class="cc-name" id="ccName">—</span>
+        <button type="button" id="btnChangeCampus">캠퍼스 변경</button>
+      </div>
+      <form class="fields" id="signupForm" autocomplete="off">
         <div class="row2">
           <div class="f">
             <label>NAME · 이름 *</label>
-            <input type="text" name="name" required minlength="2" maxlength="50" placeholder="실명">
+            <input type="text" name="name" required minlength="2" maxlength="50" placeholder="실명" autocomplete="off">
           </div>
           <div class="f">
             <label>NICKNAME · 게임 닉네임</label>
-            <input type="text" name="nickname" maxlength="20" placeholder="(선택)">
+            <input type="text" name="nickname" maxlength="20" placeholder="(선택)" autocomplete="off">
           </div>
         </div>
         <div class="row2">
           <div class="f">
             <label>PHONE · 휴대폰 *</label>
-            <input type="tel" name="phone" required placeholder="010-1234-5678" inputmode="tel">
+            <input type="tel" name="phone" required placeholder="010-0000-0000" inputmode="numeric" maxlength="13" autocomplete="off">
           </div>
           <div class="f">
-            <label>PIN · 4자리 *</label>
-            <input type="password" name="pin" required class="code mono" maxlength="4" pattern="\d{4}" placeholder="• • • •" inputmode="numeric">
+            <label>PIN · 4자리 숫자 *</label>
+            <input type="password" name="pin" required class="code mono"
+                   maxlength="4" minlength="4" pattern="\d{4}"
+                   placeholder="0000" inputmode="numeric"
+                   autocomplete="new-password"
+                   title="숫자 4자리를 입력하세요">
           </div>
         </div>
         <div class="row2">
           <div class="f">
             <label>GRADE · 학년 *</label>
-            <select name="grade" required>
+            <select name="grade" required autocomplete="off">
               <option value="">선택</option>
               <option value="초1">초1</option><option value="초2">초2</option><option value="초3">초3</option>
               <option value="초4">초4</option><option value="초5">초5</option><option value="초6">초6</option>
@@ -794,12 +1068,12 @@ a,button{font-family:inherit; color:inherit; text-decoration:none; background:no
           </div>
           <div class="f">
             <label>PARENT PHONE · 학부모폰</label>
-            <input type="tel" name="parent_phone" placeholder="010-XXXX-XXXX" inputmode="tel">
+            <input type="tel" name="parent_phone" placeholder="010-0000-0000" inputmode="numeric" maxlength="13" autocomplete="off">
           </div>
         </div>
         <div class="f">
           <label>SCHOOL · 학교 (선택)</label>
-          <input type="text" name="school_name" maxlength="100" placeholder="○○초·중·고">
+          <input type="text" name="school_name" maxlength="100" placeholder="○○초·중·고" autocomplete="off">
         </div>
         <div class="err" id="signupErr"></div>
         <div class="cta-row">
@@ -808,6 +1082,7 @@ a,button{font-family:inherit; color:inherit; text-decoration:none; background:no
           </button>
         </div>
       </form>
+      </div>
     </div>
 
     <div class="footnote">외부 계정 없이 학원 PIN 4자리로 진입합니다.<br>계획서 §7.8 · 어린 학생 보호</div>
@@ -850,8 +1125,23 @@ document.querySelectorAll('.auth-tabs .tab').forEach(t => {
     document.querySelectorAll('.auth-tabs .tab').forEach(x => x.classList.toggle('on', x === t));
     document.querySelectorAll('.auth-mode').forEach(m => m.hidden = (m.dataset.mode !== mode));
     clearErrs();
+    // 회원가입 탭으로 전환 시 — 캠퍼스 선택 단계부터 다시 시작
+    if (mode === 'signup') {
+      resetCampusStep();
+      loadCampuses();
+      const f = document.getElementById('signupForm');
+      if (f) {
+        f.reset();
+        // 일부 브라우저는 reset 후에도 자동 채워넣음 — 명시적 빈 값 + 한 번 더 비움
+        setTimeout(() => {
+          f.querySelectorAll('input').forEach(i => { i.value = ''; });
+          const sel = f.querySelector('select[name="grade"]');
+          if (sel) sel.value = '';
+        }, 30);
+      }
+    }
     const first = document.querySelector(`.auth-mode[data-mode="${mode}"] input,.auth-mode[data-mode="${mode}"] select`);
-    if(first) setTimeout(()=>first.focus(), 0);
+    if(first) setTimeout(()=>first.focus(), 50);
   });
 });
 
@@ -880,12 +1170,25 @@ document.getElementById('signupForm').addEventListener('submit', async e => {
   showErr('signupErr','');
   const f = e.target;
   const submitBtn = f.querySelector('button[type=submit]');
+  // PIN 4자리 숫자 강제 검증
+  const pinVal = (f.pin.value || '').trim();
+  if (!/^\d{4}$/.test(pinVal)) {
+    showErr('signupErr', 'PIN은 숫자 4자리로 입력해 주세요.');
+    f.pin.focus();
+    return;
+  }
+  if (!selectedCenter) {
+    showErr('signupErr', '캠퍼스를 먼저 선택해 주세요.');
+    resetCampusStep();
+    return;
+  }
   submitBtn.disabled = true;
   try{
     const payload = {
       name: f.name.value.trim(),
       phone: f.phone.value,
-      pin: f.pin.value,
+      pin: pinVal,
+      center_id: selectedCenter.id,
       grade: f.grade.value,
     };
     const opt = (k, v) => { v = (v||'').trim(); if(v) payload[k] = v; };
@@ -901,16 +1204,79 @@ document.getElementById('signupForm').addEventListener('submit', async e => {
   }
 });
 
+/* ─────────────── 회원가입 · 캠퍼스 선택 ─────────────── */
+let selectedCenter = null;
+let _campusesLoaded = false;
+
+async function loadCampuses(){
+  const list = document.getElementById('campusList');
+  if (!list) return;
+  if (_campusesLoaded && list.querySelector('.campus-card')) return; // 이미 로드됨
+  list.innerHTML = '<div class="campus-loading">캠퍼스 불러오는 중…</div>';
+  try{
+    const res = await fetch('/api/auth/centers', { credentials:'same-origin' });
+    const centers = await res.json();
+    if (!Array.isArray(centers) || !centers.length){
+      list.innerHTML = '<div class="campus-loading">캠퍼스 정보를 불러오지 못했어요</div>';
+      return;
+    }
+    _campusesLoaded = true;
+    list.innerHTML = '';
+    centers.forEach(c => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'campus-card';
+      b.innerHTML = '<span class="cn"></span><span class="arw">→</span>';
+      b.querySelector('.cn').textContent = c.name;
+      b.addEventListener('click', () => chooseCampus(c));
+      list.appendChild(b);
+    });
+  }catch(e){
+    list.innerHTML = '<div class="campus-loading">캠퍼스 정보를 불러오지 못했어요</div>';
+  }
+}
+
+function chooseCampus(c){
+  selectedCenter = c;
+  const nm = document.getElementById('ccName');
+  if (nm) nm.textContent = '소속 캠퍼스 · ' + c.name;
+  document.getElementById('campusStep').hidden = true;
+  document.getElementById('signupStep').hidden = false;
+  const first = document.querySelector('#signupForm input[name="name"]');
+  if (first) setTimeout(()=>first.focus(), 50);
+}
+
+function resetCampusStep(){
+  selectedCenter = null;
+  const cs = document.getElementById('campusStep');
+  const ss = document.getElementById('signupStep');
+  if (cs) cs.hidden = false;
+  if (ss) ss.hidden = true;
+}
+
+document.getElementById('btnChangeCampus')?.addEventListener('click', resetCampusStep);
+
+/* ─── 휴대폰 입력 · 자동 하이픈 + 11자리 초과 방지 ─── */
+function formatPhone(v){
+  const d = (v || '').replace(/\D/g, '').slice(0, 11);   // 숫자만, 최대 11자리
+  if (d.length <= 3) return d;
+  if (d.length <= 7) return d.slice(0, 3) + '-' + d.slice(3);
+  return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+}
+document.querySelectorAll('#signupForm input[name="phone"], #signupForm input[name="parent_phone"]').forEach(inp => {
+  inp.addEventListener('input', () => { inp.value = formatPhone(inp.value); });
+});
+
 const AGENTS = [
-  { name:'MINA',  trait:'정밀 · 집중',   skin:'CRT MONITOR' },
-  { name:'NOVA',  trait:'에너지 · 돌파', skin:'NEON DRIVE' },
-  { name:'LUNA',  trait:'탐구 · 관찰',   skin:'LUNAR SCOPE' },
-  { name:'CODE',  trait:'설계 · 전략',   skin:'GRID HOODIE' },
-  { name:'RAY',   trait:'창의 · 표현',   skin:'PRISM JACKET' },
-  { name:'FIN',   trait:'꾸준 · 완성',   skin:'CARGO PACK' },
-  { name:'BLAZE', trait:'대담 · 추진',   skin:'IGNITE GEAR' },
-  { name:'ACY',   trait:'침착 · 통찰',   skin:'SILENT CLOAK' },
-  { name:'MOMO',  trait:'기획 · 조율',   skin:'CONDUCTOR' },
+  { name:'TITAN',  trait:'파괴 · 돌격',   skin:'STONE BREAKER' },
+  { name:'NOVA',   trait:'에너지 · 돌파', skin:'NEON DRIVE' },
+  { name:'LUNA',   trait:'침착 · 은밀',   skin:'LUNAR SCOPE' },
+  { name:'CODE',   trait:'설계 · 전략',   skin:'GRID HOODIE' },
+  { name:'ARES',   trait:'의지 · 완성',   skin:'IRON FORGE' },
+  { name:'FIN',    trait:'꾸준 · 완성',   skin:'CARGO PACK' },
+  { name:'GHOST',  trait:'침투 · 은밀',   skin:'PHANTOM GEAR' },
+  { name:'SAKURA', trait:'정밀 · 통찰',   skin:'CRIMSON BLADE' },
+  { name:'CMDR',   trait:'지휘 · 조율',   skin:'COMMANDER' },
 ];
 
 const chars = document.querySelectorAll('.char');
@@ -975,6 +1341,8 @@ const btnClose = document.getElementById('btnClose');
 function openModal(){ modal.classList.add('open'); stopAuto(); }
 function closeModal(){ modal.classList.remove('open'); startAuto(); }
 btnEnter.addEventListener('click', openModal);
+const topLoginBtn = document.getElementById('topLoginBtn');
+if (topLoginBtn) topLoginBtn.addEventListener('click', openModal);
 btnClose.addEventListener('click', closeModal);
 modal.addEventListener('click', e => { if(e.target === modal) closeModal(); });
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });

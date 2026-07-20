@@ -1,0 +1,94 @@
+/* ============================================================
+ * 케빈샘 학습 게임 — 모바일 프로토타입 · 디자인 토큰 (라이트)
+ * 톤: 토스/인스타 · 화이트 + 미니멀 + 다크 CTA
+ * 앱 이식(Flutter) 시 이 토큰을 1:1로 매핑
+ * ============================================================ */
+
+:root {
+  /* Colors — Base (Light) */
+  --pm-bg:            #FFFFFF;    /* app background */
+  --pm-bg-2:          #F8F9FA;    /* subtle section bg */
+  --pm-surface:       #FFFFFF;    /* card default */
+  --pm-surface-2:     #F1F3F5;    /* elevated / segmented */
+
+  --pm-line:          #EFF1F4;    /* hairline (very subtle) */
+  --pm-line-strong:   #DEE2E6;    /* divider */
+
+  /* Colors — Text (Ink) — Toss palette */
+  --pm-ink-hi:        #191F28;    /* primary near-black */
+  --pm-ink:           #4E5968;    /* body */
+  --pm-ink-low:       #8B95A1;    /* label */
+  --pm-ink-dim:       #B0B8C1;    /* placeholder */
+
+  /* Colors — Brand accents (sparingly) */
+  --pm-cyan:          #3FD7C9;    /* progress / active */
+  --pm-cyan-soft:     #E5FAF7;    /* chip bg */
+  --pm-cyan-deep:     #148A80;    /* text on white */
+  --pm-cyan-glow:     rgba(63,215,201,.12);
+
+  --pm-gold:          #F4C430;    /* highlight (tier) */
+  --pm-gold-soft:     #FEF6D9;
+  --pm-gold-deep:     #A17A00;
+
+  --pm-success:       #12B886;
+  --pm-success-soft:  #E6FBF3;
+  --pm-danger:        #E03131;
+  --pm-danger-soft:   #FFECEC;
+
+  --pm-pink:          #F06595;
+  --pm-pink-soft:     #FFECF3;
+  --pm-violet:        #7C4DFF;
+  --pm-violet-soft:   #EFEAFF;
+
+  /* Radius */
+  --pm-r-xs:  6px;
+  --pm-r-sm:  10px;
+  --pm-r:     14px;
+  --pm-r-lg:  20px;
+  --pm-r-pill: 999px;
+
+  /* Space — 4pt grid */
+  --pm-s1: 4px;
+  --pm-s2: 8px;
+  --pm-s3: 12px;
+  --pm-s4: 16px;
+  --pm-s5: 20px;
+  --pm-s6: 24px;
+  --pm-s7: 32px;
+  --pm-s8: 48px;
+
+  /* Layout */
+  --pm-header-h: 56px;
+  --pm-tab-h:    64px;
+  --pm-touch-min: 44px;
+  --pm-content-x: 20px;
+
+  /* Typography */
+  --pm-font-sans: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  --pm-font-mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+
+  --pm-fs-caption: 11px;
+  --pm-fs-label:   12px;
+  --pm-fs-body:    14px;
+  --pm-fs-lead:    15px;
+  --pm-fs-title:   17px;
+  --pm-fs-h3:      20px;
+  --pm-fs-h2:      24px;
+  --pm-fs-h1:      28px;
+  --pm-fs-hero:    40px;
+
+  --pm-lh-tight: 1.2;
+  --pm-lh-body:  1.5;
+
+  /* Elevation — subtle only */
+  --pm-elev-1: 0 1px 2px rgba(20,25,35,.04);
+  --pm-elev-2: 0 4px 20px rgba(20,25,35,.06);
+
+  /* Motion */
+  --pm-ease: cubic-bezier(.2,.8,.2,1);
+  --pm-dur-fast: .15s;
+  --pm-dur:      .24s;
+
+  /* Focus ring */
+  --pm-ring: 0 0 0 3px rgba(63,215,201,.28);
+}

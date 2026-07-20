@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a1024"/>
+      <stop offset="1" stop-color="#050810"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="35%" r="55%">
+      <stop offset="0" stop-color="#F4C430" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#F4C430" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="340" fill="url(#bg)"/>
+  <circle cx="310" cy="130" r="220" fill="url(#glow)"/>
+  <!-- 피아노 건반 -->
+  <g transform="translate(150,150)">
+    <!-- 흰 건반 (7개) -->
+    <g fill="rgba(255,255,255,0.92)" stroke="#0a0d14" stroke-width="1">
+      <rect x="0" y="0" width="42" height="120"/>
+      <rect x="42" y="0" width="42" height="120"/>
+      <rect x="84" y="0" width="42" height="120"/>
+      <rect x="126" y="0" width="42" height="120"/>
+      <rect x="168" y="0" width="42" height="120"/>
+      <rect x="210" y="0" width="42" height="120"/>
+      <rect x="252" y="0" width="42" height="120"/>
+    </g>
+    <!-- 검은 건반 -->
+    <g fill="#0a0d14">
+      <rect x="28" y="0" width="26" height="76"/>
+      <rect x="70" y="0" width="26" height="76"/>
+      <rect x="154" y="0" width="26" height="76"/>
+      <rect x="196" y="0" width="26" height="76"/>
+      <rect x="238" y="0" width="26" height="76"/>
+    </g>
+    <!-- 하이라이트 건반 -->
+    <rect x="84" y="0" width="42" height="120" fill="rgba(63,215,201,0.35)" stroke="#3FD7C9" stroke-width="2"/>
+  </g>
+  <!-- 음표 -->
+  <g fill="#F4C430">
+    <ellipse cx="100" cy="90" rx="10" ry="8" transform="rotate(-15 100 90)"/>
+    <rect x="108" y="45" width="3" height="48"/>
+    <path d="M108 45 Q124 45 128 60 Q124 55 111 60 Z" fill="#F4C430"/>
+
+    <ellipse cx="480" cy="100" rx="9" ry="7" transform="rotate(-15 480 100)"/>
+    <rect x="487" y="60" width="3" height="42"/>
+  </g>
+</svg>

@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="/assets/mobile.css">
+<script defer src="/assets/mobile.js"></script>
+<title>활동 포인트 · 케빈샘AI코딩학원</title>
+<meta name="description" content="활동으로 모은 포인트(P)와 적립 기준·내역을 확인하는 페이지">
+<link rel="icon" type="image/png" href="/assets/favicon/favicon.png">
+<link rel="apple-touch-icon" href="/assets/favicon/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/shell.css">
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{min-height:100%}
+
+/* ===== 라이트 톤 변수 (lab.html과 동일 톤) ===== */
+body.wallet-light{
+  --ink-hi:#1F1F23;
+  --ink:#2A2A2E;
+  --ink-low:#6B6B72;
+  --ink-dim:#9A9A9F;
+  --line:#ECE6D6;
+  --line-2:#E8E2D2;
+  --line-3:#D6CFB8;
+  --cyan:#D4A852;       /* 액센트 = 골드 */
+  --cyan-soft:#E6CE9A;
+  --cyan-deep:#B8943C;
+  --gold:#B8943C;
+  --soft-cyan:#A8D5D0;
+  --paper:#FFFFFF;
+  --paper-warm:#FBF8F1;
+}
+body.wallet-light{
+  background:linear-gradient(180deg,#F7F4EC 0%,#FCFAF3 100%) !important;
+  color:var(--ink);
+  font-family:'Pretendard',sans-serif;
+}
+.tnum{font-variant-numeric:tabular-nums; font-family:'JetBrains Mono',monospace}
+
+/* ===== 헤더 ===== */
+.l-top{position:relative;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:18px clamp(24px,3vw,52px);max-width:1700px;margin:0 auto;width:100%;gap:24px;
+  background:rgba(255,255,255,.78); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  border-bottom:1px solid #ECE6D6;}
+.l-top .left{display:flex;align-items:center;gap:32px}
+.l-top .brand{display:flex;align-items:center;gap:14px;text-decoration:none}
+.l-top .brand .mark{width:42px;height:46px;display:grid;place-items:center;background:linear-gradient(135deg,#F7EFD8,#EDE3C0);border:1px solid #D6CFB8;color:#B8943C;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font-weight:800;font-size:16px}
+.l-top .brand .name b{font-size:15px;letter-spacing:.1em;color:var(--ink-hi);display:block;line-height:1.15;font-weight:800}
+.l-top .brand .name span{font-size:10.5px;letter-spacing:.46em;color:var(--ink-low)}
+.gnb{display:flex;align-items:center;gap:6px}
+.gnb a{font-family:'Teko',sans-serif;font-size:15px;letter-spacing:.32em;padding:9px 16px;color:#6B6B72;border-radius:3px;text-decoration:none;transition:color .15s,background .15s}
+.gnb a:hover{color:#1F1F23;background:rgba(212,168,82,.08)}
+.gnb a.on{color:#B8943C;background:rgba(212,168,82,.10);box-shadow:inset 0 0 0 1px rgba(212,168,82,.45)}
+
+.l-top .right{display:flex;align-items:center;gap:14px}
+.greet{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding-right:14px;border-right:1px solid #E8E2D2}
+.greet .hi{font-size:15px;color:#2A2A2E;font-weight:500;line-height:1.2}
+.greet .hi .who{color:#1F1F23;font-weight:700}
+.greet .meta{display:flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#6B6B72;letter-spacing:.16em}
+.greet .meta .sep{opacity:.5}
+.greet .meta .role{color:#B8943C}
+
+/* 자산 칩 — hover/click 추가 */
+.cur{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;background:rgba(255,255,255,.88);border:1px solid #E8E2D2;border-radius:3px;font-family:'JetBrains Mono',monospace;text-decoration:none;cursor:pointer;transition:border-color .15s,background .15s,transform .12s}
+.cur:hover{border-color:#D4A852;background:#FFFFFF;transform:translateY(-1px)}
+.cur svg{width:15px;height:15px;flex-shrink:0}
+.cur .v{font-size:15px;font-weight:700;color:#1F1F23}
+.cur .lab{font-size:11px;letter-spacing:.18em;color:#9A8C66}
+.cur.p{color:#B8943C} .cur.p svg{color:#B8943C}
+.cur.p.on{background:rgba(212,168,82,.12);border-color:#D4A852}
+.cur.c{color:#B58A55} .cur.c svg{color:#B58A55}
+.cur.w{color:#C97A7A} .cur.w svg{color:#C97A7A}
+.iconbtn{width:36px;height:36px;display:grid;place-items:center;border:1px solid #E8E2D2;border-radius:3px;color:#6B6B72;background:#FFFFFF;cursor:pointer;transition:color .15s,border-color .15s}
+.iconbtn:hover{color:#B8943C;border-color:#D4A852}
+@media (max-width:900px){.greet{display:none}}
+
+/* ===== 본문 ===== */
+.w-wrap{max-width:1100px; margin:0 auto; padding:28px clamp(20px,3vw,52px) 60px}
+
+.back-link{display:inline-flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.16em;color:#6B6B72;text-decoration:none;margin-bottom:14px;transition:color .15s}
+.back-link:hover{color:#B8943C}
+.back-link::before{content:"◀"; font-size:10px}
+
+/* hero — 잔액 큰 카드 */
+.hero{
+  background:#FFFFFF;
+  border:1px solid #E8E2D2;
+  border-radius:6px;
+  padding:36px clamp(24px,4vw,48px);
+  display:flex; align-items:center; justify-content:space-between; gap:24px;
+  position:relative; overflow:hidden;
+}
+.hero::after{
+  content:""; position:absolute; right:-40px; top:-40px;
+  width:240px; height:240px; border-radius:50%;
+  background:radial-gradient(circle, rgba(212,168,82,.18) 0%, transparent 70%);
+  pointer-events:none;
+}
+.hero .lbl{
+  font-family:'Teko',sans-serif; font-size:17px; letter-spacing:.32em; color:#B8943C;
+  margin-bottom:8px;
+}
+.hero .val{
+  font-family:'Teko',sans-serif; font-weight:700;
+  font-size:clamp(56px,7vw,84px); line-height:1;
+  color:#1F1F23; letter-spacing:.02em;
+  display:flex; align-items:baseline; gap:14px;
+}
+.hero .val .unit{
+  font-size:clamp(22px,2.6vw,30px); color:#B8943C; letter-spacing:.18em;
+}
+.hero .sub{
+  margin-top:14px;
+  font-size:14px; color:#6B6B72;
+  max-width:560px;
+}
+.hero .badge{
+  position:relative; z-index:2;
+  background:linear-gradient(135deg,#F7EFD8,#EDE3C0);
+  border:1px solid #D6CFB8;
+  color:#B8943C;
+  width:72px; height:80px;
+  display:grid; place-items:center;
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  font-family:'Teko',sans-serif; font-size:34px;
+  flex-shrink:0;
+}
+@media (max-width:680px){
+  .hero{flex-direction:column; align-items:flex-start}
+  .hero .badge{align-self:flex-end}
+}
+
+/* 섹션 카드 공통 */
+.card{
+  background:#FFFFFF;
+  border:1px solid #E8E2D2;
+  border-radius:6px;
+  margin-top:22px;
+  overflow:hidden;
+}
+.card > .head{
+  padding:18px 24px;
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  border-bottom:1px solid #ECE6D6;
+}
+.card > .head .label{
+  font-family:'Teko',sans-serif; font-size:18px; letter-spacing:.28em; color:#1F1F23;
+}
+.card > .head .hint{
+  font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.14em; color:#9A8C66;
+}
+
+/* P → W → 상점 흐름 안내 */
+.earn-flow .ef-inner{ padding:22px 24px; display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap; }
+.earn-flow .ef-t{ font-family:'Teko',sans-serif; font-size:20px; letter-spacing:.1em; color:#1F1F23; }
+.earn-flow .ef-d{ font-size:13.5px; color:#6B6B72; margin-top:4px; }
+.earn-flow .ef-d b{ font-family:'JetBrains Mono',monospace; color:#B8943C; font-weight:700; }
+.earn-flow .ef-actions{ display:flex; gap:10px; flex-shrink:0; }
+.earn-flow .ef-btn{ font-family:'Teko',sans-serif; font-size:16px; letter-spacing:.14em; padding:11px 20px; border-radius:4px; text-decoration:none; transition:filter .15s,border-color .15s,background .15s; }
+.earn-flow .ef-btn.ghost{ color:#B8943C; border:1px solid #E6CE9A; background:#FFFFFF; }
+.earn-flow .ef-btn.ghost:hover{ border-color:#D4A852; background:#FBF8F1; }
+.earn-flow .ef-btn.primary{ color:#FFFFFF; background:linear-gradient(135deg,#D4A852,#B8943C); border:1px solid #B8943C; }
+.earn-flow .ef-btn.primary:hover{ filter:brightness(1.05); }
+@media (max-width:680px){ .earn-flow .ef-inner{ flex-direction:column; align-items:flex-start } .earn-flow .ef-actions{ width:100% } .earn-flow .ef-btn{ flex:1; text-align:center } }
+
+/* 표 공통 */
+table.t{
+  width:100%;
+  border-collapse:collapse;
+  font-size:14px;
+}
+table.t thead th{
+  text-align:left;
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px; letter-spacing:.18em;
+  color:#9A8C66; font-weight:600;
+  padding:12px 24px;
+  background:#FBF8F1;
+  border-bottom:1px solid #ECE6D6;
+}
+table.t tbody td{
+  padding:14px 24px;
+  border-bottom:1px solid #F4EFE0;
+  color:#2A2A2E;
+  vertical-align:top;
+}
+table.t tbody tr:last-child td{border-bottom:none}
+table.t tbody tr:hover td{background:#FCFAF3}
+table.t td.num,
+table.t th.num{
+  text-align:right;
+  font-family:'JetBrains Mono',monospace;
+  font-variant-numeric:tabular-nums;
+  font-weight:700;
+  color:#B8943C;
+  white-space:nowrap;
+}
+table.t td.time,
+table.t th.time{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;
+  color:#6B6B72;
+  white-space:nowrap;
+}
+table.t td.note{ color:#6B6B72; font-size:13px }
+table.t td.limit{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12.5px;
+  color:#6B6B72;
+  white-space:nowrap;
+}
+
+/* 빈 상태 */
+.empty{
+  padding:48px 24px;
+  text-align:center; color:#9A8C66;
+  font-size:14px;
+}
+.empty .glyph{
+  font-family:'Teko',sans-serif; font-size:40px;
+  color:#D6CFB8; margin-bottom:8px; letter-spacing:.16em;
+}
+.empty .ttl{ color:#6B6B72; font-size:15px; font-weight:600; margin-bottom:4px }
+.empty .desc{ font-size:13px; color:#9A8C66 }
+
+/* 작은 화면 */
+@media (max-width:640px){
+  table.t thead th, table.t tbody td{padding:10px 14px}
+  table.t thead th{font-size:10px}
+  table.t tbody td{font-size:13px}
+}
+
+/* ── 티어 카드 (hero 아래) ── */
+.tier-card{
+  margin-top:18px;
+  background:linear-gradient(135deg, #FFFFFF 0%, #FBF8F1 100%);
+  border:1px solid #E8E2D2; border-radius:6px;
+  padding:22px 24px;
+  display:flex; align-items:center; gap:22px;
+  flex-wrap:wrap;
+}
+.tier-card .tier-mark{
+  font-family:'Teko',sans-serif; font-size:46px;
+  padding:14px 22px; border-radius:4px;
+  border:1px solid currentColor; line-height:1;
+}
+.tier-card.t-seed     .tier-mark{ color:#5A8A6E; background:rgba(95,178,138,.10) }
+.tier-card.t-bronze   .tier-mark{ color:#A87D38; background:rgba(212,168,82,.12) }
+.tier-card.t-silver   .tier-mark{ color:#6E8088; background:rgba(110,128,136,.10) }
+.tier-card.t-gold     .tier-mark{ color:#B08F1A; background:rgba(244,196,48,.14); box-shadow:0 0 18px rgba(244,196,48,.25) }
+.tier-card.t-platinum .tier-mark{ color:#3A8EA8; background:rgba(125,217,240,.14); box-shadow:0 0 18px rgba(125,217,240,.32) }
+.tier-card.t-diamond  .tier-mark{ color:#7E48A8; background:rgba(224,191,255,.18); box-shadow:0 0 22px rgba(224,191,255,.45) }
+.tier-card .meta{ flex:1; min-width:200px }
+.tier-card .meta .t1{
+  font-family:'Teko',sans-serif; font-size:22px; letter-spacing:.18em; color:#1F1F23;
+  margin-bottom:4px;
+}
+.tier-card .meta .t2{ font-size:13px; color:#6B6B72; line-height:1.5 }
+.tier-card .meta .bar-bg{
+  margin-top:10px; height:6px; background:#F0E9D6; border-radius:3px; overflow:hidden; position:relative;
+}
+.tier-card .meta .bar-bg i{
+  position:absolute; left:0; top:0; bottom:0;
+  background:linear-gradient(90deg, #D4A852, #F4C430); border-radius:3px;
+  transition:width 1.2s ease;
+}
+.tier-card .meta .bar-lab{
+  margin-top:5px; font-family:'JetBrains Mono',monospace; font-size:11px;
+  color:#9A8C66; display:flex; justify-content:space-between;
+}
+.tier-card .today{
+  text-align:right; padding-left:22px; border-left:1px solid #E8E2D2;
+}
+.tier-card .today .t-num{
+  font-family:'JetBrains Mono',monospace; font-size:32px; font-weight:800;
+  color:#B8943C; line-height:1;
+}
+.tier-card .today .t-lab{
+  margin-top:4px; font-size:11.5px; color:#6B6B72; letter-spacing:.14em;
+  font-family:'Teko',sans-serif;
+}
+@media (max-width:680px){
+  .tier-card{ flex-direction:column; align-items:stretch }
+  .tier-card .today{ text-align:left; padding-left:0; padding-top:14px; border-left:none; border-top:1px solid #E8E2D2 }
+}
+
+/* ── 활동 로그 — 단순 색 도트로 카테고리만 구분 (이모지 제거) ── */
+table.t tbody td.act{ color:#1F1F23; font-weight:600; position:relative; padding-left:34px !important; }
+table.t tbody td.act::before{
+  content:''; position:absolute; left:18px; top:50%; transform:translateY(-50%);
+  width:8px; height:8px; border-radius:50%;
+  background:#B8943C; /* 일반 활동 — 골드 */
+  box-shadow:0 0 6px rgba(184,148,60,.4);
+}
+.row-special td.act::before{
+  background:#C97A7A; /* 특별 보너스 (streak/first/weekly) — 핑크 */
+  box-shadow:0 0 6px rgba(201,122,122,.5);
+}
+.row-bonus td.act::before{
+  background:#D4A852; /* work_approved — 진한 골드 */
+  box-shadow:0 0 8px rgba(212,168,82,.6);
+}
+table.t tbody td.num.special{ color:#C97A7A; font-weight:800 }
+table.t tbody td.num.bonus{ color:#B08F1A; font-weight:800 }
+.row-special td{ background:rgba(201,122,122,.04) }
+.row-bonus td{ background:rgba(212,168,82,.05) }
+
+/* 룰 표 행 — 특별 보너스 살짝 강조 */
+.rule-row-special td{ background:rgba(201,122,122,.04) }
+.rule-row-bonus td{ background:rgba(212,168,82,.05) }
+.rule-row-special td.num.special{ color:#C97A7A; font-weight:800 }
+.rule-row-bonus td.num.bonus{ color:#B08F1A; font-weight:800 }
+
+/* ===== 푸터 (라이트 톤 override) ===== */
+.shell-footer{
+  background:rgba(255,255,255,.65);
+  border-top:1px solid #E8E2D2;
+  color:#6B6B72;
+}
+.shell-footer .sys{ color:#6B6B72 }
+.shell-footer .sys::before{ background:#D4A852; box-shadow:0 0 8px rgba(212,168,82,.55) }
+.shell-footer .pipe{ background:#E8E2D2 }
+.shell-footer .brand-mini{ color:#1F1F23 }
+.shell-footer .info{ color:#6B6B72 }
+.shell-footer a.info:hover{ color:#B8943C }
+.shell-footer .copy{ color:#9A9A9F }
+
+/* ===== 모바일 ===== */
+@media (max-width:760px){
+  .w-wrap{ padding:14px 12px 30px; }
+  .hero{ flex-direction:column; align-items:flex-start; padding:22px 18px; gap:12px; }
+  .hero .badge{ align-self:flex-end; width:60px; height:66px; font-size:26px; }
+  .hero .val{ font-size:48px; }
+  .tier-card{ flex-direction:column; align-items:stretch; padding:18px; gap:12px; }
+  .tier-card .today{ border-left:0; border-top:1px solid #E8E2D2; padding-left:0; padding-top:12px; text-align:left; }
+  .card{ padding:14px; }
+  /* 룰 표·내역 표 → 카드 흐름 */
+  table.t thead{ display:none; }
+  table.t, table.t tbody, table.t tr, table.t td{ display:block; width:100%; }
+  table.t tr{ padding:10px 6px; border-bottom:1px solid #ECE6D6; }
+  table.t td{ padding:3px 0; border:0; font-size:12.5px; }
+  table.t td.num{ text-align:left; font-size:14px; }
+  table.t td.time{ color:#9A8C66; font-size:11px; }
+  table.t td.limit{ color:#9A8C66; font-size:11px; }
+  .shell-footer{ display:none !important; }
+}
+</style>
+</head>
+<body class="wallet-light" x-data="walletPoints()" x-init="boot()">
+
+<svg class="defs" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
+<symbol id="i-coin" viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="currentColor" opacity=".18"/><path d="M12 2 21 7v10l-9 5-9-5V7Z" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="12" y="15.5" font-size="8" font-weight="800" text-anchor="middle" fill="currentColor">★</text></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+</defs></svg>
+
+<!-- ===== 헤더 ===== -->
+<header class="l-top">
+  <div class="left">
+    <a href="/lobby.html" class="brand">
+      <span class="mark">◈</span>
+      <div class="name"><b>케빈샘AI코딩학원</b><span>KEVINSAEM · THE GAME</span></div>
+    </a>
+    <nav class="gnb">
+      <a href="/lobby.html">로비</a>
+      <a href="/mission-dogfight.html">미션</a>
+      <a href="/plaza.html">메이커 광장</a>
+      <a href="/lab.html">나의 연구실</a>
+    </nav>
+  </div>
+  <div class="right">
+    <div class="greet" x-show="user.name">
+      <div class="hi">안녕, <span class="who" x-text="user.nickname || user.name"></span></div>
+      <div class="meta">
+        <span x-show="user.grade" x-text="user.grade"></span>
+        <span x-show="user.grade" class="sep">·</span>
+        <span class="role">학생</span>
+      </div>
+    </div>
+    <a class="cur p on" href="/wallet/points.html" title="활동 포인트 — 미션·작품·출석 등으로 모이는 점수"><svg><use href="#i-coin"/></svg><span class="v tnum" x-text="fmt(balance_p)"></span><span class="lab">P</span></a>
+    <a class="cur c" href="/wallet/materials.html" title="재료비 — 학원 재료 잔액 (충전·사용 내역 보기)"><svg><use href="#i-coin"/></svg><span class="v tnum">0</span><span class="lab">C</span></a>
+    <a class="cur w" href="javascript:void(0)" onclick="alert('곧 오픈됩니다 — 수익/교환권 시스템 준비 중')" title="수익 — 작품 체험·교환으로 받는 교환권 (준비중)"><svg><use href="#i-coin"/></svg><span class="v tnum">0</span><span class="lab">W</span></a>
+    <button class="iconbtn" aria-label="로그아웃" title="로그아웃" @click="logout()"><svg width="16" height="16"><use href="#i-gear"/></svg></button>
+  </div>
+</header>
+
+<!-- ===== 본문 ===== -->
+<div class="w-wrap">
+
+  <a class="back-link" href="/lobby.html">돌아가기</a>
+
+  <!-- hero -->
+  <section class="hero">
+    <div>
+      <div class="lbl">활동 포인트 · POINTS</div>
+      <div class="val"><span class="tnum" x-text="fmt(balance_p)"></span><span class="unit">P</span></div>
+      <div class="sub">활동으로 모은 점수입니다. 미션·작품·출석 등으로 쌓여요.</div>
+    </div>
+    <div class="badge" aria-hidden="true">P</div>
+  </section>
+
+  <!-- 티어 + 오늘 적립 -->
+  <section class="tier-card" :class="`t-${tier.key || 'seed'}`" x-show="tier && tier.label">
+    <div class="tier-mark" x-text="tierIcon(tier.key)"></div>
+    <div class="meta">
+      <div class="t1" x-text="tier.label || '🌱 SEED'"></div>
+      <div class="t2"
+           x-text="tier.next_label
+             ? `누적 ${fmt(balance_p)}P · 다음 ${tier.next_label}까지 ${fmt(tier.to_next)}P`
+             : `최고 티어 도달 — 누적 ${fmt(balance_p)}P 👑`"></div>
+      <div class="bar-bg" x-show="tier.next_min_p">
+        <i :style="`width:${tier.next_min_p ? Math.min(100,(balance_p/tier.next_min_p)*100) : 100}%`"></i>
+      </div>
+      <div class="bar-lab" x-show="tier.next_min_p">
+        <span x-text="`${fmt(tier.min_p)}P`"></span>
+        <span x-text="`${fmt(tier.next_min_p)}P`"></span>
+      </div>
+    </div>
+    <div class="today">
+      <div class="t-num tnum" x-text="`+${fmt(todayP)}`"></div>
+      <div class="t-lab">오늘 적립 P</div>
+    </div>
+  </section>
+
+  <!-- 적립 기준 표 -->
+  <section class="card">
+    <div class="head">
+      <span class="label">적립 기준 · RULES</span>
+      <span class="hint">활동별 1일 한도</span>
+    </div>
+    <table class="t">
+      <thead>
+        <tr>
+          <th>활동</th>
+          <th class="num">점수</th>
+          <th class="limit">1일 한도</th>
+        </tr>
+      </thead>
+      <tbody>
+        <template x-if="rules.length === 0">
+          <tr><td colspan="3" class="empty" style="padding:24px">적립 기준을 불러오는 중…</td></tr>
+        </template>
+        <template x-for="r in rules" :key="r.key">
+          <tr :class="ruleRowClass(r.key)">
+            <td x-text="r.label"></td>
+            <td class="num" :class="ruleDeltaClass(r.key)">
+              <span x-text="(r.delta>=0?'+':'') + r.delta"></span> P
+            </td>
+            <td class="limit" x-text="r.limit_per_day ? `${r.limit_per_day}회/일` : '제한 없음'"></td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- P → W → 상점 흐름 안내 -->
+  <section class="card earn-flow">
+    <div class="ef-inner">
+      <div class="ef-text">
+        <div class="ef-t">모은 포인트로 뭘 하나요?</div>
+        <div class="ef-d">포인트(P)를 캐시(W)로 바꿔서 <b>10P = 1W</b> 상점에서 상품을 살 수 있어요.</div>
+      </div>
+      <div class="ef-actions">
+        <a class="ef-btn ghost" href="/wallet/cash.html">캐시로 바꾸기</a>
+        <a class="ef-btn primary" href="/market.html">상점 가기</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 누적 내역 표 -->
+  <section class="card">
+    <div class="head">
+      <span class="label">누적 내역 · HISTORY</span>
+      <span class="hint" x-show="items.length>0" x-text="`최근 ${items.length}건 · 전체 ${total_count.toLocaleString()}건`"></span>
+    </div>
+    <template x-if="items.length === 0 && !loading">
+      <div class="empty">
+        <div class="glyph">◇</div>
+        <div class="ttl">아직 활동 내역이 없어요</div>
+        <div class="desc">미션·노트·작품으로 첫 포인트를 모아보세요.</div>
+      </div>
+    </template>
+    <template x-if="loading">
+      <div class="empty">
+        <div class="ttl">불러오는 중…</div>
+      </div>
+    </template>
+    <template x-if="items.length > 0">
+      <table class="t">
+        <thead>
+          <tr>
+            <th class="time">일시</th>
+            <th>활동</th>
+            <th class="num">점수</th>
+            <th>메모</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="(it, idx) in items" :key="it.id || idx">
+            <tr :class="logRowClass(it.activity_key)">
+              <td class="time" x-text="fmtTime(it.occurred_at)"></td>
+              <td class="act">
+                <span class="ic" x-text="activityIcon(it.activity_key)"></span>
+                <span x-text="it.activity_label || it.activity_key"></span>
+              </td>
+              <td class="num" :class="logDeltaClass(it.activity_key)">
+                <span x-text="(it.delta_p>=0?'+':'') + it.delta_p"></span> P
+              </td>
+              <td class="note" x-text="it.note || ''"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </template>
+  </section>
+
+</div>
+
+<!-- ===== 푸터 ===== -->
+<footer class="shell-footer">
+  <div class="left">
+    <span class="sys">SYSTEM · ONLINE</span>
+    <span class="pipe"></span>
+    <span class="brand-mini">케빈샘AI코딩학원</span>
+    <span class="pipe"></span>
+    <span class="info">경기도 안산시 단원구 선부로 183 화성프라자 1837</span>
+  </div>
+  <div class="right">
+    <a href="tel:0507-1307-9398" class="info">TEL · 0507-1307-9398</a>
+    <span class="pipe"></span>
+    <a href="mailto:kevin@kevinsaem.com" class="info">kevin@kevinsaem.com</a>
+    <span class="pipe"></span>
+    <a href="https://www.kevinsaem.com" target="_blank" rel="noopener" class="info">kevinsaem.com ↗</a>
+    <span class="pipe"></span>
+    <span class="copy">© 2026 케빈샘코딩전문학원 · ALL RIGHTS RESERVED</span>
+  </div>
+</footer>
+
+<script>
+function walletPoints(){return{
+  user:{ id:null, name:'', nickname:'', grade:'' },
+  balance_p:0,
+  todayP:0,
+  tier:{ key:'seed', label:'🌱 SEED', name_ko:'씨앗', min_p:0, next_label:null, next_min_p:null, to_next:0 },
+  rules:[],
+  items:[],
+  total_count:0,
+  loading:true,
+
+  async boot(){
+    try{
+      const me = await this.api('/api/auth/me');
+      if(me){ this.user = { id:me.id, name:me.name, nickname:me.nickname||'', grade:me.grade||'' }; }
+    }catch(e){
+      if(e?.status===401){ location.href='/'; return; }
+    }
+    // /api/game/lobby 에서 today_p + tier 가져옴 (재사용)
+    try{
+      const lobby = await this.api('/api/game/lobby');
+      if(lobby){
+        this.todayP = lobby.today_p || 0;
+        if(lobby.tier) this.tier = lobby.tier;
+      }
+    }catch(_){}
+    try{
+      const data = await this.api('/api/wallet/points');
+      if(data){
+        this.balance_p = data.balance_p || 0;
+        this.rules = Array.isArray(data.rules) ? data.rules : [];
+        this.items = Array.isArray(data.items) ? data.items : [];
+        this.total_count = data.total_count || 0;
+      }
+    }catch(e){
+      if(e?.status===401){ location.href='/'; return; }
+      // 기타 에러는 조용히 — 빈 상태로 표시
+    }finally{
+      this.loading = false;
+    }
+  },
+
+  // ── 분류 헬퍼 ──
+  _isSpecial(key){
+    return key === 'streak_7' || key === 'streak_30' ||
+           key === 'first_work' || key === 'first_note' || key === 'first_like' ||
+           key === 'weekly_bonus';
+  },
+  _isBonus(key){ return key === 'work_approved'; },
+  ruleRowClass(key){ return this._isSpecial(key) ? 'rule-row-special' : this._isBonus(key) ? 'rule-row-bonus' : ''; },
+  ruleDeltaClass(key){ return this._isSpecial(key) ? 'special' : this._isBonus(key) ? 'bonus' : ''; },
+  logRowClass(key){ return this._isSpecial(key) ? 'row-special' : this._isBonus(key) ? 'row-bonus' : ''; },
+  logDeltaClass(key){ return this._isSpecial(key) ? 'special' : this._isBonus(key) ? 'bonus' : ''; },
+
+  // 단색 도트 — 카테고리별 색만으로 구분 (이모지 제거, 깔끔한 톤)
+  activityIcon(key){
+    // 빈 문자열 → 카테고리 색 도트는 CSS로 처리 (.row-bonus / .row-special)
+    return '';
+  },
+  // 티어 — 영문 이니셜 한 글자 (이모지 대신 깔끔)
+  tierIcon(key){
+    const M = { seed:'S', bronze:'B', silver:'S', gold:'G', platinum:'P', diamond:'D' };
+    return M[key] || 'S';
+  },
+
+  async api(path, opts={}){
+    const r = await fetch(path, {
+      method:opts.method||'GET',
+      credentials:'same-origin',
+      headers: opts.body?{'Content-Type':'application/json'}:undefined,
+      body: opts.body?JSON.stringify(opts.body):undefined
+    });
+    if(!r.ok){ const e=new Error('http'); e.status=r.status; throw e; }
+    return r.json();
+  },
+
+  fmt(n){ return (n||0).toLocaleString() },
+
+  fmtTime(iso){
+    if(!iso) return '';
+    try{
+      const d = new Date(iso);
+      if(isNaN(d.getTime())) return iso;
+      const m = String(d.getMonth()+1).padStart(2,'0');
+      const day = String(d.getDate()).padStart(2,'0');
+      const hh = String(d.getHours()).padStart(2,'0');
+      const mm = String(d.getMinutes()).padStart(2,'0');
+      return `${d.getFullYear()}.${m}.${day} ${hh}:${mm}`;
+    }catch(_){ return iso }
+  },
+
+  async logout(){
+    try{ await this.api('/api/auth/logout',{method:'POST'}); }catch(_){}
+    location.href='/';
+  }
+}}
+</script>
+</body>
+</html>

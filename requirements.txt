@@ -29,6 +29,9 @@ itsdangerous==2.2.0               # 세션 쿠키 서명
 # 폼 처리
 python-multipart==0.0.20
 
+# 이미지 합성 (대문 업로드 자동 마스크)
+Pillow>=10,<12
+
 # 개발 도구
 pytest==8.3.4
 pytest-asyncio==0.25.2
@@ -36,3 +39,4 @@ httpx==0.28.1                     # 테스트용 비동기 HTTP 클라이언트
 
 # 코드 품질 (선택)
 ruff==0.8.6
+anthropic>=0.107

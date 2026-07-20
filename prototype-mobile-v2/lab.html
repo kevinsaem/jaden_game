@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>나의 연구실 · 케빈샘 학습</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.19/index.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+  <style>
+    body.loading .after-load { visibility: hidden; }
+    .skeleton { display: none; }
+    body.loading .skeleton { display: block; padding: var(--pm-s8) 0; color: var(--pm-ink-dim); font-size: 14px; text-align: center; }
+
+    /* 대문 */
+    .cover { position: relative; height: 132px; margin: 0 calc(var(--pm-content-x)*-1); display: grid; place-items: center; overflow: hidden; }
+    .cover img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
+    .cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.18)); }
+    .prof-head { display: flex; align-items: flex-end; gap: 14px; margin-top: -34px; position: relative; z-index: 1; padding: 0 2px; }
+    .prof-head .ava { width: 68px; height: 68px; flex-shrink: 0; border-radius: 20px; border: 3px solid #fff;
+      display: grid; place-items: center; color: #fff; font-size: 28px; font-weight: 800; box-shadow: var(--pm-elev-2);
+      overflow: hidden; }
+    .prof-head .ava img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+    .prof-head .nm-wrap { flex: 1; min-width: 0; padding-bottom: 4px; }
+    .prof-head .nm { font-size: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--pm-ink-hi); }
+    .prof-head .intro { font-size: 13px; color: var(--pm-ink-low); font-weight: 500; margin-top: 3px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .prof-sub { display: flex; align-items: center; gap: 8px; margin: 14px 0 2px; flex-wrap: wrap; }
+    .prof-sub .views { font-size: 12px; color: var(--pm-ink-low); font-weight: 600; }
+    .prof-sub .views b { color: var(--pm-ink-hi); font-family: var(--pm-font-mono); }
+
+    /* 공개 스위치 */
+    .pub-row { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--pm-bg-2); border-radius: 14px; padding: 13px 16px; margin: 14px 0 8px; }
+    .pub-row .pt { font-size: 14px; font-weight: 700; color: var(--pm-ink-hi); }
+    .pub-row .pd { font-size: 12px; color: var(--pm-ink-low); margin-top: 2px; font-weight: 500; }
+    .switch { position: relative; width: 48px; height: 28px; border-radius: 999px; flex-shrink: 0;
+      background: var(--pm-line-strong); border: none; cursor: pointer; transition: background .2s ease; }
+    .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
+      border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s ease; }
+    .switch[aria-checked="true"] { background: var(--pm-cyan); }
+    .switch[aria-checked="true"]::after { transform: translateX(20px); }
+
+    .share-row { display: flex; gap: 8px; margin: 8px 0 4px; }
+
+    /* 탭 */
+    .lab-seg { margin: var(--pm-s5) 0 var(--pm-s4); }
+    .cnt-badge { display: inline-block; min-width: 16px; margin-left: 4px; font-size: 11px; font-family: var(--pm-font-mono); }
+    .panel { display: none; } .panel.active { display: block; }
+
+    /* 노트 */
+    .note-group-h { font-size: 12px; font-weight: 700; color: var(--pm-ink-low); margin: var(--pm-s4) 0 var(--pm-s2); }
+    .note-item { display: flex; align-items: center; gap: 12px; padding: 14px var(--pm-s5); background: #fff;
+      border: 1px solid var(--pm-line); border-radius: var(--pm-r); margin-bottom: 8px; }
+    .note-date { flex-shrink: 0; text-align: center; width: 44px; }
+    .note-date .md { font-family: var(--pm-font-mono); font-size: 15px; font-weight: 800; color: var(--pm-ink-hi); }
+    .note-date .yr { font-size: 10px; color: var(--pm-ink-dim); font-weight: 600; }
+    .note-body { flex: 1; min-width: 0; }
+    .note-t { font-size: 14px; font-weight: 700; color: var(--pm-ink-hi); }
+    .note-ex { font-size: 12.5px; color: var(--pm-ink-low); margin-top: 3px; font-weight: 500;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .note-go { color: var(--pm-ink-dim); font-size: 18px; }
+
+    /* 작품 그리드 */
+    .wgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .mwork { border: 1px solid var(--pm-line); border-radius: 14px; overflow: hidden; background: #fff; }
+    .mwork .th { aspect-ratio: 4/3; display: grid; place-items: center; position: relative; }
+    .mwork .th img { width: 100%; height: 100%; object-fit: cover; }
+    .mwork .th .ph { font-size: 24px; font-weight: 800; color: #fff; opacity: .9; }
+    .mwork .stt { position: absolute; top: 8px; left: 8px; font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 6px; }
+    .mwork .bd { padding: 10px 12px 12px; }
+    .mwork .tt { font-size: 13.5px; font-weight: 700; color: var(--pm-ink-hi); line-height: 1.3;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .mwork .mt { font-size: 11px; color: var(--pm-ink-low); margin-top: 6px; font-weight: 600; font-family: var(--pm-font-mono); }
+
+    .empty { text-align: center; padding: var(--pm-s8) var(--pm-s5); color: var(--pm-ink-low); font-size: 14px; font-weight: 500; line-height: 1.6; }
+  </style>
+</head>
+<body data-page="lab" class="loading">
+  <div class="pm-page">
+
+    <header class="pm-header">
+      <div class="pm-header-left"><span class="pm-header-title">나의 연구실</span></div>
+    </header>
+
+    <div class="pm-content">
+      <div class="skeleton">불러오는 중…</div>
+
+      <div class="after-load">
+        <div class="cover" id="cover"></div>
+        <div class="prof-head">
+          <div class="ava" id="ava">·</div>
+          <div class="nm-wrap">
+            <div class="nm" id="nm">···</div>
+            <div class="intro" id="intro"></div>
+          </div>
+        </div>
+        <div class="prof-sub" id="prof-sub"></div>
+
+        <div class="pub-row">
+          <div>
+            <div class="pt">연구실 공개</div>
+            <div class="pd" id="pub-d">공개하면 친구가 링크로 볼 수 있어요</div>
+          </div>
+          <button class="switch" id="pub-toggle" role="switch" aria-checked="false" aria-label="연구실 공개"></button>
+        </div>
+        <div class="share-row">
+          <button class="pm-btn ghost block" id="btn-share" style="min-height:44px">공유하기</button>
+        </div>
+
+        <!-- 탭 -->
+        <div class="pm-seg lab-seg" id="seg">
+          <button data-tab="notes" aria-selected="true">연구노트<span class="cnt-badge" id="c-notes"></span></button>
+          <button data-tab="works" aria-selected="false">내 작품<span class="cnt-badge" id="c-works"></span></button>
+        </div>
+
+        <div class="panel active" data-panel="notes">
+          <div id="notes-slot"></div>
+        </div>
+        <div class="panel" data-panel="works">
+          <div id="works-slot"></div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="pm-tabbar">
+      <a href="lobby.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>홈</a>
+      <a href="plaza.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 14l5-4 4 3 4-4 5 4"/></svg>광장</a>
+      <a href="lab.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h9l5 5v13"/><path d="M14 3v6h6"/></svg>연구실</a>
+      <a href="grow.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M17 8h4v4"/></svg>성장</a>
+      <a href="shop.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 11a2 2 0 0 1-2 1.8H9A2 2 0 0 1 7 19L6 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>쇼핑</a>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+    const nf = (n) => (Number(n) || 0).toLocaleString();
+
+    async function api(path, opts) {
+      const r = await fetch(path, Object.assign({ credentials: 'same-origin' }, opts || {}));
+      if (r.status === 401 || r.status === 403) { location.replace('login.html'); throw new Error('unauth'); }
+      return r;
+    }
+
+    // 프리셋 그라데이션 9종 (밝은 톤)
+    const COVER_GRAD = ['linear-gradient(135deg,#3FD7C9,#14A19A)','linear-gradient(135deg,#7C4DFF,#6236E0)',
+      'linear-gradient(135deg,#F06595,#E64980)','linear-gradient(135deg,#F4C430,#E8A400)',
+      'linear-gradient(135deg,#4DABF7,#1C7ED6)','linear-gradient(135deg,#20C997,#0CA678)',
+      'linear-gradient(135deg,#FF922B,#F76707)','linear-gradient(135deg,#845EF7,#5F3DC4)',
+      'linear-gradient(135deg,#22B8CF,#1098AD)'];
+    const AVA_GRAD = 'linear-gradient(135deg,#14A19A,#3FD7C9)';
+    // 캐릭터 id(1~9) → 폴더명. 아바타에 초상(portrait) 이미지로 표시.
+    const CHAR_DIR = ['01-mina','02-nova','03-luna','04-code','05-ray','06-fin','07-blaze','08-acy','09-momo'];
+
+    const STATUS = {
+      draft:        ['작성중',  'color:#4E5968;background:#F1F3F5'],
+      submitted:    ['제출됨',  'color:#148A80;background:#E5FAF7'],
+      under_review: ['심사중',  'color:#A17A00;background:#FEF6D9'],
+      approved:     ['전시중',  'color:#0CA678;background:#E6FBF3'],
+      published:    ['전시중',  'color:#0CA678;background:#E6FBF3'],
+      rejected:     ['반려',    'color:#C2255C;background:#FFECF3'],
+      retired:      ['내림',    'color:#8B95A1;background:#F1F3F5'],
+    };
+
+    let ME = null;
+
+    function renderProfile(me) {
+      ME = me;
+      const g = COVER_GRAD[(me.cover_preset || 1) - 1] || COVER_GRAD[0];
+      const presetImg = `/assets/lab-cover/${String(me.cover_preset || 1).padStart(2, '0')}.jpg`;
+      const cover = $('#cover');
+      if (me.custom_cover_url && me.custom_cover_status === 'approved') {
+        cover.innerHTML = `<img src="${esc(me.custom_cover_url)}" alt="" onerror="this.remove()" />`;
+        cover.style.background = g;
+      } else {
+        // PC와 동일한 프리셋 대문 이미지 사용 (실패 시 색 그라데이션 폴백)
+        cover.innerHTML = '';
+        cover.style.background = `url(${presetImg}) center/cover no-repeat, ${g}`;
+      }
+
+      const display = me.display_name || me.nickname || me.user_name || '메이커';
+      const ava = $('#ava');
+      ava.style.background = AVA_GRAD;
+      const letter = display.slice(0, 1);
+      const charDir = CHAR_DIR[(me.character_id || 0) - 1];
+      if (charDir) {
+        // 학생이 고른 캐릭터 초상 이미지. 로딩 실패 시 이름 첫 글자로 폴백.
+        const img = document.createElement('img');
+        img.src = `/assets/characters/${charDir}/portrait.png`;
+        img.alt = '';
+        img.onerror = () => { ava.innerHTML = ''; ava.textContent = letter; };
+        ava.innerHTML = '';
+        ava.appendChild(img);
+      } else {
+        ava.textContent = letter;
+      }
+      $('#nm').textContent = display;
+      $('#intro').textContent = me.intro_text || '코딩으로 만드는 나만의 공간';
+
+      const sub = $('#prof-sub'); sub.innerHTML = '';
+      if (me.grade) { const c = document.createElement('span'); c.className = 'pm-chip'; c.textContent = me.grade; sub.appendChild(c); }
+      const pub = document.createElement('span');
+      pub.className = 'pm-chip pub-chip ' + (me.is_public ? 'success' : '');
+      pub.textContent = me.is_public ? '공개중' : '비공개';
+      sub.appendChild(pub);
+      const v = document.createElement('span'); v.className = 'views';
+      v.innerHTML = `방문 <b>${nf(me.view_count)}</b>`; sub.appendChild(v);
+
+      setPublicState(!!me.is_public);
+    }
+
+    // ── 공개/비공개 스위치 ──
+    function setPublicState(isPublic) {
+      if (ME) ME.is_public = isPublic;
+      $('#pub-toggle').setAttribute('aria-checked', isPublic ? 'true' : 'false');
+      $('#pub-d').textContent = isPublic
+        ? '지금 공개 중 — 친구에게 공유할 수 있어요'
+        : '공개하면 친구가 링크로 볼 수 있어요';
+      const chip = document.querySelector('#prof-sub .pub-chip');
+      if (chip) { chip.className = 'pm-chip pub-chip ' + (isPublic ? 'success' : ''); chip.textContent = isPublic ? '공개중' : '비공개'; }
+      const sb = $('#btn-share');
+      sb.classList.toggle('primary', isPublic);
+      sb.classList.toggle('ghost', !isPublic);
+    }
+    async function doSetPublic(v) {
+      try {
+        const r = await api('/api/lab/me', {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ is_public: v }),
+        });
+        if (!r.ok) { pmToast('바꾸지 못했어요. 잠시 후 다시 시도해요'); return; }
+        ME = await r.json();              // 자동 생성된 slug 등 최신 반영
+        setPublicState(!!ME.is_public);
+        pmToast(v ? '연구실을 공개했어요! 이제 공유할 수 있어요 🎉' : '비공개로 바꿨어요');
+      } catch (e) { if (String(e && e.message) !== 'unauth') pmToast('연결에 문제가 있어요'); }
+    }
+    $('#pub-toggle').addEventListener('click', () => {
+      const turnOn = !(ME && ME.is_public);
+      if (turnOn) {
+        pmSheet({
+          title: '연구실을 공개할까요?',
+          desc: '공개하면 친구가 링크로 내 작품을 볼 수 있어요. 언제든 다시 비공개로 바꿀 수 있어요.',
+          actions: [
+            { label: '공개하기', style: 'primary', onClick: () => doSetPublic(true) },
+            { label: '취소', style: 'ghost' },
+          ],
+        });
+      } else {
+        doSetPublic(false);
+      }
+    });
+
+    // 소개 추적용 내 id — fallback_url(/lab/u/{id})에서 추출
+    function myRef() {
+      try { return (ME && ME.fallback_url || '').split('/').pop() || ''; } catch (e) { return ''; }
+    }
+    function withRef(path) {
+      const ref = myRef();
+      return location.origin + path + (ref ? `?ref=${ref}` : '');
+    }
+    function shareUrl() {
+      const path = ME && ME.channel_slug ? `/lab/${ME.channel_slug}` : (ME ? ME.fallback_url : '/');
+      return withRef(path);
+    }
+    $('#btn-share').addEventListener('click', async () => {
+      if (ME && !ME.is_public) {
+        pmToast('공개로 바꾸면 친구에게 공유할 수 있어요');
+        return;
+      }
+      const url = shareUrl();
+      const title = (ME && ME.display_name) ? `${ME.display_name}의 연구실` : '내 연구실';
+      if (navigator.share) { try { await navigator.share({ title, url }); } catch (e) {} }
+      else { try { await navigator.clipboard.writeText(url); pmToast('링크를 복사했어요'); } catch (e) { pmToast(url); } }
+    });
+
+    // ── 연구노트 ──
+    function renderNotes(data) {
+      const slot = $('#notes-slot');
+      const groups = (data && data.groups) || [];
+      const total = (data && data.total_notes) || 0;
+      $('#c-notes').textContent = total ? total : '';
+      if (!total) {
+        slot.innerHTML = '<div class="empty">아직 연구노트가 없어요.<br>수업에서 미션을 하면 노트가 쌓여요.</div>';
+        return;
+      }
+      let html = '';
+      groups.forEach(gr => {
+        if (!gr.items.length) return;
+        const label = gr.package_name || (gr.start_date ? `${gr.start_date} ~` : '수강 기록');
+        html += `<div class="note-group-h">${esc(label)} · ${gr.items.length}회</div>`;
+        gr.items.forEach(it => {
+          const d = new Date(it.session_date);
+          const md = `${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+          const title = it.session_number ? `${it.session_number}회차` : '수업 노트';
+          const ex = it.report_excerpt || (it.has_report ? '리포트 작성됨' : `미션 ${it.mission_count}개`);
+          html += `<div class="note-item"><div class="note-date"><div class="md">${md}</div><div class="yr">${d.getFullYear()}</div></div>`
+            + `<div class="note-body"><div class="note-t">${esc(title)}</div><div class="note-ex">${esc(ex)}</div></div>`
+            + `<span class="note-go">›</span></div>`;
+        });
+      });
+      slot.innerHTML = html || '<div class="empty">아직 연구노트가 없어요.</div>';
+    }
+
+    // ── 내 작품 ──
+    let WORKS = [];
+    function renderWorks(data) {
+      const slot = $('#works-slot');
+      const items = (data && data.items) || [];
+      WORKS = items;
+      $('#c-works').textContent = items.length ? items.length : '';
+
+      const addBtn = `<a class="pm-btn ghost block work-add" href="work-edit.html" style="min-height:48px;margin-bottom:14px">`
+        + `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`
+        + `작품 올리기</a>`;
+
+      if (!items.length) {
+        slot.innerHTML = addBtn + '<div class="empty">아직 등록한 작품이 없어요.<br>수업에서 만든 작품을 올려보세요.</div>';
+        return;
+      }
+      slot.innerHTML = addBtn + '<div class="wgrid">' + items.map((w, i) => {
+        const st = STATUS[w.status] || ['—', 'color:#8B95A1;background:#F1F3F5'];
+        const th = w.thumbnail_url
+          ? `<img src="${esc(w.thumbnail_url)}" alt="" onerror="this.remove()" />`
+          : `<span class="ph">${esc((w.title || '?').slice(0, 1))}</span>`;
+        const grad = COVER_GRAD[(w.id % 9)] || COVER_GRAD[0];
+        return `<div class="mwork" data-w="${i}" role="button" tabindex="0">`
+          + `<div class="th" style="background:${grad}">${th}<span class="stt" style="${st[1]}">${st[0]}</span></div>`
+          + `<div class="bd"><div class="tt">${esc(w.title)}</div>`
+          + `<div class="mt">♡ ${w.likes_count} · 조회 ${nf(w.view_count)}</div></div></div>`;
+      }).join('') + '</div>';
+
+      slot.querySelectorAll('.mwork').forEach(el => el.addEventListener('click', () => openWork(WORKS[parseInt(el.dataset.w, 10)])));
+    }
+
+    function openWork(w) {
+      if (!w) return;
+      const editable = w.status === 'draft' || w.status === 'rejected';
+      const published = w.status === 'approved' || w.status === 'published';
+      const actions = [];
+      if (editable) actions.push({ label: '수정하기', style: 'primary', onClick: () => location.href = `work-edit.html?id=${w.id}` });
+      if (published) {
+        actions.push({ label: '친구에게 공유하기', style: 'primary', onClick: () => shareWork(w) });
+        if (w.external_url) actions.push({ label: '작품 열어보기', style: 'ghost', onClick: () => window.open(w.external_url, '_blank', 'noopener') });
+      }
+      if (w.status === 'submitted' || w.status === 'under_review') {
+        actions.push({ label: '심사 중이에요', style: 'ghost' });
+      }
+      actions.push({ label: '닫기', style: 'ghost' });
+      const statusLabel = (STATUS[w.status] || ['—'])[0];
+      pmSheet({ title: w.title, desc: `${statusLabel}${w.likes_count ? ' · ♡ ' + w.likes_count : ''}`, actions });
+    }
+
+    async function shareWork(w) {
+      // 공개 채널이 있어야 지인이 볼 수 있음
+      if (!ME || !ME.is_public || !ME.channel_slug) {
+        pmToast('연구실을 공개로 바꾸면 작품을 공유할 수 있어요');
+        return;
+      }
+      const url = withRef(`/lab/${ME.channel_slug}`);
+      const title = `${w.title} — ${ME.display_name || '내 작품'}`;
+      const text = '내가 만든 작품 구경하고 좋아요 눌러줘! 🙌';
+      if (navigator.share) { try { await navigator.share({ title, text, url }); } catch (e) {} }
+      else { try { await navigator.clipboard.writeText(url); pmToast('공유 링크를 복사했어요'); } catch (e) { pmToast(url); } }
+    }
+
+    // 탭 전환
+    document.querySelectorAll('#seg button').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('#seg button').forEach(x => x.setAttribute('aria-selected', 'false'));
+      b.setAttribute('aria-selected', 'true');
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.dataset.panel === b.dataset.tab));
+    }));
+
+    async function load() {
+      try {
+        const meR = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (!meR.ok) { location.replace('login.html'); return; }
+        const [me, works, notes] = await Promise.all([
+          (await api('/api/lab/me')).json(),
+          (await api('/api/lab/works')).json(),
+          (await api('/api/lab/research-notes/list')).json(),
+        ]);
+        renderProfile(me);
+        renderNotes(notes);
+        renderWorks(works);
+        // 진입 탭 (?tab=works)
+        if (new URLSearchParams(location.search).get('tab') === 'works') {
+          const wb = document.querySelector('#seg button[data-tab="works"]');
+          if (wb) wb.click();
+        }
+        document.body.classList.remove('loading');
+      } catch (e) {
+        if (String(e && e.message) !== 'unauth') {
+          document.body.classList.remove('loading');
+          $('.after-load').innerHTML = '<div class="empty">불러오지 못했어요. 새로고침 해주세요.</div>';
+        }
+      }
+    }
+    load();
+  </script>
+</body>
+</html>

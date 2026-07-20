@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e1a24"/>
+      <stop offset="1" stop-color="#050810"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="35%" r="55%">
+      <stop offset="0" stop-color="#3FD7C9" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#3FD7C9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="340" fill="url(#bg)"/>
+  <circle cx="310" cy="140" r="220" fill="url(#glow)"/>
+  <!-- ABC 큰 글자 -->
+  <g font-family="'Teko',sans-serif" font-weight="700" text-anchor="middle">
+    <text x="200" y="215" font-size="180" fill="#3FD7C9" opacity="0.9">A</text>
+    <text x="310" y="215" font-size="180" fill="#F4C430" opacity="0.9">B</text>
+    <text x="420" y="215" font-size="180" fill="rgba(255,255,255,0.85)">C</text>
+  </g>
+  <!-- 말풍선 소음 -->
+  <g transform="translate(90,90)" stroke="rgba(63,215,201,0.5)" stroke-width="1.5" fill="rgba(63,215,201,0.10)">
+    <path d="M0 0 h50 a8 8 0 0 1 8 8 v18 a8 8 0 0 1 -8 8 h-30 l-10 10 v-10 h-10 a8 8 0 0 1 -8 -8 v-18 a8 8 0 0 1 8 -8 z"/>
+    <text x="15" y="22" font-family="'Pretendard',sans-serif" font-size="14" font-weight="700" fill="#3FD7C9">Hi!</text>
+  </g>
+  <!-- 두번째 말풍선 -->
+  <g transform="translate(460,60)" stroke="rgba(244,196,48,0.55)" stroke-width="1.5" fill="rgba(244,196,48,0.10)">
+    <path d="M0 0 h60 a8 8 0 0 1 8 8 v18 a8 8 0 0 1 -8 8 h-40 l-10 10 v-10 h-10 a8 8 0 0 1 -8 -8 v-18 a8 8 0 0 1 8 -8 z"/>
+    <text x="12" y="22" font-family="'Pretendard',sans-serif" font-size="13" font-weight="700" fill="#F4C430">Hello</text>
+  </g>
+</svg>

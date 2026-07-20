@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>오늘의 리포트 · 케빈샘 학습</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.19/index.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+  <style>
+    body.no-tabs { padding-bottom: 132px; }
+    body.loading .after-load { visibility: hidden; }
+    .skeleton { display: none; }
+    body.loading .skeleton { display: block; padding: var(--pm-s8) 0; color: var(--pm-ink-dim); font-size: 14px; text-align: center; }
+    [hidden] { display: none !important; }
+
+    .intro { padding: var(--pm-s5) 0 var(--pm-s3); }
+    .intro h1 { font-size: 22px; font-weight: 800; margin: 0 0 6px; letter-spacing: -.02em; line-height: 1.35; }
+    .intro p { margin: 0; font-size: 14px; color: var(--pm-ink-low); font-weight: 500; }
+    .intro p b { color: var(--pm-violet); }
+    .intro .prog { display: inline-flex; align-items: center; gap: 6px; margin-top: var(--pm-s3);
+      font-size: 12px; font-weight: 700; color: var(--pm-cyan-deep);
+      background: var(--pm-cyan-soft); padding: 5px 11px; border-radius: 999px; }
+
+    .r-card { padding: var(--pm-s5); scroll-margin-top: 70px; }
+    .r-card + .r-card { margin-top: var(--pm-s4); }
+    .r-card.active { box-shadow: 0 0 0 2px var(--pm-cyan); }
+    .r-head { display: flex; align-items: center; gap: var(--pm-s2); margin-bottom: var(--pm-s3); }
+    .r-idx { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--pm-ink-hi); color: #fff;
+      font-size: 12px; font-weight: 800; display: grid; place-items: center; font-family: var(--pm-font-mono); }
+    .r-card.filled .r-idx, .rv-card .r-idx { background: var(--pm-success); }
+    .r-head .name { font-size: 15.5px; font-weight: 800; color: var(--pm-ink-hi); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .r-head .tm { margin-left: auto; flex-shrink:0; font-family: var(--pm-font-mono); font-size: 11.5px; color: var(--pm-ink-low); font-weight: 700; }
+
+    .kw-groups { margin-bottom: var(--pm-s3); }
+    .kw-group { display: flex; align-items: flex-start; gap: 9px; padding: 7px 0; border-top: 1px dashed var(--pm-line); }
+    .kw-group:first-child { border-top: none; padding-top: 0; }
+    .kw-lab { flex-shrink: 0; width: 58px; padding-top: 6px; font-size: 11px; font-weight: 800; color: var(--pm-ink-low); letter-spacing: -.01em; }
+    .kw-chips { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
+    .kw { font-size: 12.5px; font-weight: 700; border: 1px solid transparent; padding: 6px 11px; border-radius: 999px; cursor: pointer; }
+    .kw.cat-keyword { color: #3d5c85; background: #f0f5fc; border-color: #d5e2f2; }
+    .kw.cat-keyword:active { background: #5a83b8; color: #fff; }
+    .kw.cat-emotion { color: #a24a58; background: #fbeff2; border-color: #f2d5db; }
+    .kw.cat-emotion:active { background: #e07e8c; color: #fff; }
+    .kw.cat-activity { color: #3b6a4d; background: #eff9f3; border-color: #cfe8d8; }
+    .kw.cat-activity:active { background: #5a9b73; color: #fff; }
+    .kw.cat-custom { color: var(--pm-gold-deep); background: var(--pm-gold-soft); border-color: #f0e0b0; }
+    .kw.cat-custom:active { background: var(--pm-gold); color: #3a2e00; }
+    .kw-add { font-size: 12px; font-weight: 800; color: var(--pm-ink-low); background: #fff; border: 1px dashed var(--pm-line-strong);
+      padding: 6px 11px; border-radius: 999px; cursor: pointer; }
+
+    .r-field { background: var(--pm-bg-2); border: 1px solid transparent; border-radius: var(--pm-r); padding: 12px 14px;
+      transition: border-color var(--pm-dur-fast), background var(--pm-dur-fast); }
+    .r-field:focus-within { background: #fff; border-color: var(--pm-ink-hi); }
+    .r-field textarea { width: 100%; border: none; outline: none; background: transparent; resize: none;
+      font-family: inherit; font-size: 14.5px; line-height: 1.6; color: var(--pm-ink-hi); min-height: 76px; font-weight: 500; }
+    .r-field textarea::placeholder { color: var(--pm-ink-dim); font-weight: 500; }
+
+    .r-tools { display: flex; align-items: center; justify-content: space-between; margin-top: var(--pm-s3); }
+    .ai-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: #fff;
+      background: var(--pm-violet); border: none; padding: 10px 15px; border-radius: 999px; cursor: pointer; }
+    .ai-btn:active { transform: scale(.97); }
+    .ai-btn svg { width: 15px; height: 15px; }
+    .ai-btn:disabled { opacity: .5; }
+    .ai-btn.redo { background: var(--pm-violet-soft); color: var(--pm-violet); }
+    .char-n { font-size: 11.5px; color: var(--pm-ink-dim); font-family: var(--pm-font-mono); font-weight: 600; }
+
+    /* 사진 첨부 */
+    .r-photos { display: flex; gap: 8px; flex-wrap: wrap; margin-top: var(--pm-s3); }
+    .r-photo { position: relative; width: 72px; height: 72px; border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--pm-line); flex-shrink: 0; }
+    .r-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .r-photo .del { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border: none;
+      border-radius: 50%; background: rgba(13,21,32,.65); color: #fff; font-size: 12px; line-height: 1;
+      display: grid; place-items: center; cursor: pointer; }
+    .r-photo.uploading::after { content: '…'; position: absolute; inset: 0; display: grid; place-items: center;
+      background: rgba(255,255,255,.7); font-weight: 800; color: var(--pm-ink-low); }
+    .photo-add { width: 72px; height: 72px; border-radius: 10px; border: 1.5px dashed var(--pm-line-strong);
+      background: var(--pm-bg-2); color: var(--pm-ink-low); display: grid; place-items: center;
+      font-size: 11px; font-weight: 700; cursor: pointer; text-align: center; line-height: 1.4; }
+    .photo-add svg { width: 18px; height: 18px; margin-bottom: 2px; }
+    .photo-add input { display: none; }
+    .rv-photos { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .rv-photos img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; border: 1px solid var(--pm-line); }
+
+    /* 검토 카드 */
+    .rv-card { padding: var(--pm-s5); }
+    .rv-card + .rv-card { margin-top: var(--pm-s3); }
+    .rv-head { display: flex; align-items: center; gap: var(--pm-s2); margin-bottom: 10px; }
+    .backlink { display: block; margin: var(--pm-s5) auto 0; background: none; border: none; color: var(--pm-ink-low);
+      font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 8px; }
+
+    .save-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+      padding: 12px var(--pm-content-x) calc(12px + env(safe-area-inset-bottom, 0));
+      background: rgba(255,255,255,.94); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid var(--pm-line); }
+    .save-dock .reward { text-align: center; font-size: 11.5px; color: var(--pm-ink-low); margin-bottom: 8px; font-weight: 600; }
+    .save-dock .reward b { color: var(--pm-cyan-deep); }
+    .save-dock .reward.done b { color: var(--pm-success); }
+
+    .empty { text-align: center; padding: var(--pm-s8) var(--pm-s5); color: var(--pm-ink-low); font-size: 14px; font-weight: 500; line-height: 1.6; }
+    .empty .cta { display: inline-flex; margin-top: 14px; background: var(--pm-ink-hi); color: #fff; font-weight: 700; font-size: 14.5px; padding: 13px 22px; border-radius: 12px; }
+
+    .wm-add { display: flex; gap: 8px; margin: 4px 0 16px; }
+    .wm-add input { flex: 1; background: var(--pm-bg-2); border: 1px solid transparent; border-radius: 12px; padding: 12px 14px; font-size: 15px; font-family: inherit; outline: none; }
+    .wm-add input:focus { background: #fff; border-color: var(--pm-ink-hi); }
+    .wm-add button { flex-shrink: 0; background: var(--pm-ink-hi); color: #fff; border: none; border-radius: 12px; padding: 0 18px; font-weight: 700; font-size: 14px; }
+    .wm-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .wm-item { display: inline-flex; align-items: center; gap: 7px; background: var(--pm-gold-soft); color: var(--pm-gold-deep); border-radius: 999px; padding: 7px 8px 7px 13px; font-size: 13px; font-weight: 700; }
+    .wm-item button { background: rgba(0,0,0,.12); color: #fff; border: none; width: 18px; height: 18px; border-radius: 50%; font-size: 12px; line-height: 1; cursor: pointer; }
+    .wm-empty { font-size: 13px; color: var(--pm-ink-low); font-weight: 500; }
+  </style>
+</head>
+<body data-page="report" class="no-tabs loading">
+  <div class="pm-page">
+    <header class="pm-header">
+      <div class="pm-header-left">
+        <a href="lobby.html" class="pm-iconbtn" id="btn-headback" aria-label="뒤로">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+        </a>
+        <span class="pm-header-title" id="hd-title">오늘의 리포트</span>
+      </div>
+    </header>
+
+    <div class="pm-content">
+      <div class="skeleton">불러오는 중…</div>
+      <div class="after-load">
+
+        <!-- 작성 단계 -->
+        <div id="view-write">
+          <section class="intro">
+            <h1>미션마다 단어를 고르고<br>AI 초안으로 시작해요</h1>
+            <p>단어 선택 → <b>AI 코파일럿 초안</b> → 다음 미션으로. 다 쓰면 검토 화면으로 넘어가요.</p>
+            <span class="prog" id="prog" style="display:none">0 / 0 초안</span>
+          </section>
+          <section class="pm-section" style="padding-top: var(--pm-s3)" id="cards"></section>
+        </div>
+
+        <!-- 검토·제출 단계 -->
+        <div id="view-review" hidden>
+          <section class="intro">
+            <h1>작성한 리포트를 확인해요</h1>
+            <p>내용을 다듬고 <b>최종 제출</b>하면 끝이에요.</p>
+          </section>
+          <section class="pm-section" style="padding-top: var(--pm-s3)" id="review-cards"></section>
+          <button class="backlink" id="btn-back">← 미션으로 돌아가 더 작성하기</button>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="save-dock" id="dock" style="display:none">
+      <div class="reward" id="reward">단어를 고르고 AI 초안으로 시작해요</div>
+      <button class="pm-btn primary block" id="btn-dock">검토하러 가기</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+    async function api(path, opts) {
+      const r = await fetch(path, Object.assign({ credentials: 'same-origin' }, opts || {}));
+      if (r.status === 401 || r.status === 403) { location.replace('login.html'); throw new Error('unauth'); }
+      return r;
+    }
+
+    const cardsEl = $('#cards');
+    const reviewEl = $('#review-cards');
+    let MISSIONS = [];
+    const SUGGEST = {};
+    let CAT_LABELS = { keyword: '미션 키워드', emotion: '감정', activity: '활동·태도' };
+    const CAT_ORDER = ['keyword', 'emotion', 'activity'];
+    let CUSTOM = [];
+    const kwState = {};
+    const bodyState = {};      // ref → 현재 본문 (작성/검토 공통 소스)
+    const imgState = {};       // ref → 첨부 이미지 URL 배열 (미션당 최대 3장)
+    const MAX_IMGS = 3;
+    let VIEW = 'write';
+
+    function catLabel(cat) {
+      if (!cat) return '학습';
+      if (cat.includes('textbook')) return '교재';
+      if (cat.includes('plaza')) return '갤러리';
+      if (cat.includes('code')) return '코딩';
+      return '학습';
+    }
+    const bodyOf = (ref) => (bodyState[ref] || '').trim();
+    const filledCount = () => MISSIONS.filter(m => bodyOf(m.ref).length >= 5).length;
+    const allFilled = () => MISSIONS.length > 0 && MISSIONS.every(m => bodyOf(m.ref).length >= 5);
+
+    function customChipsHtml(i) {
+      return CUSTOM.map(c => `<button class="kw cat-custom" data-i="${i}" data-kw="${esc(c.word)}">${esc(c.word)}</button>`).join('')
+        + `<button class="kw-add" data-add="${i}">+ 단어</button>`;
+    }
+
+    // ── 사진 첨부 ──
+    function photosHtml(i) {
+      const ref = MISSIONS[i].ref;
+      const urls = imgState[ref] || [];
+      const thumbs = urls.map((u, n) =>
+        `<div class="r-photo"><img src="${esc(u)}" alt="" /><button class="del" data-i="${i}" data-n="${n}" aria-label="사진 삭제">✕</button></div>`
+      ).join('');
+      const add = urls.length < MAX_IMGS
+        ? `<label class="photo-add"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.4"/><path d="M8 5l1.2-2h5.6L16 5"/></svg><br>사진</span><input type="file" accept="image/*" data-upload="${i}" /></label>`
+        : '';
+      return thumbs + add;
+    }
+    function refreshPhotos(i) {
+      const box = cardsEl.querySelector(`[data-photos="${i}"]`);
+      if (box) { box.innerHTML = photosHtml(i); wirePhotos(box); }
+    }
+    async function uploadPhoto(i, input) {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      if (f.size > 5 * 1024 * 1024) { pmToast('5MB 이하 사진만 올릴 수 있어요'); input.value = ''; return; }
+      const box = cardsEl.querySelector(`[data-photos="${i}"]`);
+      const ph = document.createElement('div'); ph.className = 'r-photo uploading';
+      if (box) box.insertBefore(ph, box.lastElementChild);
+      try {
+        const fd = new FormData(); fd.append('file', f);
+        const r = await fetch('/api/game/report/upload-image', {
+          method: 'POST', credentials: 'same-origin', body: fd,
+        });
+        if (r.status === 401 || r.status === 403) { location.replace('login.html'); return; }
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.url) { pmToast(d.detail || '사진 업로드에 실패했어요'); return; }
+        const ref = MISSIONS[i].ref;
+        (imgState[ref] = imgState[ref] || []).push(d.url);
+        pmToast('사진을 붙였어요 📷');
+      } catch (e) { pmToast('연결에 문제가 있어요'); }
+      finally { refreshPhotos(i); }
+    }
+    function wirePhotos(scope) {
+      (scope || cardsEl).querySelectorAll('[data-upload]').forEach(inp => {
+        inp.onchange = () => uploadPhoto(parseInt(inp.dataset.upload, 10), inp);
+      });
+      (scope || cardsEl).querySelectorAll('.r-photo .del').forEach(btn => {
+        btn.onclick = () => {
+          const i = parseInt(btn.dataset.i, 10);
+          const ref = MISSIONS[i].ref;
+          (imgState[ref] || []).splice(parseInt(btn.dataset.n, 10), 1);
+          refreshPhotos(i);
+        };
+      });
+    }
+
+    // ── 작성 단계 렌더 ──
+    function render(data) {
+      MISSIONS = data.missions || [];
+      (data.items || []).forEach(it => {
+        if (bodyState[it.mission_ref] === undefined) bodyState[it.mission_ref] = it.body || '';
+        if (imgState[it.mission_ref] === undefined) imgState[it.mission_ref] = (it.image_urls || []).slice(0, MAX_IMGS);
+      });
+
+      if (!MISSIONS.length) {
+        cardsEl.innerHTML = '<div class="empty">아직 오늘 만든 미션이 없어요.<br>먼저 미션을 만들어야 리포트를 쓸 수 있어요.'
+          + '<br><a class="cta" href="today.html">미션 만들기</a></div>';
+        $('#dock').style.display = 'none'; $('#prog').style.display = 'none';
+        return;
+      }
+      $('#prog').style.display = 'inline-flex';
+      $('#dock').style.display = 'block';
+
+      cardsEl.innerHTML = MISSIONS.map((m, i) => {
+        const meta = [(m.minutes ? m.minutes + '분' : ''), catLabel(m.cat)].filter(Boolean).join(' · ');
+        const groups = CAT_ORDER.map(cat => {
+          const words = ((SUGGEST[m.ref] || {})[cat] || []);
+          if (!words.length) return '';
+          return `<div class="kw-group cat-${cat}"><span class="kw-lab">${esc(CAT_LABELS[cat] || cat)}</span>`
+            + `<div class="kw-chips">${words.map(k => `<button class="kw cat-${cat}" data-i="${i}" data-kw="${esc(k)}">${esc(k)}</button>`).join('')}</div></div>`;
+        }).join('');
+        return `<article class="pm-card r-card" data-i="${i}" data-ref="${esc(m.ref)}">
+          <div class="r-head"><span class="r-idx">${i + 1}</span><span class="name">${esc(m.name)}</span><span class="tm">${esc(meta)}</span></div>
+          <div class="kw-groups">${groups}
+            <div class="kw-group cat-custom"><span class="kw-lab">내 단어</span>
+              <div class="kw-chips" data-custom="${i}">${customChipsHtml(i)}</div></div>
+          </div>
+          <div class="r-field"><textarea data-i="${i}" placeholder="고른 단어로 오늘 배운 걸 적어보세요">${esc(bodyState[m.ref] || '')}</textarea></div>
+          <div class="r-photos" data-photos="${i}">${photosHtml(i)}</div>
+          <div class="r-tools">
+            <button class="ai-btn" data-i="${i}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/></svg>
+              AI 코파일럿 초안
+            </button>
+            <span class="char-n" data-i="${i}">0자</span>
+          </div>
+        </article>`;
+      }).join('');
+      wireCards();
+      updateProgress();
+    }
+
+    function updateProgress() {
+      MISSIONS.forEach((m, i) => {
+        const ta = cardsEl.querySelector(`textarea[data-i="${i}"]`);
+        if (!ta) return;
+        const n = ta.value.trim().length;
+        const cn = cardsEl.querySelector(`.char-n[data-i="${i}"]`); if (cn) cn.textContent = n + '자';
+        const card = cardsEl.querySelector(`.r-card[data-i="${i}"]`);
+        const ok = n >= 5; if (card) card.classList.toggle('filled', ok);
+        const ab = cardsEl.querySelector(`.ai-btn[data-i="${i}"]`);
+        if (ab) { ab.classList.toggle('redo', ok); ab.lastChild.textContent = ok ? ' AI 다시 쓰기' : ' AI 코파일럿 초안'; }
+      });
+      const M = MISSIONS.length, filled = filledCount();
+      $('#prog').textContent = `${filled} / ${M} 초안`;
+      if (VIEW === 'write') {
+        const rw = $('#reward');
+        if (filled >= M) { rw.className = 'reward done'; rw.innerHTML = '모두 작성했어요! <b>검토하러 가기</b>를 눌러요'; }
+        else { rw.className = 'reward'; rw.innerHTML = `${filled}/${M} 작성 · 단어 고르고 AI 초안으로 채워요`; }
+      }
+    }
+
+    function insertWord(i, kw) {
+      const ta = cardsEl.querySelector(`textarea[data-i="${i}"]`);
+      const sep = ta.value && !/\s$/.test(ta.value) ? ' ' : '';
+      ta.value += sep + kw + ' ';
+      ta.dispatchEvent(new Event('input'));
+      ta.focus();
+      const ref = MISSIONS[i].ref;
+      (kwState[ref] = kwState[ref] || []);
+      if (!kwState[ref].includes(kw)) kwState[ref].push(kw);
+    }
+
+    function wireCards() {
+      cardsEl.querySelectorAll('.kw').forEach(chip => chip.addEventListener('click', () => insertWord(chip.dataset.i, chip.dataset.kw)));
+      cardsEl.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', () => openWordManager()));
+      cardsEl.querySelectorAll('textarea').forEach(ta => {
+        ta.addEventListener('input', () => {
+          ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px';
+          bodyState[MISSIONS[ta.dataset.i].ref] = ta.value;
+          updateProgress();
+        });
+        ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px';
+      });
+      cardsEl.querySelectorAll('.ai-btn').forEach(btn => btn.addEventListener('click', () => aiDraft(btn)));
+      wirePhotos();
+    }
+
+    function refreshCustomChips() {
+      cardsEl.querySelectorAll('[data-custom]').forEach(box => {
+        const i = box.dataset.custom;
+        box.innerHTML = customChipsHtml(i);
+        box.querySelectorAll('.kw').forEach(chip => chip.addEventListener('click', () => insertWord(chip.dataset.i, chip.dataset.kw)));
+        box.querySelector('[data-add]').addEventListener('click', () => openWordManager());
+      });
+    }
+
+    function scrollToNext(i) {
+      const next = cardsEl.querySelector(`.r-card[data-i="${i + 1}"]`);
+      cardsEl.querySelectorAll('.r-card').forEach(c => c.classList.remove('active'));
+      if (next) { next.classList.add('active'); next.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => next.classList.remove('active'), 1600); }
+    }
+
+    async function aiDraft(btn) {
+      const i = parseInt(btn.dataset.i, 10);
+      const m = MISSIONS[i];
+      const ta = cardsEl.querySelector(`textarea[data-i="${i}"]`);
+      const orig = btn.innerHTML;
+      btn.disabled = true; btn.innerHTML = 'AI가 쓰는 중…';
+      try {
+        const r = await api('/api/game/report/ai-draft', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mission_ref: m.ref, shot_words: kwState[m.ref] || [] }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { pmToast((d && d.detail) || 'AI 초안을 만들지 못했어요'); return; }
+        ta.value = d.draft || '';
+        ta.dispatchEvent(new Event('input'));
+        // 모든 미션 초안 완성 → 검토 화면으로 자동 이동. 아니면 다음 미션으로 스크롤.
+        if (allFilled()) {
+          pmToast('모든 초안 완성! 검토 화면으로 넘어가요');
+          setTimeout(goToReview, 650);
+        } else {
+          pmToast('AI 초안이 들어갔어요 · 다음 미션으로 넘어가요');
+          setTimeout(() => scrollToNext(i), 500);
+        }
+      } catch (e) { if (String(e && e.message) !== 'unauth') pmToast('연결에 문제가 있어요'); }
+      finally { btn.disabled = false; btn.innerHTML = orig; updateProgress(); }
+    }
+
+    // ── 검토 단계 ──
+    function renderReview() {
+      const filled = MISSIONS.filter(m => bodyOf(m.ref).length >= 5);
+      reviewEl.innerHTML = filled.map((m, n) => {
+        const imgs = (imgState[m.ref] || []).map(u => `<img src="${esc(u)}" alt="" />`).join('');
+        return `
+        <article class="pm-card rv-card" data-ref="${esc(m.ref)}">
+          <div class="rv-head"><span class="r-idx">${n + 1}</span><span class="name">${esc(m.name)}</span></div>
+          <div class="r-field"><textarea data-ref="${esc(m.ref)}">${esc(bodyState[m.ref] || '')}</textarea></div>
+          ${imgs ? `<div class="rv-photos">${imgs}</div>` : ''}
+        </article>`;
+      }).join('');
+      reviewEl.querySelectorAll('textarea').forEach(ta => {
+        ta.addEventListener('input', () => {
+          ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px';
+          bodyState[ta.dataset.ref] = ta.value;
+        });
+        ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px';
+      });
+    }
+
+    function goToReview() {
+      if (filledCount() === 0) { pmToast('작성한 리포트가 없어요. 먼저 한 개라도 적어요'); return; }
+      renderReview();
+      VIEW = 'review';
+      $('#view-write').hidden = true; $('#view-review').hidden = false;
+      $('#hd-title').textContent = '리포트 검토';
+      $('#reward').className = 'reward done';
+      $('#reward').innerHTML = '제출하면 <b>+10P</b> · 오늘 첫 리포트면 <b>+20P</b>';
+      $('#btn-dock').textContent = '최종 제출하기';
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    function backToWrite() {
+      // 검토에서 수정한 내용을 작성 화면 textarea에 반영
+      MISSIONS.forEach((m, i) => {
+        const ta = cardsEl.querySelector(`textarea[data-i="${i}"]`);
+        if (ta) { ta.value = bodyState[m.ref] || ''; ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
+      });
+      VIEW = 'write';
+      $('#view-review').hidden = true; $('#view-write').hidden = false;
+      $('#hd-title').textContent = '오늘의 리포트';
+      $('#btn-dock').textContent = '검토하러 가기';
+      updateProgress();
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    $('#btn-back').addEventListener('click', backToWrite);
+    $('#btn-headback').addEventListener('click', (e) => {
+      if (VIEW === 'review') { e.preventDefault(); backToWrite(); }
+    });
+
+    // ── 내 단어 관리 시트 ──
+    function openWordManager() {
+      const scrim = document.createElement('div'); scrim.className = 'pm-sheet-scrim';
+      const sheet = document.createElement('div'); sheet.className = 'pm-sheet';
+      function listHtml() {
+        if (!CUSTOM.length) return '<div class="wm-empty">아직 추가한 단어가 없어요. 자주 쓰는 말을 담아두면 미션마다 다시 골라 쓸 수 있어요.</div>';
+        return '<div class="wm-list">' + CUSTOM.map(c => `<span class="wm-item">${esc(c.word)}<button data-del="${c.id}" aria-label="삭제">×</button></span>`).join('') + '</div>';
+      }
+      function paint() {
+        sheet.innerHTML = '<div class="grabber"></div><h3 class="sheet-title">내 단어</h3>'
+          + '<p class="sheet-desc">자주 쓰는 단어를 추가해두면 모든 미션에서 골라 쓸 수 있어요.</p>'
+          + '<div class="wm-add"><input id="wm-input" maxlength="40" placeholder="예: 협동, 오류해결" /><button id="wm-btn">추가</button></div>'
+          + '<div id="wm-listbox">' + listHtml() + '</div>';
+        sheet.querySelector('#wm-btn').addEventListener('click', addWord);
+        sheet.querySelector('#wm-input').addEventListener('keydown', e => { if (e.key === 'Enter') addWord(); });
+        sheet.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => delWord(parseInt(b.dataset.del, 10))));
+      }
+      async function addWord() {
+        const inp = sheet.querySelector('#wm-input');
+        const word = (inp.value || '').trim();
+        if (word.length < 1) return;
+        if (CUSTOM.some(c => c.word === word)) { inp.value = ''; return; }
+        try {
+          const r = await api('/api/game/report/custom-words', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'keyword', word }),
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) { pmToast((d && d.detail) || '단어를 추가하지 못했어요'); return; }
+          if (!CUSTOM.some(c => c.id === d.id)) CUSTOM.unshift({ id: d.id, word: d.word });
+          inp.value = ''; paint(); refreshCustomChips();
+        } catch (e) { if (String(e && e.message) !== 'unauth') pmToast('연결에 문제가 있어요'); }
+      }
+      async function delWord(id) {
+        try { await api('/api/game/report/custom-words/' + id, { method: 'DELETE' }); CUSTOM = CUSTOM.filter(c => c.id !== id); paint(); refreshCustomChips(); }
+        catch (e) { if (String(e && e.message) !== 'unauth') pmToast('삭제하지 못했어요'); }
+      }
+      paint();
+      document.body.appendChild(scrim); document.body.appendChild(sheet);
+      requestAnimationFrame(() => { scrim.classList.add('show'); sheet.classList.add('show'); });
+      scrim.addEventListener('click', () => { scrim.classList.remove('show'); sheet.classList.remove('show'); setTimeout(() => { scrim.remove(); sheet.remove(); }, 300); });
+    }
+
+    // ── 최종 제출 (bodyState 기준) ──
+    async function doSubmit() {
+      const btn = $('#btn-dock'); btn.disabled = true; btn.style.opacity = '.6'; btn.textContent = '제출 중…';
+      let ok = 0;
+      try {
+        for (let i = 0; i < MISSIONS.length; i++) {
+          const m = MISSIONS[i]; const body = bodyOf(m.ref);
+          if (body.length < 5) continue;
+          const r = await api('/api/game/report/today', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              mission_ref: m.ref, body, shot_words: kwState[m.ref] || [],
+              image_urls: (imgState[m.ref] || []).slice(0, MAX_IMGS), seq: i,
+            }),
+          });
+          if (r.ok) ok++;
+        }
+      } catch (e) { if (String(e && e.message) === 'unauth') return; }
+      btn.disabled = false; btn.style.opacity = '1'; btn.textContent = '최종 제출하기';
+      if (!ok) { pmToast('저장에 실패했어요. 다시 시도해 주세요'); return; }
+      pmSheet({
+        title: '리포트를 제출했어요 🎉',
+        desc: `${ok}개 미션 리포트를 저장했어요. 포인트가 적립됐어요!\n홈과 연구실에서 다시 볼 수 있어요.`,
+        actions: [
+          { label: '홈으로', style: 'primary', onClick: () => location.replace('lobby.html') },
+          { label: '연구실에서 보기', style: 'ghost', onClick: () => location.replace('lab.html') },
+        ],
+      });
+    }
+
+    $('#btn-dock').addEventListener('click', () => {
+      if (VIEW === 'write') { goToReview(); return; }
+      // review
+      const filled = filledCount();
+      if (filled === 0) { pmToast('작성한 리포트가 없어요'); return; }
+      doSubmit();
+    });
+
+    async function load() {
+      try {
+        const meR = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (!meR.ok) { location.replace('login.html'); return; }
+        const data = await (await api('/api/game/report/today')).json();
+        const refs = (data.missions || []).map(m => m.ref);
+        if (refs.length) {
+          const [swR, cwR] = await Promise.all([
+            api('/api/game/report/suggest-words', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mission_refs: refs }) }).then(r => r.json()).catch(() => ({})),
+            api('/api/game/report/custom-words').then(r => r.json()).catch(() => ({})),
+          ]);
+          (swR.items || []).forEach(it => { SUGGEST[it.mission_ref] = { keyword: it.keyword, emotion: it.emotion, activity: it.activity }; });
+          if (swR.labels) CAT_LABELS = swR.labels;
+          const seen = new Set();
+          (cwR.items || []).forEach(it => { if (!seen.has(it.word)) { seen.add(it.word); CUSTOM.push({ id: it.id, word: it.word }); } });
+        }
+        render(data);
+        document.body.classList.remove('loading');
+      } catch (e) {
+        if (String(e && e.message) !== 'unauth') {
+          document.body.classList.remove('loading');
+          cardsEl.innerHTML = '<div class="empty">불러오지 못했어요. 새로고침 해주세요.</div>';
+        }
+      }
+    }
+    load();
+  </script>
+</body>
+</html>

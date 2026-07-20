@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>지갑 · 케빈샘 학습 게임</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.19/index.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+  <style>
+    /* Hero */
+    .wallet-hero {
+      background: var(--pm-cyan-soft);
+      border-radius: var(--pm-r-lg);
+      padding: var(--pm-s6);
+    }
+    .wallet-hero .k {
+      font-size: 12px; font-weight: 700;
+      color: var(--pm-cyan-deep);
+    }
+    .wallet-hero .n {
+      font-family: var(--pm-font-mono);
+      font-size: 48px; font-weight: 700;
+      letter-spacing: -.03em; line-height: 1.1;
+      margin: var(--pm-s3) 0 var(--pm-s2);
+      color: var(--pm-cyan-deep);
+    }
+    .wallet-hero .n .unit {
+      font-family: var(--pm-font-sans);
+      font-size: 18px; font-weight: 700;
+      color: var(--pm-cyan-deep); opacity: .7;
+      margin-left: 6px;
+    }
+    .wallet-hero .today {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 13px; font-weight: 700;
+      color: var(--pm-cyan-deep);
+    }
+    .wallet-hero .today::before { content:'+'; font-family: var(--pm-font-mono); }
+
+    /* Tier card */
+    .tier-card {
+      display: flex; align-items: center; gap: var(--pm-s4);
+      padding: var(--pm-s5);
+      background: var(--pm-surface);
+      border: 1px solid var(--pm-line);
+      border-radius: var(--pm-r);
+    }
+    .tier-card .badge {
+      width: 52px; height: 52px; border-radius: 16px;
+      background: var(--pm-gold-soft);
+      color: var(--pm-gold-deep);
+      display: grid; place-items: center;
+    }
+    .tier-card .body { flex: 1; min-width: 0; }
+    .tier-card .cur {
+      font-size: 15px; font-weight: 700; color: var(--pm-ink-hi);
+    }
+    .tier-card .next {
+      font-size: 12.5px; color: var(--pm-ink-low); margin-top: 2px; font-weight: 500;
+    }
+  </style>
+</head>
+<body data-page="wallet">
+  <div class="pm-page">
+
+    <!-- HEADER -->
+    <header class="pm-header">
+      <div class="pm-header-left">
+        <a href="lobby.html" class="pm-iconbtn" aria-label="뒤로">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+        </a>
+        <span class="pm-header-title">지갑</span>
+      </div>
+      <div class="pm-header-right">
+        <button class="pm-iconbtn" id="btn-help" aria-label="설명">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 16v-4M12 8h.01"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="pm-content">
+
+      <!-- HERO -->
+      <section class="pm-section">
+        <div class="wallet-hero">
+          <div class="k">활동 포인트</div>
+          <div class="n">1,180<span class="unit">P</span></div>
+          <div class="today">오늘 24P 적립</div>
+        </div>
+      </section>
+
+      <!-- TIER -->
+      <section class="pm-section">
+        <div class="tier-card">
+          <div class="badge">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2l3 6 6 .8-4.5 4.2 1.2 6L12 16l-5.7 3 1.2-6L3 8.8 9 8z"/>
+            </svg>
+          </div>
+          <div class="body">
+            <div class="cur">실버 · 티어 3 / 6</div>
+            <div class="next">골드까지 <b class="ink-hi mono">320P</b></div>
+            <div class="pm-progress gold" style="margin-top: 10px"><i style="width: 78%"></i></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEG -->
+      <section class="pm-section" style="padding-bottom: var(--pm-s4)">
+        <div class="pm-seg" role="tablist">
+          <button role="tab" aria-selected="true">적립 룰</button>
+          <button role="tab" aria-selected="false">최근 내역</button>
+          <button role="tab" aria-selected="false">전환</button>
+        </div>
+      </section>
+
+      <!-- SEG content -->
+      <section class="pm-section pm-seg-content" style="padding-top:0">
+
+        <!-- 적립 룰 -->
+        <div data-panel="0" class="active">
+          <div class="pm-card">
+            <div class="pm-list">
+              <div class="row">
+                <span class="dot"></span>
+                <div class="lead">
+                  <div class="t">매일 첫 로그인</div>
+                  <div class="m">하루 1회</div>
+                </div>
+                <div class="r plus">+1</div>
+              </div>
+              <div class="row">
+                <span class="dot gold"></span>
+                <div class="lead">
+                  <div class="t">학원 수업 출석</div>
+                  <div class="m">하루 1회</div>
+                </div>
+                <div class="r plus">+20</div>
+              </div>
+              <div class="row">
+                <span class="dot pink"></span>
+                <div class="lead">
+                  <div class="t">미션 1개 완료</div>
+                  <div class="m">하루 12회</div>
+                </div>
+                <div class="r plus">+5</div>
+              </div>
+              <div class="row">
+                <span class="dot violet"></span>
+                <div class="lead">
+                  <div class="t">연구노트 작성</div>
+                  <div class="m">하루 5회</div>
+                </div>
+                <div class="r plus">+10</div>
+              </div>
+              <div class="row">
+                <span class="dot success"></span>
+                <div class="lead">
+                  <div class="t">작품 업로드</div>
+                  <div class="m">하루 3회</div>
+                </div>
+                <div class="r plus">+50</div>
+              </div>
+            </div>
+          </div>
+          <div style="text-align:center; margin-top: var(--pm-s4);">
+            <button class="pm-btn ghost" id="btn-all-rules">모든 적립 룰 14종 보기</button>
+          </div>
+        </div>
+
+        <!-- 최근 내역 -->
+        <div data-panel="1">
+          <div class="pm-card">
+            <div class="pm-list">
+              <div class="row">
+                <span class="dot pink"></span>
+                <div class="lead">
+                  <div class="t">미션 완료 · 파이썬 함수</div>
+                  <div class="m">15:38</div>
+                </div>
+                <div class="r plus">+5</div>
+              </div>
+              <div class="row">
+                <span class="dot gold"></span>
+                <div class="lead">
+                  <div class="t">학원 수업 출석</div>
+                  <div class="m">15:32</div>
+                </div>
+                <div class="r plus">+20</div>
+              </div>
+              <div class="row">
+                <span class="dot dim"></span>
+                <div class="lead">
+                  <div class="t">매일 첫 로그인</div>
+                  <div class="m">08:12</div>
+                </div>
+                <div class="r plus">+1</div>
+              </div>
+              <div class="row">
+                <span class="dot success"></span>
+                <div class="lead">
+                  <div class="t">작품 업로드 · 우주 슈팅게임 v2</div>
+                  <div class="m">어제 · 20:14</div>
+                </div>
+                <div class="r plus">+50</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 전환 (P → W) -->
+        <div data-panel="2">
+          <div class="pm-card">
+            <div style="text-align:center; padding: var(--pm-s4) 0 var(--pm-s5);">
+              <div style="font-family: var(--pm-font-mono); font-size: 30px; font-weight: 700; color: var(--pm-ink-hi); letter-spacing:-.02em;">
+                10 P → 1 W
+              </div>
+              <div style="font-size: 12.5px; color: var(--pm-ink-low); margin-top: 6px; font-weight:500;">
+                하루 최대 200W 전환 가능
+              </div>
+            </div>
+            <button class="pm-btn primary block" id="btn-convert">P → W 전환하기</button>
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+
+    <!-- BOTTOM TABS -->
+    <nav class="pm-tabbar">
+      <a href="lobby.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+        로비
+      </a>
+      <a href="plaza.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="7" r="2.5"/><path d="M15 20c0-2.5 2-4 4-4s2.5 1 2.5 3"/></svg>
+        광장
+      </a>
+      <a href="lab.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v6l-5 9a3 3 0 0 0 3 4h10a3 3 0 0 0 3-4l-5-9V3"/><path d="M8 3h8"/></svg>
+        연구실
+      </a>
+      <a href="grow.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M17 8h4v4"/></svg>
+        성장
+      </a>
+      <a href="wallet.html" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M3 10h18"/><circle cx="16" cy="14" r="1.3"/></svg>
+        지갑
+      </a>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    document.getElementById('btn-help').addEventListener('click', () => {
+      pmSheet({
+        title: '지갑이 뭐예요?',
+        desc: '학원 활동으로 얻은 활동 포인트(P) · 재료비(C) · 캐시(W)를 한 곳에서 확인하고, P를 W로 전환해 마켓에서 사용해요.',
+        actions: [{ label: '확인', style: 'primary' }],
+      });
+    });
+    document.getElementById('btn-all-rules').addEventListener('click', () => {
+      pmToast('전체 룰 표는 다음 시안에서 확장 예정');
+    });
+    document.getElementById('btn-convert').addEventListener('click', () => {
+      pmSheet({
+        title: '전환할 P 를 입력하세요',
+        desc: '10 단위로 전환됩니다 · 하루 200W 한도',
+        actions: [
+          { label: '100 P → 10 W', style: 'primary', onClick: () => pmToast('전환 완료 · +10 W 적립') },
+          { label: '취소', style: 'ghost' },
+        ],
+      });
+    });
+    document.querySelectorAll('[data-nav]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        pmToast('메이커 광장 시안은 다음 단계');
+      });
+    });
+  </script>
+</body>
+</html>

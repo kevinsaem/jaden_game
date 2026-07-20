@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>미션 만들기 · 케빈샘AI코딩학원</title>
+<link rel="icon" type="image/png" href="assets/favicon/favicon.png">
+<link rel="apple-touch-icon" href="assets/favicon/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/shell.css">
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; color:var(--ink);
+  background:#0a0d14;
+  font-family:'Pretendard',sans-serif;
+}
+
+/* ===== 헤더 ===== */
+.m-top{display:flex;align-items:center;justify-content:space-between;padding:16px clamp(20px,3vw,52px);max-width:1700px;margin:0 auto;gap:24px}
+.m-top .brand{display:flex;align-items:center;gap:14px;text-decoration:none}
+.m-top .brand .mark{width:36px;height:40px;display:grid;place-items:center;background:#0f131c;border:1px solid var(--line-2);color:var(--cyan);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font-weight:800;font-size:14px;font-family:'Teko',sans-serif}
+.m-top .brand .name b{font-size:13px;letter-spacing:.1em;color:var(--ink-hi);display:block;line-height:1.15;font-weight:800}
+.m-top .brand .name span{font-size:9px;letter-spacing:.46em;color:var(--ink-low)}
+.crumb{display:flex;align-items:center;gap:10px;font-family:'Teko',sans-serif;font-size:12px;letter-spacing:.32em;color:var(--ink-low)}
+.crumb .now{color:var(--cyan)}
+.crumb .dot{width:3px;height:3px;border-radius:50%;background:var(--line-2)}
+
+/* ===== 페이지 헤더 ===== */
+.page-head{max-width:1500px;margin:0 auto;padding:18px clamp(20px,3vw,52px) 14px}
+.page-head .eyebrow{font-family:'Teko',sans-serif;font-size:12px;letter-spacing:.42em;color:var(--ink-low);margin-bottom:6px}
+.page-head h1{font-family:'Teko',sans-serif;font-weight:600;font-size:clamp(30px,3.6vw,42px);letter-spacing:.04em;margin:0;color:var(--ink-hi);line-height:1.05}
+.page-head .sub{margin-top:8px;font-size:13px;color:var(--ink-low);letter-spacing:.01em}
+.page-head .sub b{color:var(--ink-hi);font-weight:700}
+.page-head .sub .pin{color:var(--cyan)}
+
+/* ===== 필터 ===== */
+.filter-row{max-width:1500px;margin:0 auto;padding:6px clamp(20px,3vw,52px) 12px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--line-2);background:transparent;color:var(--ink-low);font-family:'Teko',sans-serif;font-size:13px;letter-spacing:.26em;cursor:pointer;border-radius:2px;transition:color .12s,border-color .12s}
+.chip:hover{color:var(--ink-hi);border-color:var(--line-3)}
+.chip.on{color:var(--cyan);border-color:var(--cyan)}
+.counter{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-low);letter-spacing:.04em}
+.counter b{color:var(--ink-hi);font-weight:700}
+
+/* 검색 입력 */
+.search-wrap{position:relative;flex:1 1 240px;max-width:360px;min-width:180px}
+.search-wrap .icn{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:var(--ink-dim);pointer-events:none}
+.search-input{width:100%;padding:7px 30px 7px 30px;background:rgba(255,255,255,.025);border:1px solid var(--line-2);border-radius:2px;color:var(--ink-hi);font-family:'Pretendard',sans-serif;font-size:13px;letter-spacing:.01em;outline:none;transition:border-color .12s,background .12s}
+.search-input::placeholder{color:var(--ink-dim);letter-spacing:.02em}
+.search-input:focus{border-color:var(--cyan);background:rgba(63,215,201,.04)}
+.search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:20px;height:20px;display:grid;place-items:center;background:transparent;border:0;color:var(--ink-low);cursor:pointer;font-size:14px;line-height:1;border-radius:2px}
+.search-clear:hover{color:var(--ink-hi)}
+.empty-hit{max-width:1500px;margin:0 auto;padding:24px clamp(20px,3vw,52px);color:var(--ink-low);font-size:13px;letter-spacing:.02em;text-align:center}
+.empty-hit b{color:var(--ink-hi)}
+
+/* ===== 카드 그리드 ===== */
+.grid{max-width:1500px;margin:0 auto;padding:0 clamp(20px,3vw,52px) 140px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:1000px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:460px){.grid{grid-template-columns:1fr}}
+
+.card{
+  position:relative; padding:16px 18px 14px; cursor:pointer; user-select:none;
+  background:#0f131c center/cover no-repeat;
+  border:1px solid var(--line-2);
+  border-radius:3px;
+  transition:transform .15s ease, border-color .15s ease, background .15s ease, opacity .15s ease;
+  text-align:left;
+  min-height:172px;
+  display:flex; flex-direction:column; justify-content:space-between; gap:12px;
+  overflow:hidden;
+  isolation:isolate;   /* ::before가 카드 안에서만 그려지도록 */
+}
+/* 어둔 오버레이 — 하단 짙게, 상단 옅게 (배경이미지 위 텍스트 가독성) */
+.card::before{
+  content:""; position:absolute; inset:0; z-index:0;
+  background:linear-gradient(180deg, rgba(7,10,16,.28) 0%, rgba(7,10,16,.72) 62%, rgba(7,10,16,.92) 100%);
+  transition:opacity .15s ease;
+  pointer-events:none;
+}
+.card:hover::before{ background:linear-gradient(180deg, rgba(7,10,16,.20) 0%, rgba(7,10,16,.65) 60%, rgba(7,10,16,.90) 100%) }
+/* 카드 내부 콘텐츠는 오버레이보다 위로 */
+.card > *{ position:relative; z-index:1 }
+.card:hover{ border-color:var(--line-3); }
+.card .row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+
+/* 미션 로고 — 카드 우측 상단. 선택되면 순번 배지로 교체되어 숨김 */
+.card .logo{
+  width:26px; height:26px; display:grid; place-items:center;
+  color:var(--cyan); opacity:.45;
+  transition:opacity .15s ease, color .15s ease, transform .15s ease;
+  flex-shrink:0;
+}
+.card .logo svg{ width:100%; height:100%; stroke:currentColor; stroke-width:1.6; fill:none; stroke-linecap:round; stroke-linejoin:round }
+.card:hover .logo{ opacity:.7 }
+.card.on .logo{ display:none }
+
+.card .tag{
+  display:inline-block; font-family:'Teko',sans-serif; font-size:10px;
+  letter-spacing:.3em; color:var(--ink-low);
+  padding:2px 7px; border:1px solid var(--line-2); border-radius:1px;
+}
+.card .name{ font-size:16px; font-weight:700; color:var(--ink-hi); letter-spacing:.01em; line-height:1.3 }
+.card .desc{ font-size:11.5px; color:var(--ink-low); line-height:1.5; min-height:18px }
+.card .foot{ display:flex; flex-direction:column; align-items:stretch; gap:6px }
+.card .pick{ font-family:'Teko',sans-serif; font-size:10px; letter-spacing:.3em; color:var(--ink-dim); text-align:right }
+.card .t-hint{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--ink-dim) }
+
+/* 선택됨 — 시안 단색 한 가지 */
+.card.on{
+  border-color:var(--cyan);
+  background:rgba(63,215,201,.06);
+  box-shadow:inset 0 0 0 1px var(--cyan);
+  transform:translateY(-2px);
+}
+.card.on .pick{ color:var(--cyan) }
+.card.on .tag{ color:var(--cyan); border-color:rgba(63,215,201,.4) }
+.card .order{
+  position:absolute; right:12px; top:12px;
+  display:none; align-items:center; justify-content:center;
+  min-width:20px; height:20px; padding:0 5px;
+  background:var(--cyan); color:#070a10;
+  font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:800;
+  border-radius:1px; letter-spacing:.02em;
+}
+.card.on .order{ display:inline-flex }
+
+/* 자동 보정 펄스 — ± 누르면 보정 대상 카드가 짧게 깜빡 */
+.card.donor-flash{ animation:donor-pulse .35s ease }
+@keyframes donor-pulse{
+  0%   { box-shadow:inset 0 0 0 1px var(--cyan), 0 0 0 0 rgba(63,215,201,.6) }
+  100% { box-shadow:inset 0 0 0 1px var(--cyan), 0 0 12px 4px rgba(63,215,201,0) }
+}
+
+/* 시간 조절 — 모든 카드 푸터 한 줄에 ±5분 박스 + 분 표시 */
+.time-ctrl{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  gap:6px;
+  padding:0;
+  border:none;
+  background:transparent;
+}
+.time-ctrl .t-btn{
+  height:34px;
+  border:1px solid var(--cyan);
+  background:#0f131c;
+  color:var(--cyan);
+  border-radius:3px;
+  font-family:'Pretendard',sans-serif; font-weight:800; font-size:14px;
+  line-height:1; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  transition:filter .12s, background .12s;
+}
+.time-ctrl .t-btn:hover:not(:disabled){ background:rgba(63,215,201,.18) }
+.time-ctrl .t-btn:disabled{ opacity:.4; cursor:not-allowed }
+.time-ctrl .t-btn .sym{ display:inline-block }
+.time-ctrl .t-val{
+  height:34px;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'JetBrains Mono',monospace; font-size:15px; font-weight:700;
+  color:var(--ink-hi); letter-spacing:.02em;
+  border:1px solid var(--line-3); border-radius:3px;
+  background:rgba(255,255,255,.04);
+}
+.time-ctrl .t-val .u{ font-size:11px; color:var(--ink-low); letter-spacing:.12em; margin-left:3px; font-weight:500 }
+
+/* ===== 하단 출격 바 ===== */
+.launch{
+  position:fixed; left:0; right:0; bottom:0; z-index:40;
+  padding:14px clamp(20px,3vw,52px);
+  background:linear-gradient(180deg, transparent, #0a0d14 40%);
+  display:flex; align-items:center; justify-content:space-between; gap:18px;
+}
+.budget{ flex:1; max-width:600px; display:flex; flex-direction:column; gap:6px }
+.b-bar{ height:4px; background:rgba(255,255,255,.06); border-radius:1px; overflow:hidden }
+.b-fill{ height:100%; background:var(--ink-low); transition:width .2s ease, background .2s ease }
+.b-text{ display:flex; align-items:baseline; gap:8px; font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--ink-low) }
+.b-now{ color:var(--ink-hi); font-weight:700; font-size:16px }
+.b-now .u{ font-size:10px; color:var(--ink-low); letter-spacing:.12em; margin-left:2px; font-weight:500 }
+.b-sep{ color:var(--ink-dim) }
+.b-msg{ margin-left:6px; font-size:11px; letter-spacing:.18em; font-family:'Teko',sans-serif }
+.b-sub{ font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.06em; color:var(--ink-dim); margin-top:2px }
+
+.budget.ok    .b-fill{ background:var(--cyan) }
+.budget.ok    .b-msg { color:var(--cyan) }
+.budget.under .b-msg { color:var(--ink-low) }
+.budget.over  .b-fill{ background:#FF6B6B }
+.budget.over  .b-msg { color:#FF6B6B }
+
+.btn-launch{
+  display:inline-flex; align-items:center; gap:10px;
+  padding:13px 28px; font-family:'Teko',sans-serif; font-size:18px; letter-spacing:.34em;
+  color:#070a10; background:var(--cyan); border:none; border-radius:2px; cursor:pointer;
+  transition:filter .15s, transform .12s;
+}
+.btn-launch:hover:not(:disabled){ filter:brightness(1.1) }
+.btn-launch:active:not(:disabled){ transform:translateY(1px) }
+.btn-launch:disabled{ background:#1a2230; color:var(--ink-dim); cursor:not-allowed }
+
+/* ===== 로딩 / 에러 ===== */
+.loading, .err{ max-width:1500px; margin:40px auto; padding:0 clamp(20px,3vw,52px); color:var(--ink-low); font-size:14px }
+.err{ color:#FF8080 }
+.skel{ background:linear-gradient(90deg, rgba(255,255,255,.03), rgba(255,255,255,.06), rgba(255,255,255,.03)); animation:skel 1.4s linear infinite; background-size:200% 100% }
+@keyframes skel{ 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+.skel-card{ height:128px; border:1px solid var(--line-2); border-radius:3px }
+
+/* 페이지 전환 페이드 — body 자체는 항상 보이게 (모듈 로드 실패 시 빈 화면 방지) */
+.grid, .loading, .err, .already, .launch{ opacity:0; transition:opacity .25s ease }
+body.ready .grid, body.ready .loading, body.ready .err, body.ready .already, body.ready .launch{ opacity:1 }
+
+/* ===== 재진입 안내 (이미 오늘 미션 만든 학생) ===== */
+.already{
+  max-width:560px; margin:80px auto; padding:32px 28px;
+  border:1px solid var(--line-2); background:rgba(255,255,255,.02); border-radius:3px;
+  text-align:center;
+}
+.already .ico{
+  width:48px; height:48px; margin:0 auto 16px;
+  border:1px solid var(--cyan); color:var(--cyan);
+  display:grid; place-items:center; border-radius:50%;
+  font-family:'Teko',sans-serif; font-size:24px;
+}
+.already h2{
+  font-family:'Teko',sans-serif; font-size:24px; font-weight:600; letter-spacing:.04em;
+  color:var(--ink-hi); margin:0 0 8px;
+}
+.already p{ color:var(--ink-low); font-size:13px; margin:6px 0 24px; line-height:1.5 }
+.already .btns{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap }
+.btn-ghost, .btn-primary{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:11px 22px; font-family:'Teko',sans-serif; font-size:14px; letter-spacing:.3em;
+  border-radius:2px; cursor:pointer; transition:filter .12s, border-color .12s, color .12s;
+}
+.btn-ghost{ background:transparent; border:1px solid var(--line-2); color:var(--ink-low) }
+.btn-ghost:hover{ border-color:var(--ink-hi); color:var(--ink-hi) }
+.btn-primary{ background:var(--cyan); border:none; color:#070a10 }
+.btn-primary:hover{ filter:brightness(1.1) }
+
+/* ===== 출격 완료 시네마틱 ===== */
+.finish-overlay{
+  position:fixed; inset:0; z-index:100; background:#0a0d14;
+  display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px;
+  opacity:0; pointer-events:none; transition:opacity .35s ease;
+}
+.finish-overlay.on{ opacity:1; pointer-events:all }
+.finish-overlay .stamp{
+  width:84px; height:84px; border:2px solid var(--cyan); border-radius:50%;
+  display:grid; place-items:center; color:var(--cyan);
+  font-family:'Teko',sans-serif; font-size:42px; font-weight:600;
+  animation:stamp-pop .5s cubic-bezier(.2,.8,.2,1.2);
+}
+@keyframes stamp-pop{
+  0%{ transform:scale(.4); opacity:0 }
+  100%{ transform:scale(1); opacity:1 }
+}
+.finish-overlay .title{
+  font-family:'Teko',sans-serif; font-size:32px; letter-spacing:.16em;
+  color:var(--ink-hi); margin-top:8px;
+}
+.finish-overlay .meta{
+  font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--ink-low); letter-spacing:.06em;
+}
+</style>
+</head>
+<body x-data="missionPick()" x-init="boot()">
+
+<!-- 헤더 -->
+<header class="m-top">
+  <a class="brand" href="lobby.html">
+    <span class="mark">K</span>
+    <span class="name"><b>KEVINSAEM</b><span>AI · CODING</span></span>
+  </a>
+  <nav class="crumb">
+    <a href="lobby.html" style="color:var(--ink-low);text-decoration:none">LOBBY</a>
+    <span class="dot"></span>
+    <span class="now">MISSION</span>
+  </nav>
+</header>
+
+<!-- 페이지 헤드 -->
+<section class="page-head">
+  <div class="eyebrow" x-text="sessionLabel ? `MISSION BRIEFING · ${sessionLabel}` : 'MISSION BRIEFING'">MISSION BRIEFING</div>
+  <h1 x-text="title">미션 만들기</h1>
+  <p class="sub" x-show="loaded">
+    오늘 <b x-text="classTotalMin"></b><b>분</b> 수업 중 미션에 쓸 시간은 <span class="pin"><b x-text="budgetMin"></b><b>분</b></span>.
+    카드를 골라 합을 정확히 맞추세요. 카드별 <b>−/＋ 5분</b> 조정.
+    <br>
+    <span style="color:var(--ink-dim);font-size:11.5px">
+      ※ 시작 직후 <b style="color:var(--ink-low)">준비 <span x-text="prepMin"></span>분</b> +
+      종료 전 <b style="color:var(--ink-low)">리포트 작성 <span x-text="reportMin"></span>분</b>은 자동 포함 (총
+      <span x-text="prepMin + reportMin"></span>분 차감)
+    </span>
+  </p>
+</section>
+
+<!-- 재진입 — 이미 오늘 미션 등록 -->
+<section class="already" x-show="loaded && alreadyDone">
+  <div class="ico">✓</div>
+  <h2>오늘 미션 등록 완료</h2>
+  <p>이미 오늘의 작전을 만들어두셨어요.<br>회고를 작성하러 가거나, 처음부터 다시 만들 수 있어요.</p>
+  <div class="btns">
+    <a class="btn-primary" href="mission-report-dogfight.html">회고 작성 ▶</a>
+    <button class="btn-ghost" type="button" @click="resetToday()">다시 만들기</button>
+    <a class="btn-ghost" href="lobby.html">로비로</a>
+  </div>
+</section>
+
+<!-- 로딩 -->
+<div class="loading" x-show="!loaded && !err">
+  <div class="grid" style="padding:0;margin-top:6px">
+    <template x-for="i in 8" :key="i"><div class="skel skel-card"></div></template>
+  </div>
+</div>
+<div class="err" x-show="err" x-text="err"></div>
+
+<!-- 필터 -->
+<div class="filter-row" x-show="loaded && !alreadyDone">
+  <div class="chips">
+    <button type="button" class="chip" :class="{ on: filter==='all' }"      @click="filter='all'">전체</button>
+    <button type="button" class="chip" :class="{ on: filter==='textbook' }" @click="filter='textbook'">교재</button>
+    <button type="button" class="chip" :class="{ on: filter==='plaza' }"    @click="filter='plaza'">광장</button>
+  </div>
+  <div class="search-wrap">
+    <svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+    <input
+      type="search"
+      class="search-input"
+      placeholder="미션 이름·설명 검색"
+      x-model="query"
+      @keydown.escape="query=''"
+      aria-label="미션 검색"
+    >
+    <button type="button" class="search-clear" x-show="query" @click="query=''" aria-label="검색어 지우기">×</button>
+  </div>
+  <div class="counter">
+    전체 <b x-text="filteredPool.length"></b>장 · 선택 <b x-text="selected.length"></b>
+  </div>
+</div>
+
+<!-- 검색 결과 0건 -->
+<div class="empty-hit" x-show="loaded && !alreadyDone && filteredPool.length === 0 && query">
+  "<b x-text="query"></b>" 와(과) 일치하는 미션이 없어요. 다른 단어로 찾아볼까요?
+</div>
+
+<!-- 카드 그리드 -->
+<div class="grid" x-show="loaded && !alreadyDone && filteredPool.length > 0">
+  <template x-for="m in filteredPool" :key="m.ref">
+    <div
+      role="button"
+      tabindex="0"
+      class="card"
+      :class="{ on: selected.includes(m.ref), 'donor-flash': donorFlashRef === m.ref }"
+      :style="`background-image:url(${bgImageFor(m)})`"
+      @click="toggle(m.ref)"
+      @keydown.enter.prevent="toggle(m.ref)"
+      @keydown.space.prevent="toggle(m.ref)"
+    >
+      <div class="row">
+        <span class="tag" x-text="typeLabel(m.type)"></span>
+        <span class="logo" aria-hidden="true" x-html="logoSvg(m.cat)"></span>
+      </div>
+      <div class="name" x-text="m.name"></div>
+      <div class="desc" x-text="m.desc || ''"></div>
+      <div class="foot">
+        <!-- 모든 카드에 ±5분 컨트롤 항상 노출. 미선택 카드는 회색 disabled -->
+        <div class="time-ctrl" @click.stop>
+          <button class="t-btn" type="button"
+                  @click.stop="adjust(m.ref, -5)"
+                  :disabled="!canReduce(m.ref)"
+                  aria-label="5분 줄이기"><span class="sym">-5</span></button>
+          <span class="t-val"><span x-text="minutes[m.ref] ?? 30"></span><span class="u">분</span></span>
+          <button class="t-btn" type="button"
+                  @click.stop="adjust(m.ref, +5)"
+                  :disabled="!canIncrease(m.ref)"
+                  aria-label="5분 늘리기"><span class="sym">+5</span></button>
+        </div>
+        <span class="pick" x-text="pickLabel(m.ref)"></span>
+      </div>
+      <span class="order" x-show="selected.includes(m.ref)" x-text="selected.indexOf(m.ref) + 1"></span>
+    </div>
+  </template>
+</div>
+
+<!-- 출격 완료 시네마틱 -->
+<div class="finish-overlay" :class="{ on: finishing }">
+  <div class="stamp">✓</div>
+  <div class="title">출석 완료</div>
+  <div class="meta"><span x-text="selected.length"></span>개 미션 · <span x-text="totalMin"></span>분 등록</div>
+</div>
+
+<!-- 출격 바 -->
+<div class="launch" x-show="loaded && !alreadyDone">
+  <div class="budget" :class="budgetState">
+    <div class="b-bar"><div class="b-fill" :style="`width:${Math.min(100, totalMin / budgetMin * 100)}%`"></div></div>
+    <div class="b-text">
+      <span class="b-now"><span x-text="totalMin"></span><span class="u">분</span></span>
+      <span class="b-sep">/</span>
+      <span><span x-text="budgetMin"></span><span class="u">분</span></span>
+      <span class="b-msg" x-text="budgetMsg"></span>
+    </div>
+    <div class="b-sub">
+      +준비 <span x-text="prepMin"></span> · +리포트 <span x-text="reportMin"></span> 자동 = 총
+      <span x-text="classTotalMin"></span>분 수업
+    </div>
+  </div>
+  <button class="btn-launch" type="button" :disabled="!canLaunch || saving" @click="save()">
+    <span x-show="!saving">출격 <span x-show="selected.length > 0">(<span x-text="selected.length"></span>)</span> ▶</span>
+    <span x-show="saving">저장 중…</span>
+  </button>
+</div>
+
+<!--
+  순서 보장:
+  1) 일반 inline script — 헬퍼 + window.missionPick 즉시 정의 (Alpine x-init 평가 시점에 있어야 함)
+  2) ES module script — api.js import → window.__missionDeps 노출 (Alpine보다 늦게 도착해도 boot가 polling으로 대기)
+  3) Alpine — defer 로드. missionPick은 이미 1)에서 정의되어 있어 안전.
+-->
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<script type="module">
+import { loadGameContext, buildCardPool } from '/assets/mission-game/api.js';
+window.__missionDeps = { loadGameContext, buildCardPool };
+window.dispatchEvent(new Event('mission-deps-ready'));
+</script>
+<script>
+// 모든 카드 기본 분 — 사장님 결정: 30분 일괄
+const DEFAULT_CARD_MIN = 30;
+// 카드당 최소 분
+const MIN_CARD_MIN = 5;
+// 분 조정 단위
+const STEP_MIN = 5;
+// 수업 시작 직후 고정 준비 시간
+const PREP_MIN = 5;
+// 수업 종료 전 고정 리포트 작성 시간
+const REPORT_MIN = 10;
+// 학생이 미션에 못 쓰는 고정 시간 합
+const FIXED_AUTO_MIN = PREP_MIN + REPORT_MIN;
+
+function gradeClassTotalMin(grade) {
+  if (!grade) return 90;
+  if (grade.startsWith('고') || grade === '성인') return 150;
+  return 90;
+}
+
+// 미션 카드로 채워야 하는 실제 budget = 수업 총 시간 - (준비 + 리포트)
+function gradeBudgetMin(grade) {
+  return gradeClassTotalMin(grade) - FIXED_AUTO_MIN;
+}
+
+function typeLabel(t) {
+  return ({ textbook:'교재', plaza:'광장' })[t] || '';
+}
+
+// 카테고리별 미니 라인 아이콘 — 카드 우측 상단 로고.
+// 데이터의 m.cat 기준 8종 (c-code / c-build / c-creat / c-train / c-mentor / c-team / c-textbook / c-plaza).
+// 알 수 없는 cat은 다이아몬드 폴백.
+const LOGO_SVG = {
+  // 코드: < / >
+  'c-code':   '<svg viewBox="0 0 24 24"><polyline points="8 7 3 12 8 17"/><polyline points="16 7 21 12 16 17"/><line x1="14" y1="5" x2="10" y2="19"/></svg>',
+  // 제작: 망치
+  'c-build':  '<svg viewBox="0 0 24 24"><path d="M14 7l5-5 3 3-5 5z"/><path d="M16 9L4 21l-1-1 12-12z"/><path d="M11 12l2 2"/></svg>',
+  // 창의: 전구
+  'c-creat':  '<svg viewBox="0 0 24 24"><path d="M9 17h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.8 1 1.5 1 2.5h6c0-1 .3-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg>',
+  // 훈련: 타겟
+  'c-train':  '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>',
+  // 멘토링: 말풍선
+  'c-mentor': '<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11 7.4L4 21l1.6-6A8 8 0 1 1 21 12z"/><line x1="9" y1="11" x2="15" y2="11"/><line x1="9" y1="14" x2="13" y2="14"/></svg>',
+  // 팀: 두 사람
+  'c-team':   '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3 2.5-5 6-5s6 2 6 5"/><path d="M14 20c0-2.2 1.6-4 4-4s3 1.8 3 4"/></svg>',
+  // 교재: 펼친 책
+  'c-textbook': '<svg viewBox="0 0 24 24"><path d="M3 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>',
+  // 광장: 부스 그리드
+  'c-plaza':  '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>',
+};
+const LOGO_FALLBACK = '<svg viewBox="0 0 24 24"><polygon points="12 3 21 12 12 21 3 12"/></svg>';
+function logoSvg(cat) { return LOGO_SVG[cat] || LOGO_FALLBACK; }
+
+// ── 미션 배경 이미지 매핑 ─────────────────────
+// 미션 이름 → 토픽 감지(15종) → 없으면 카테고리 폴백(8종) → 그래도 없으면 default.
+// SVG 파일은 assets/mission-bg/*.svg 에 있음.
+const BG_TOPIC_RULES = [
+  { key: 'roblox',        rx: /(로블록스|roblox|로블럭스)/i },
+  { key: 'scratch',       rx: /(스크래치|scratch)/i },
+  { key: 'python',        rx: /(파이썬|python|텍스트\s*코딩)/i },
+  { key: 'claude-ai',     rx: /(클로드|claude|챗지피티|chatgpt|인공지능|\bAI\b|ai\b)/i },
+  { key: 'game-making',   rx: /(게임\s*만들기|게임\s*제작|게임\s*개발|게임)/i },
+  { key: 'web',           rx: /(웹\s*사이트|홈페이지|\bhtml\b|\bcss\b|웹)/i },
+  { key: 'arduino',       rx: /(아두이노|arduino|피지컬|회로|전자)/i },
+  { key: 'draw-art',      rx: /(그리기|그림|드로잉|일러스트|만화|디자인|캐릭터)/i },
+  { key: 'reading-writing', rx: /(독서|책|동화|소설|글쓰기|일기|작문|독후감|시)/i },
+  { key: 'math-drill',    rx: /(수학|구구단|연산|계산|분수|방정식|도형)/i },
+  { key: 'presentation',  rx: /(발표|프레젠테이션|스피치|\bppt\b)/i },
+  { key: 'science-exp',   rx: /(실험|과학|탐구|관찰)/i },
+  { key: 'robot',         rx: /(로봇|\bev3\b|spike|레고|조립|기계)/i },
+  { key: 'music',         rx: /(음악|피아노|노래|악기|리듬|드럼|기타)/i },
+  { key: 'english',       rx: /(영어|english|단어|문법|회화)/i },
+];
+const BG_CAT_FALLBACK = {
+  'c-code':     'cat-code',
+  'c-build':    'cat-build',
+  'c-creat':    'cat-creat',
+  'c-train':    'cat-train',
+  'c-mentor':   'cat-mentor',
+  'c-team':     'cat-team',
+  'c-textbook': 'cat-textbook',
+  'c-plaza':    'cat-plaza',
+};
+function bgImageFor(m) {
+  // 광장(c-plaza) 카드는 학생이 업로드한 실제 작품 썸네일 우선.
+  // CSS background-size:cover가 카드 비율에 맞게 자동 크롭.
+  if (m && m.type === 'plaza' && m.thumbnail_url) {
+    // URL에 공백·특수문자 대비 인코딩 (파일명이 한글일 수 있음)
+    return encodeURI(m.thumbnail_url);
+  }
+  const name = (m && m.name) || '';
+  for (const t of BG_TOPIC_RULES) {
+    if (t.rx.test(name)) return `assets/mission-bg/${t.key}.svg`;
+  }
+  const catKey = BG_CAT_FALLBACK[m && m.cat] || null;
+  if (catKey) return `assets/mission-bg/${catKey}.svg`;
+  return 'assets/mission-bg/default.svg';
+}
+
+function waitDeps(timeoutMs = 8000) {
+  if (window.__missionDeps) return Promise.resolve(window.__missionDeps);
+  return new Promise((resolve, reject) => {
+    const tid = setTimeout(() => reject(new Error('모듈 로드 시간 초과')), timeoutMs);
+    window.addEventListener('mission-deps-ready', () => {
+      clearTimeout(tid);
+      resolve(window.__missionDeps);
+    }, { once: true });
+  });
+}
+
+window.missionPick = function () {
+  return {
+    loaded: false,
+    err: '',
+    title: '미션 만들기',
+    me: null,
+    budgetMin: 75,         // 미션에 쓸 수 있는 분 (수업 총분 - 준비 - 리포트)
+    classTotalMin: 90,     // 수업 총 시간 (90 또는 150)
+    prepMin: PREP_MIN,     // 준비 시간 (고정)
+    reportMin: REPORT_MIN, // 리포트 작성 시간 (고정)
+    pool: [],
+    filter: 'all',
+    query: '',             // 검색어 (이름·설명 부분일치, 대소문자 무시)
+    selected: [],          // 선택 순서 보존 (ref 문자열)
+    minutes: {},           // ref → 분
+    saving: false,
+    finishing: false,      // 출격 완료 시네마틱
+    alreadyDone: false,    // 오늘 이미 미션 등록함 (이 회차 기준)
+    sessionId: null,       // ?session=<id> 쿼리에서 받은 회차
+    sessionLabel: '',      // "14:00–15:30 수업" 같은 표시용 라벨
+
+    typeLabel,
+    logoSvg,
+    bgImageFor,
+
+    async boot() {
+      try {
+        // 모듈 의존성 대기 (Alpine이 먼저 시작했을 수 있음)
+        const { loadGameContext, buildCardPool } = await waitDeps();
+        // 쿼리에서 회차 id 받기 (없으면 로비에서 자동 폴백)
+        const qs = new URLSearchParams(location.search);
+        const sidRaw = qs.get('session');
+        if (sidRaw && /^\d+$/.test(sidRaw)) {
+          this.sessionId = parseInt(sidRaw, 10);
+        }
+        const ctx = await loadGameContext();
+        if (!ctx.me) { location.href = '/'; return; }
+        this.me = ctx.me;
+        // 수업 총 분 결정 — 1순위: 백엔드 lobby.class_minutes (career=150/hobby=90)
+        //                  폴백: 학년 기반 (가입 직후 등 수강권 없는 경우)
+        const apiClassMin = (ctx.lobby && Number(ctx.lobby.class_minutes)) || 0;
+        this.classTotalMin = apiClassMin > 0 ? apiClassMin : gradeClassTotalMin(ctx.me.grade);
+        this.budgetMin = this.classTotalMin - FIXED_AUTO_MIN;
+
+        // 회차 정보로 alreadyDone과 라벨 결정
+        const sessions = (ctx.lobby && Array.isArray(ctx.lobby.today_sessions))
+          ? ctx.lobby.today_sessions : [];
+        let mySession = null;
+        if (this.sessionId != null) {
+          mySession = sessions.find(s => s.session_id === this.sessionId) || null;
+          if (!mySession) {
+            // 본인의 오늘 세션이 아님 — 안전 차원에서 로비로 돌려보냄
+            this.err = '요청한 회차를 찾을 수 없어요. 로비에서 다시 들어와 주세요.';
+            this.loaded = true;
+            document.body.classList.add('ready');
+            return;
+          }
+        } else if (sessions.length === 1) {
+          mySession = sessions[0];
+          this.sessionId = mySession.session_id;
+        }
+
+        if (mySession) {
+          this.sessionLabel = `${mySession.start_time}–${mySession.end_time} 수업`;
+          this.alreadyDone = !!mySession.has_mission;
+        } else {
+          // 세션 정보 없음 — 자유연습 모드(미구현) 등의 케이스. 기존 호환 처리.
+          this.alreadyDone = !!(ctx.lobby && ctx.lobby.has_mission_today);
+        }
+
+        // 카드 풀 — 모든 카드 기본 30분 강제
+        const raw = buildCardPool(ctx);
+        this.pool = raw.map(m => ({ ...m, minutes: DEFAULT_CARD_MIN, desc: m.desc || '' }));
+        this.loaded = true;
+        requestAnimationFrame(() => document.body.classList.add('ready'));
+      } catch (e) {
+        console.error(e);
+        this.err = '카드 풀을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
+        document.body.classList.add('ready');
+      }
+    },
+
+    async resetToday() {
+      if (!confirm('오늘 등록한 미션과 회고를 모두 지우고 처음부터 다시 만들까요?')) return;
+      try {
+        const r = await fetch('/api/game/mission/today', { method:'DELETE', credentials:'same-origin' });
+        if (!r.ok) { alert('초기화 실패'); return; }
+        this.alreadyDone = false;
+        this.selected = [];
+        this.minutes = {};
+      } catch (e) { alert('네트워크 오류'); }
+    },
+
+    get filteredPool() {
+      const q = (this.query || '').trim().toLowerCase();
+      const byType = this.filter === 'all'
+        ? this.pool
+        : this.pool.filter(m => m.type === this.filter);
+      if (!q) return byType;
+      return byType.filter(m => {
+        const name = (m.name || '').toLowerCase();
+        const desc = (m.desc || '').toLowerCase();
+        return name.includes(q) || desc.includes(q);
+      });
+    },
+
+    donorFlashRef: null,   // ±5분 시 자동 보정 받은 카드의 짧은 펄스 (UX 피드백)
+
+    get totalMin() {
+      return this.selected.reduce((s, r) => s + (this.minutes[r] ?? DEFAULT_CARD_MIN), 0);
+    },
+
+    get budgetState() {
+      if (this.selected.length === 0) return 'under';
+      if (this.totalMin === this.budgetMin) return 'ok';
+      return this.totalMin > this.budgetMin ? 'over' : 'under';
+    },
+
+    get budgetMsg() {
+      const d = this.budgetMin - this.totalMin;
+      if (this.selected.length === 0) return '카드를 골라줘';
+      if (d > 0) return `${d}분 부족`;
+      if (d < 0) return `${-d}분 초과`;
+      return 'OK — 출격 준비';
+    },
+
+    get canLaunch() {
+      return this.selected.length > 0 && this.totalMin === this.budgetMin;
+    },
+
+    pickLabel(ref) {
+      if (this.selected.includes(ref)) return '선택됨';
+      return '탭하여 추가';
+    },
+
+    // 단순 룰 — 자동 보정 X.
+    // 카드 1장 = 30분. 추가 카드 = +30분. 학생이 ±5로 합을 정확히 budget에 맞춤.
+    // - 합이 budget 초과로 올라가는 동작은 막음
+    // - 한 카드는 최소 5분
+    canIncrease(ref) {
+      if (!this.selected.includes(ref)) return false;
+      return (this.totalMin + STEP_MIN) <= this.budgetMin;
+    },
+    canReduce(ref) {
+      if (!this.selected.includes(ref)) return false;
+      const cur = this.minutes[ref] ?? DEFAULT_CARD_MIN;
+      return cur - STEP_MIN >= MIN_CARD_MIN;
+    },
+
+    toggle(ref) {
+      const i = this.selected.indexOf(ref);
+      if (i >= 0) {
+        // 해제 — 그 카드 분만큼 합이 줄어듦. 다른 카드는 영향 X.
+        delete this.minutes[ref];
+        this.selected.splice(i, 1);
+        return;
+      }
+      // 추가 — default 30분. 단, budget 잔여가 30 미만이면 가능한 만큼만 (5분 단위).
+      const remaining = this.budgetMin - this.totalMin;
+      if (remaining < MIN_CARD_MIN) {
+        alert('남은 분이 부족해요. 다른 카드를 줄이거나 해제한 뒤 추가해주세요.');
+        return;
+      }
+      const give = Math.min(DEFAULT_CARD_MIN, Math.floor(remaining / STEP_MIN) * STEP_MIN);
+      this.selected.push(ref);
+      this.minutes[ref] = give;
+    },
+
+    adjust(ref, delta) {
+      if (!this.selected.includes(ref)) return;
+      const cur = this.minutes[ref] ?? DEFAULT_CARD_MIN;
+      if (delta > 0) {
+        if (this.totalMin + delta > this.budgetMin) return;
+        this.minutes[ref] = cur + delta;
+      } else {
+        if (cur + delta < MIN_CARD_MIN) return;
+        this.minutes[ref] = cur + delta;
+      }
+    },
+
+    async save() {
+      if (!this.canLaunch || this.saving) return;
+      this.saving = true;
+      const mission_refs = this.selected.slice();
+      const minutes_map = {};
+      for (const r of mission_refs) minutes_map[r] = this.minutes[r] ?? DEFAULT_CARD_MIN;
+      try {
+        const r = await fetch('/api/game/mission/today', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mission_refs,
+            minutes_map,
+            mode: 'regular',
+            // 하루 N회 수업 — 어느 회차에 저장할지. null이면 백엔드가 첫 회차로 폴백.
+            session_id: this.sessionId,
+          }),
+        });
+        if (!r.ok) {
+          const txt = await r.text();
+          throw new Error(`저장 실패 (${r.status}) ${txt}`);
+        }
+        // 출석 완료 시네마틱 → 로비로
+        this.finishing = true;
+        setTimeout(() => {
+          document.body.style.transition = 'opacity .4s ease';
+          document.body.style.opacity = '0';
+          setTimeout(() => { location.href = 'lobby.html'; }, 420);
+        }, 1100);
+      } catch (e) {
+        console.error(e);
+        alert(e.message || '저장에 실패했어요.');
+        this.saving = false;
+      }
+    },
+  };
+};
+</script>
+</body>
+</html>

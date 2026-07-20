@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>메이커 광장 · 케빈샘 학습 게임</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.19/index.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+  <style>
+    /* 카테고리 필터 — 가로 스크롤 칩 */
+    .filter-row {
+      display: flex; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      padding: 2px var(--pm-content-x) 0;
+      margin: 0 calc(var(--pm-content-x) * -1);
+      scrollbar-width: none;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .filter-row .chip {
+      flex-shrink: 0;
+      font-size: 13px; font-weight: 700;
+      padding: 8px 14px; border-radius: 999px;
+      background: var(--pm-surface-2); color: var(--pm-ink-low);
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .filter-row .chip[aria-selected="true"] {
+      background: var(--pm-ink-hi); color: #fff;
+    }
+
+    /* 정렬 */
+    .sort-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: var(--pm-s4) 0 var(--pm-s3);
+    }
+    .sort-row .count { font-size: 12.5px; color: var(--pm-ink-low); font-weight: 600; }
+    .sort-seg { display: inline-flex; gap: 4px; }
+    .sort-seg button {
+      font-size: 12.5px; font-weight: 700; color: var(--pm-ink-low);
+      background: transparent; border: none; padding: 4px 8px; border-radius: 8px;
+    }
+    .sort-seg button[aria-selected="true"] { color: var(--pm-ink-hi); background: var(--pm-surface-2); }
+
+    /* 작품 그리드 */
+    .plaza-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-s3); }
+    .p-card {
+      background: var(--pm-surface);
+      border: 1px solid var(--pm-line);
+      border-radius: var(--pm-r);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform .15s ease;
+    }
+    .p-card:active { transform: scale(.99); }
+    .p-card .th {
+      position: relative;
+      aspect-ratio: 4/3;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, #F0FBFA, #FFF8E5);
+    }
+    .p-card .th svg { width: 34px; height: 34px; }
+    .p-card[data-cat="game"] .th { background: linear-gradient(135deg,#E5FAF7,#D3F4EF); color: var(--pm-cyan-deep); }
+    .p-card[data-cat="web"]  .th { background: linear-gradient(135deg,#EFEAFF,#E3DBFF); color: var(--pm-violet); }
+    .p-card[data-cat="app"]  .th { background: linear-gradient(135deg,#FFF0F6,#FFE0EC); color: var(--pm-pink); }
+    .p-card[data-cat="code"] .th { background: linear-gradient(135deg,#FFF8E5,#FFEFC2); color: var(--pm-gold-deep); }
+    .p-card .cat-tag {
+      position: absolute; top: 8px; left: 8px;
+      font-size: 10px; font-weight: 800;
+      padding: 3px 7px; border-radius: 999px;
+      background: rgba(255,255,255,.9); color: var(--pm-ink);
+    }
+    .p-card .body { padding: var(--pm-s3); }
+    .p-card .t {
+      font-size: 13.5px; font-weight: 700; color: var(--pm-ink-hi);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .p-card .by { font-size: 11.5px; color: var(--pm-ink-low); margin-top: 2px; font-weight: 500; }
+    .p-card .meta {
+      display: flex; align-items: center; gap: var(--pm-s3);
+      margin-top: var(--pm-s2);
+    }
+    .p-card .like {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 12px; font-weight: 700; color: var(--pm-ink-low);
+      background: none; border: none; padding: 0;
+    }
+    .p-card .like svg { width: 15px; height: 15px; }
+    .p-card .like[aria-pressed="true"] { color: var(--pm-pink); }
+    .p-card .like[aria-pressed="true"] svg { fill: var(--pm-pink); stroke: var(--pm-pink); }
+    .p-card .views {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 12px; color: var(--pm-ink-low); font-weight: 600;
+    }
+    .p-card .views svg { width: 14px; height: 14px; }
+
+    /* BEST 배너 */
+    .best {
+      position: relative;
+      display: flex; gap: var(--pm-s4); align-items: center;
+      padding: var(--pm-s4);
+      background: linear-gradient(135deg, #191F28, #2B3440);
+      border-radius: var(--pm-r);
+      margin-bottom: var(--pm-s5);
+      cursor: pointer;
+    }
+    .best:active { transform: scale(.99); }
+    .best .b-th {
+      width: 76px; height: 76px; flex-shrink: 0; border-radius: 12px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg,#3FD7C9,#14A19A); color: #063;
+    }
+    .best .b-th svg { width: 34px; height: 34px; color: #04201d; }
+    .best .b-body { min-width: 0; flex: 1; }
+    .best .b-tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 10.5px; font-weight: 800; letter-spacing: .04em;
+      color: var(--pm-gold); margin-bottom: 4px; white-space: nowrap;
+    }
+    .best .b-tag svg { width: 13px; height: 13px; flex-shrink: 0; }
+    .best .b-t {
+      font-size: 16px; font-weight: 800; color: #fff;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .best .b-by { font-size: 12px; color: rgba(255,255,255,.6); margin-top: 2px; font-weight: 500; }
+    .best .b-like {
+      font-size: 12px; color: var(--pm-pink); font-weight: 700; margin-top: 6px;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .best .b-like svg { width: 14px; height: 14px; fill: var(--pm-pink); }
+  </style>
+</head>
+<body data-page="plaza">
+  <div class="pm-page">
+
+    <!-- HEADER -->
+    <header class="pm-header">
+      <div class="pm-header-left">
+        <a href="lobby.html" class="pm-iconbtn" aria-label="뒤로">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+        </a>
+        <span class="pm-header-title">메이커 광장</span>
+      </div>
+      <div class="pm-header-right">
+        <button class="pm-iconbtn" id="btn-search" aria-label="검색">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="pm-content">
+
+      <!-- BEST -->
+      <section class="pm-section" style="padding-bottom:0">
+        <div class="best" id="best-card">
+          <div class="b-th">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="4"/><path d="M7 11v2M6 12h2"/><circle cx="16" cy="11.5" r="1"/><circle cx="18.5" cy="13.5" r="1"/></svg>
+          </div>
+          <div class="b-body">
+            <div class="b-tag">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17l-6.1 3.6 1.4-6.8L2.2 9.1l6.9-.8Z"/></svg>
+              이번 주 베스트
+            </div>
+            <div class="b-t">좀비 디펜스 타워</div>
+            <div class="b-by">민재 · 중1</div>
+            <div class="b-like">
+              <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 5 5.5 5c2 0 3.4 1.2 4.5 2.6C11 6.2 12.5 5 14.5 5 18 5 19.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg>
+              128
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 필터 -->
+      <section class="pm-section" style="padding-top:0; padding-bottom:0">
+        <div class="filter-row" id="filters">
+          <button class="chip" data-cat="all" aria-selected="true">전체</button>
+          <button class="chip" data-cat="game" aria-selected="false">게임</button>
+          <button class="chip" data-cat="web" aria-selected="false">웹</button>
+          <button class="chip" data-cat="app" aria-selected="false">앱</button>
+          <button class="chip" data-cat="code" aria-selected="false">코드</button>
+        </div>
+      </section>
+
+      <!-- 그리드 -->
+      <section class="pm-section" style="padding-top:0">
+        <div class="sort-row">
+          <span class="count" id="count">작품 6개</span>
+          <span class="sort-seg">
+            <button data-sort="popular" aria-selected="true">인기순</button>
+            <button data-sort="latest" aria-selected="false">최신순</button>
+          </span>
+        </div>
+        <div class="plaza-grid" id="grid"></div>
+      </section>
+
+    </div>
+
+    <!-- BOTTOM TABS -->
+    <nav class="pm-tabbar">
+      <a href="lobby.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+        로비
+      </a>
+      <a href="plaza.html" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="7" r="2.5"/><path d="M15 20c0-2.5 2-4 4-4s2.5 1 2.5 3"/></svg>
+        광장
+      </a>
+      <a href="lab.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v6l-5 9a3 3 0 0 0 3 4h10a3 3 0 0 0 3-4l-5-9V3"/><path d="M8 3h8"/></svg>
+        연구실
+      </a>
+      <a href="grow.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M17 8h4v4"/></svg>
+        성장
+      </a>
+      <a href="wallet.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M3 10h18"/><circle cx="16" cy="14" r="1.3"/></svg>
+        지갑
+      </a>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    // 아이콘 (카테고리별)
+    const ICONS = {
+      game: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="4"/><path d="M7 11v2M6 12h2"/><circle cx="16" cy="11.5" r="1"/><circle cx="18.5" cy="13.5" r="1"/></svg>',
+      web:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M7 6.5h.01M9.5 6.5h.01"/></svg>',
+      app:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>',
+      code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13 6l-2 12"/></svg>',
+    };
+    const CAT_KR = { game:'게임', web:'웹', app:'앱', code:'코드' };
+    const HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 5 5.5 5c2 0 3.4 1.2 4.5 2.6C11 6.2 12.5 5 14.5 5 18 5 19.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg>';
+    const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="2.6"/></svg>';
+
+    const WORKS = [
+      { id:1, cat:'game', t:'좀비 디펜스 타워', by:'민재 · 중1', likes:128, views:540, liked:false, desc:'파이썬으로 만든 타워 디펜스. 좀비 웨이브를 막아보세요.' },
+      { id:2, cat:'web',  t:'우리반 시간표',    by:'세훈 · 초5', likes:86,  views:312, liked:true,  desc:'HTML로 만든 반 시간표. 과목 색으로 구분했어요.' },
+      { id:3, cat:'game', t:'별 먹기 게임',      by:'지우 · 초6', likes:74,  views:280, liked:false, desc:'스크래치로 만든 별 먹기. 점점 빨라져요.' },
+      { id:4, cat:'app',  t:'물 마시기 알림',    by:'하늘 · 중2', likes:61,  views:190, liked:false, desc:'앱 인벤터로 만든 물 마시기 알림 앱.' },
+      { id:5, cat:'code', t:'가위바위보 봇',     by:'준서 · 초4', likes:45,  views:150, liked:false, desc:'파이썬 콘솔 가위바위보. 이길 때까지 도전!' },
+      { id:6, cat:'web',  t:'내 강아지 소개',    by:'서연 · 초3', likes:39,  views:120, liked:false, desc:'우리집 강아지를 소개하는 웹페이지.' },
+    ];
+
+    let curCat = 'all', curSort = 'popular';
+    const grid = document.getElementById('grid');
+    const countEl = document.getElementById('count');
+
+    function visibleWorks() {
+      let list = WORKS.filter(w => curCat === 'all' || w.cat === curCat);
+      list.sort((a, b) => curSort === 'popular' ? b.likes - a.likes : b.id - a.id);
+      return list;
+    }
+
+    function render() {
+      const list = visibleWorks();
+      countEl.textContent = `작품 ${list.length}개`;
+      grid.innerHTML = list.map(w => `
+        <article class="p-card" data-cat="${w.cat}" data-id="${w.id}">
+          <div class="th">
+            <span class="cat-tag">${CAT_KR[w.cat]}</span>
+            ${ICONS[w.cat]}
+          </div>
+          <div class="body">
+            <div class="t">${w.t}</div>
+            <div class="by">${w.by}</div>
+            <div class="meta">
+              <button class="like" aria-pressed="${w.liked}" data-like="${w.id}">${HEART}<span>${w.likes}</span></button>
+              <span class="views">${EYE}${w.views}</span>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+    render();
+
+    // 필터
+    document.querySelectorAll('#filters .chip').forEach(c => {
+      c.addEventListener('click', () => {
+        document.querySelectorAll('#filters .chip').forEach(x => x.setAttribute('aria-selected', 'false'));
+        c.setAttribute('aria-selected', 'true');
+        curCat = c.dataset.cat; render();
+      });
+    });
+    // 정렬
+    document.querySelectorAll('.sort-seg button').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.sort-seg button').forEach(x => x.setAttribute('aria-selected', 'false'));
+        b.setAttribute('aria-selected', 'true');
+        curSort = b.dataset.sort; render();
+      });
+    });
+
+    // 좋아요 / 카드 탭 (이벤트 위임)
+    grid.addEventListener('click', (e) => {
+      const likeBtn = e.target.closest('[data-like]');
+      if (likeBtn) {
+        e.stopPropagation();
+        const w = WORKS.find(x => x.id === +likeBtn.dataset.like);
+        if (w.by.startsWith('세훈')) { pmToast('내 작품에는 좋아요를 누를 수 없어요'); return; }
+        w.liked = !w.liked; w.likes += w.liked ? 1 : -1;
+        render();
+        return;
+      }
+      const card = e.target.closest('.p-card');
+      if (card) openDetail(+card.dataset.id);
+    });
+
+    function openDetail(id) {
+      const w = WORKS.find(x => x.id === id);
+      pmSheet({
+        title: w.t,
+        desc: `${w.by} · ${CAT_KR[w.cat]}\n\n${w.desc}`,
+        actions: [
+          { label: '체험하기', style: 'primary', onClick: () => pmToast('작품 새 창 열기는 실서버 연결 시') },
+          { label: (w.liked ? '좋아요 취소' : '좋아요'), style: 'ghost', onClick: () => {
+              if (w.by.startsWith('세훈')) { pmToast('내 작품에는 좋아요를 누를 수 없어요'); return; }
+              w.liked = !w.liked; w.likes += w.liked ? 1 : -1; render();
+          } },
+          { label: '신고', style: 'ghost', onClick: () => pmToast('신고 접수 — 멘토가 확인합니다') },
+        ],
+      });
+    }
+
+    document.getElementById('best-card').addEventListener('click', () => openDetail(1));
+    document.getElementById('btn-search').addEventListener('click', () => pmToast('검색은 다음 시안 예정'));
+  </script>
+</body>
+</html>

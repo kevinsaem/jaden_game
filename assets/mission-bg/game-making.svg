@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f1728"/>
+      <stop offset="1" stop-color="#050810"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="40%" r="60%">
+      <stop offset="0" stop-color="#3FD7C9" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#3FD7C9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="340" fill="url(#bg)"/>
+  <circle cx="320" cy="150" r="230" fill="url(#glow)"/>
+  <!-- 게임패드 실루엣 -->
+  <g transform="translate(200,110)" fill="none" stroke-linecap="round">
+    <path d="M40 20 Q80 5 100 5 h50 Q170 5 200 20 Q240 40 220 90 Q210 115 190 115 Q175 115 165 100 L140 80 h-80 L35 100 Q25 115 10 115 Q-10 115 -20 90 Q-40 40 40 20 Z"
+          fill="rgba(63,215,201,0.10)" stroke="#3FD7C9" stroke-width="2.5"/>
+    <!-- D-pad -->
+    <g stroke="#F4C430" stroke-width="2" fill="rgba(244,196,48,0.15)">
+      <path d="M35 45 h15 v-15 h15 v15 h15 v15 h-15 v15 h-15 v-15 h-15 z"/>
+    </g>
+    <!-- action buttons -->
+    <circle cx="155" cy="45" r="7" stroke="#3FD7C9" stroke-width="2" fill="rgba(63,215,201,0.15)"/>
+    <circle cx="175" cy="60" r="7" stroke="#3FD7C9" stroke-width="2" fill="rgba(63,215,201,0.15)"/>
+    <circle cx="155" cy="75" r="7" stroke="#3FD7C9" stroke-width="2" fill="rgba(63,215,201,0.15)"/>
+    <circle cx="135" cy="60" r="7" stroke="#F4C430" stroke-width="2" fill="rgba(244,196,48,0.15)"/>
+  </g>
+  <!-- 픽셀 하트 -->
+  <g transform="translate(440,90)" fill="#F4C430" opacity="0.85">
+    <rect x="0" y="4" width="4" height="4"/>
+    <rect x="4" y="0" width="4" height="4"/>
+    <rect x="8" y="4" width="4" height="4"/>
+    <rect x="12" y="0" width="4" height="4"/>
+    <rect x="16" y="4" width="4" height="4"/>
+    <rect x="0" y="8" width="20" height="4"/>
+    <rect x="4" y="12" width="12" height="4"/>
+    <rect x="8" y="16" width="4" height="4"/>
+  </g>
+</svg>
