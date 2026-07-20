@@ -2151,6 +2151,20 @@ def report_submit(
     # (관리자 수동/일괄 발송과 같은 판정이라 서로 겹치지 않음). 응답 후 백그라운드 실행.
     if _today_sid is not None and is_session_report_complete(db, _today_sid, student.id):
         background_tasks.add_task(auto_send_class_report, _today_sid)
+        # 학생에게 '공유 요청' 알림 (회차당 1회, dedup by link_url 세션 마커)
+        _link = f"/report.html?rs={_today_sid}"
+        _dup = db.execute(text(
+            "SELECT 1 FROM student_game_notification "
+            "WHERE user_id=:u AND kind='share_prompt' AND link_url=:l LIMIT 1"
+        ), {"u": student.id, "l": _link}).first()
+        if _dup is None:
+            db.add(StudentGameNotification(
+                user_id=student.id, kind="share_prompt",
+                title="📣 리포트가 완성됐어요!",
+                body="부모님이 응원+공유하면 친구들이 볼 때마다 최대 300P! 부모님께 공유를 부탁해보세요.",
+                link_url=_link,
+            ))
+            db.commit()
 
     return report_today(db=db, student=student)
 

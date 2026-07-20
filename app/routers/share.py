@@ -85,16 +85,25 @@ def _week_start(d: Optional[date] = None) -> date:
 
 @router.post("/api/share/create")
 def create_share(
-    payload: dict,
+    payload: Optional[dict] = None,
     db: Session = Depends(get_db),
     student: User = Depends(get_current_student),
 ) -> JSONResponse:
-    """학생이 자기 리포트를 부모 응원 없이도 직접 공유. body: {session_id}.
-    세션·학생당 1 공유로 수렴(있으면 재사용). 스냅샷은 관리자 앱이 만든 것을
-    재사용하되, 없으면 최소 스냅샷 생성."""
-    session_id = int(payload.get("session_id") or 0)
+    """학생이 자기 리포트를 부모 응원 없이도 직접 공유.
+    body {session_id} 를 주면 그 세션, 없으면 '오늘 내 리포트 세션'을 자동 선택.
+    세션·학생당 1 공유로 수렴(있으면 재사용)."""
+    session_id = int((payload or {}).get("session_id") or 0)
     if session_id <= 0:
-        return JSONResponse({"ok": False, "error": "세션 정보가 없어요"}, status_code=400)
+        # 오늘(KST) 내가 미션을 등록한 가장 최근 세션
+        row = db.execute(text(
+            "SELECT session_id FROM student_game_mission_log "
+            "WHERE user_id=:u AND (created_at AT TIME ZONE 'Asia/Seoul')::date "
+            "    = (now() AT TIME ZONE 'Asia/Seoul')::date "
+            "ORDER BY created_at DESC LIMIT 1"
+        ), {"u": student.id}).first()
+        if row is None:
+            return JSONResponse({"ok": False, "error": "오늘 작성한 리포트가 없어요"}, status_code=404)
+        session_id = int(row[0])
 
     # 본인 세션인지 확인 (미션 로그로 소유 검증)
     owns = db.execute(text(
