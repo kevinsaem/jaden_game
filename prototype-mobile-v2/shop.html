@@ -461,7 +461,7 @@
         await Promise.all([reloadCash(), reloadMarket()]);
         renderActive(); renderWpill();
       } catch (e) { if (String(e && e.message) !== 'unauth') pmToast('연결에 문제가 있어요'); }
-      finally { state.busy = false; btn.textContent = '바꾸기'; }
+      finally { state.busy = false; btn.textContent = '바꾸기'; renderConvert(); }
     });
 
     // ═══════════ ③ 내 가방 ═══════════

@@ -326,7 +326,7 @@
         await loadPoints();
         renderConvert(); renderPoints(); renderBalance();
       } catch (e) { if (String(e && e.message) !== 'unauth') pmToast('연결에 문제가 있어요'); }
-      finally { btn.textContent = '바꾸기'; }
+      finally { btn.textContent = '바꾸기'; renderConvert(); }
     });
 
     // ── 로드 ──
