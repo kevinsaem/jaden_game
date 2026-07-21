@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/assets/shell.css">
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 <style>
+[x-cloak]{display:none!important}
 *{box-sizing:border-box}
 html,body{min-height:100%}
 body.wallet-light{
@@ -273,7 +274,8 @@ table.t td.kind .ic{ margin-right:6px }
         <div class="meta">일 잔여 <b class="tnum" x-text="fmt(daily_remaining_w)"></b> W</div>
       </div>
 
-      <button class="cnv-btn" :disabled="!canConvert" @click="doConvert">
+      <button class="cnv-btn" :disabled="!canConvert || busy" @click="doConvert"
+              x-text="busy ? '전환 중…' : '▶ 전환하기'">
         ▶ 전환하기
       </button>
     </div>
@@ -364,6 +366,7 @@ function walletCash(){return{
   amountP:0,
   errMsg:'',
   toast:null,
+  busy:false,
 
   get receiveW(){ return Math.floor((this.amountP||0) / this.rate_p_to_w) },
   get daily_remaining_w(){ return Math.max(0, this.daily_convert_limit_w - this.today_converted_w) },
@@ -406,7 +409,8 @@ function walletCash(){return{
   },
 
   async doConvert(){
-    if(!this.canConvert) return;
+    if(!this.canConvert || this.busy) return;
+    this.busy = true;
     const amt = this.amountP;
     try{
       const r = await this.api('/api/wallet/convert', { method:'POST', body:{ amount_p: amt } });
@@ -416,9 +420,12 @@ function walletCash(){return{
       setTimeout(()=>this.toast=null, 2800);
       await this.refresh();
     }catch(e){
+      if(e?.status===401){ location.href='/'; return; }
       this.errMsg = e?.message || '전환 실패';
       this.toast = { kind:'err', text: `✕ ${this.errMsg}` };
       setTimeout(()=>this.toast=null, 3200);
+    }finally{
+      this.busy = false;
     }
   },
 

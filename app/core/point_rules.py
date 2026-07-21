@@ -52,6 +52,10 @@ POINT_RULES = DEFAULT_POINT_RULES
 _DEFAULT_BY_KEY: dict[str, dict] = {r["key"]: r for r in DEFAULT_POINT_RULES}
 _DEFAULT_LABELS: dict[str, str] = {r["key"]: r["label"] for r in DEFAULT_POINT_RULES}
 
+# 지급 규칙이 아닌 차감성 활동 키의 표시 라벨 — label_for 폴백에만 쓰인다.
+# DEFAULT_POINT_RULES 에 넣으면 "포인트 버는 법" 목록에 노출되므로 여기 분리.
+_DEFAULT_LABELS["cash_convert"] = "캐시 전환 (P→W)"
+
 
 def _row_to_dict(row: StudentGamePointRule) -> dict:
     return {

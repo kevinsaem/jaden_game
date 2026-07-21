@@ -251,6 +251,10 @@ def convert_p_to_w(
         )
     received_w = amount_p // RATE_P_TO_W
 
+    # 같은 학생의 동시 전환 요청 직렬화 — 더블클릭·중복 탭이 잔액 검증을
+    # 동시에 통과해 P가 음수가 되는 것을 방지 (커밋 시 잠금 해제)
+    db.execute(select(User.id).where(User.id == student.id).with_for_update())
+
     bal_p = _p_balance(db, student.id)
     if bal_p < amount_p:
         raise HTTPException(
