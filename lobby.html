@@ -362,6 +362,25 @@ a.cur.w:hover{ border-color:#FF7DA0; background:rgba(255,125,160,.08) }
 .point-card.c:hover{ border-color: #FFE375 }
 .point-card.w{ color: #FF7DA0 }
 .point-card.w:hover{ border-color: #FF7DA0 }
+/* 편의점 상품권 목표 카드 — 마켓 진입 + 전환 동기 */
+[x-cloak]{ display:none!important }
+.point-card.gift{
+  color:#F4C430;
+  border-color: rgba(244,196,48,.35);
+  background:
+    linear-gradient(135deg, rgba(244,196,48,.08), rgba(255,125,160,.08)),
+    linear-gradient(165deg, rgba(18,24,32,.85), rgba(8,12,18,.95));
+}
+.point-card.gift:hover{ border-color:#F4C430; box-shadow:0 0 18px rgba(244,196,48,.3) }
+.point-card.gift .gift-bar{
+  margin-top:8px; height:4px; border-radius:2px; overflow:hidden;
+  background:rgba(244,196,48,.15);
+}
+.point-card.gift .gift-bar i{
+  display:block; height:100%; border-radius:2px;
+  background:linear-gradient(90deg,#F4C430,#FF7DA0);
+  transition:width .8s ease;
+}
 /* FUTURE STACK 게임 진입 카드 — 골드+시안 그라데이션, 도드라지게 */
 .point-card.fs{
   color: #F4C430;
@@ -1466,9 +1485,35 @@ a.cur.w:hover{ border-color:#FF7DA0; background:rgba(255,125,160,.08) }
             <span class="lab">캐시 전환</span>
             <span class="val tnum" x-text="fmt(w.W)"></span>
           </div>
-          <div class="desc">P를 W로 바꿔 마켓에서 스킨·부스터·학원 굿즈 구매</div>
+          <div class="desc">P를 W로 바꿔 마켓에서 편의점 상품권 교환</div>
         </div>
         <span class="pop-toast" x-show="pPop.w" x-cloak x-text="`+${pDelta.w}`"></span>
+      </a>
+
+      <!-- 편의점 상품권 목표 카드 — 마켓 바로가기 -->
+      <a class="point-card gift" href="/market.html" x-show="gift.loaded" x-cloak
+         title="마켓 — P를 캐시로 바꿔 CU·GS25 편의점 상품권과 교환">
+        <div class="badge">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="8" width="18" height="13" rx="1" fill="currentColor" fill-opacity=".12"/>
+            <rect x="3" y="8" width="18" height="13" rx="1"/>
+            <path d="M12 8v13"/><path d="M3 13h18"/>
+            <path d="M12 8c-1.6-3.4-6.2-3.2-6-1 .2 2.2 4 2.4 6 1z"/>
+            <path d="M12 8c1.6-3.4 6.2-3.2 6-1-.2 2.2-4 2.4-6 1z"/>
+          </svg>
+        </div>
+        <div class="body">
+          <div class="row1">
+            <span class="lab">편의점 상품권</span>
+            <span class="val tnum" style="font-size:18px"
+                  x-text="giftDoneW ? '교환 가능!' : `${fmt(giftTotalW)} / ${fmt(giftNextW)} W`"></span>
+          </div>
+          <div class="desc"
+               x-text="giftDoneW
+                 ? `지금 마켓에서 CU·GS25 ${fmt(giftDoneW)}원 상품권과 바꿀 수 있어요!`
+                 : `앞으로 ${fmt(giftNextW - giftTotalW)}W — P를 모아 캐시로 바꾸면 CU·GS25 상품권`"></div>
+          <div class="gift-bar"><i :style="`width:${giftPct}%`"></i></div>
+        </div>
       </a>
 
       <!-- FUTURE STACK 게임 진입 카드 -->
@@ -1875,6 +1920,12 @@ function lobby(){return{
 
   user:{ id:null, name:'', nickname:'', grade:'', primary_role:'', center_id:null, center_name:'' },
   w:{P:0,C:0,W:0},
+  // 편의점 상품권 목표 — 마켓의 실제 상품권 가격(W). 비어 있으면 카드 숨김
+  gift:{ loaded:false, prices:[] },
+  get giftTotalW(){ return (this.w.W||0) + Math.floor((this.w.P||0)/10); },
+  get giftNextW(){ const t=this.giftTotalW; return this.gift.prices.find(p=>p>t) || null; },
+  get giftDoneW(){ const t=this.giftTotalW; const d=this.gift.prices.filter(p=>p<=t); return d.length ? d[d.length-1] : null; },
+  get giftPct(){ return this.giftNextW ? Math.min(100,(this.giftTotalW/this.giftNextW)*100) : 100; },
   // 게이미피케이션
   todayP: 0,
   dailyGoalP: 50,
@@ -2243,6 +2294,17 @@ function lobby(){return{
       }
     }catch(e){
       console.warn('[/api/game/lobby]', e);
+    }
+
+    // 2.5) 마켓 상품권 가격 → 상품권 목표 카드 (실패해도 로비는 정상)
+    try{
+      const mk = await this.api('/api/market/items');
+      const prices = [...new Set((mk && mk.items || [])
+        .filter(it => it.category === 'reward' && !it.sold_out)
+        .map(it => it.effective_price_w || it.price_w))].sort((a,b)=>a-b);
+      this.gift = { loaded: prices.length > 0, prices };
+    }catch(e){
+      console.warn('[/api/market/items]', e);
     }
 
     // T.2: 오늘 등록한 미션 + 리포트 본문 + 실제 시작/종료 시각
