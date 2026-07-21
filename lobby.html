@@ -366,21 +366,50 @@ a.cur.w:hover{ border-color:#FF7DA0; background:rgba(255,125,160,.08) }
 [x-cloak]{ display:none!important }
 .point-card.gift{
   color:#F4C430;
-  border-color: rgba(244,196,48,.35);
+  border-color: rgba(244,196,48,.42);
   background:
-    linear-gradient(135deg, rgba(244,196,48,.08), rgba(255,125,160,.08)),
-    linear-gradient(165deg, rgba(18,24,32,.85), rgba(8,12,18,.95));
+    linear-gradient(152deg, rgba(244,196,48,.11), rgba(244,196,48,.015) 58%),
+    linear-gradient(165deg, rgba(20,26,34,.9), rgba(8,12,18,.96));
+  box-shadow: inset 0 1px 0 rgba(244,196,48,.09);
 }
-.point-card.gift:hover{ border-color:#F4C430; box-shadow:0 0 18px rgba(244,196,48,.3) }
-.point-card.gift .body .lab{ white-space:nowrap; letter-spacing:.18em }
-.point-card.gift .body .val{ white-space:nowrap; font-size:17px }
+.point-card.gift::before{ opacity:.75 } /* 좌상단 코너 마크 골드로 또렷하게 */
+.point-card.gift:hover{ border-color:#F4C430; box-shadow:0 0 22px rgba(244,196,48,.22) }
+/* 배지 — 프리미엄 골드 플레이트 */
+.point-card.gift .badge{
+  border-color: rgba(244,196,48,.55);
+  background: radial-gradient(120% 120% at 30% 22%, rgba(244,196,48,.17), rgba(0,0,0,.42));
+  box-shadow: inset 0 0 12px rgba(244,196,48,.14);
+}
+/* 라벨 — Teko, 소프트 골드로 살짝 키워 또렷하게 */
+.point-card.gift .body .lab{
+  white-space:nowrap; letter-spacing:.13em;
+  font-size:14.5px; color:#E7C766;
+}
+/* 진행 숫자 — 폭 안정(원본 17px 유지) + 골드 머니 톤·subtle glow로 강조 */
+.point-card.gift .body .val{
+  white-space:nowrap; font-size:17px; color:#F4C430;
+  text-shadow:0 0 10px rgba(244,196,48,.22);
+}
+/* 설명줄 — 밝은 회백으로 대비 확보 + 크게 */
+.point-card.gift .body .desc{
+  margin-top:7px; font-size:13px; line-height:1.5; color:#C8CDD6;
+}
+/* 설명 속 핵심 숫자(내 캐시·전환가능·앞으로) — 골드 머니 강조 */
+.point-card.gift .body .desc b{
+  font-family:'JetBrains Mono',monospace; font-weight:700;
+  color:#F4C430; letter-spacing:.01em; font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+/* 진행 바 — 핑크 제거, 단일 골드 톤으로 정제 */
 .point-card.gift .gift-bar{
-  margin-top:8px; height:4px; border-radius:2px; overflow:hidden;
-  background:rgba(244,196,48,.15);
+  margin-top:9px; height:5px; border-radius:3px; overflow:hidden;
+  background:rgba(244,196,48,.12);
+  box-shadow: inset 0 0 0 1px rgba(244,196,48,.09);
 }
 .point-card.gift .gift-bar i{
-  display:block; height:100%; border-radius:2px;
-  background:linear-gradient(90deg,#F4C430,#FF7DA0);
+  display:block; height:100%; border-radius:3px;
+  background:linear-gradient(90deg,#B8891F,#F4C430);
+  box-shadow:0 0 8px rgba(244,196,48,.4);
   transition:width .8s ease;
 }
 /* FUTURE STACK 게임 진입 카드 — 골드+시안 그라데이션, 도드라지게 */
@@ -1510,10 +1539,8 @@ a.cur.w:hover{ border-color:#FF7DA0; background:rgba(255,125,160,.08) }
             <span class="val tnum"
                   x-text="giftDoneW ? '교환 가능!' : `${fmt(giftTotalW)} / ${fmt(giftNextW)}W`"></span>
           </div>
-          <div class="desc"
-               x-text="giftDoneW
-                 ? `지금 마켓에서 CU·GS25 ${fmt(giftDoneW)}원 상품권과 바꿀 수 있어요!`
-                 : `내 캐시 ${fmt(w.W)}W + 포인트를 바꾸면 ${fmt(giftConvW)}W · CU·GS25 상품권까지 앞으로 ${fmt(giftNextW - giftTotalW)}W`"></div>
+          <div class="desc" x-show="!giftDoneW">내 캐시 <b x-text="`${fmt(w.W)}W`"></b> + 포인트를 바꾸면 <b x-text="`${fmt(giftConvW)}W`"></b> · CU·GS25 상품권까지 앞으로 <b x-text="`${fmt(giftNextW - giftTotalW)}W`"></b></div>
+          <div class="desc" x-show="giftDoneW" x-cloak>지금 마켓에서 CU·GS25 <b x-text="`${fmt(giftDoneW)}원`"></b> 상품권과 바꿀 수 있어요!</div>
           <div class="gift-bar"><i :style="`width:${giftPct}%`"></i></div>
         </div>
       </a>
