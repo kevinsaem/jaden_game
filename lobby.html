@@ -372,6 +372,8 @@ a.cur.w:hover{ border-color:#FF7DA0; background:rgba(255,125,160,.08) }
     linear-gradient(165deg, rgba(18,24,32,.85), rgba(8,12,18,.95));
 }
 .point-card.gift:hover{ border-color:#F4C430; box-shadow:0 0 18px rgba(244,196,48,.3) }
+.point-card.gift .body .lab{ white-space:nowrap; letter-spacing:.18em }
+.point-card.gift .body .val{ white-space:nowrap; font-size:17px }
 .point-card.gift .gift-bar{
   margin-top:8px; height:4px; border-radius:2px; overflow:hidden;
   background:rgba(244,196,48,.15);
@@ -1505,13 +1507,13 @@ a.cur.w:hover{ border-color:#FF7DA0; background:rgba(255,125,160,.08) }
         <div class="body">
           <div class="row1">
             <span class="lab">편의점 상품권</span>
-            <span class="val tnum" style="font-size:18px"
-                  x-text="giftDoneW ? '교환 가능!' : `${fmt(giftTotalW)} / ${fmt(giftNextW)} W`"></span>
+            <span class="val tnum"
+                  x-text="giftDoneW ? '교환 가능!' : `${fmt(giftTotalW)} / ${fmt(giftNextW)}W`"></span>
           </div>
           <div class="desc"
                x-text="giftDoneW
                  ? `지금 마켓에서 CU·GS25 ${fmt(giftDoneW)}원 상품권과 바꿀 수 있어요!`
-                 : `앞으로 ${fmt(giftNextW - giftTotalW)}W — P를 모아 캐시로 바꾸면 CU·GS25 상품권`"></div>
+                 : `내 캐시 ${fmt(w.W)}W + 포인트를 바꾸면 ${fmt(giftConvW)}W · CU·GS25 상품권까지 앞으로 ${fmt(giftNextW - giftTotalW)}W`"></div>
           <div class="gift-bar"><i :style="`width:${giftPct}%`"></i></div>
         </div>
       </a>
@@ -1922,7 +1924,8 @@ function lobby(){return{
   w:{P:0,C:0,W:0},
   // 편의점 상품권 목표 — 마켓의 실제 상품권 가격(W). 비어 있으면 카드 숨김
   gift:{ loaded:false, prices:[] },
-  get giftTotalW(){ return (this.w.W||0) + Math.floor((this.w.P||0)/10); },
+  get giftConvW(){ return Math.floor((this.w.P||0)/10); },
+  get giftTotalW(){ return (this.w.W||0) + this.giftConvW; },
   get giftNextW(){ const t=this.giftTotalW; return this.gift.prices.find(p=>p>t) || null; },
   get giftDoneW(){ const t=this.giftTotalW; const d=this.gift.prices.filter(p=>p<=t); return d.length ? d[d.length-1] : null; },
   get giftPct(){ return this.giftNextW ? Math.min(100,(this.giftTotalW/this.giftNextW)*100) : 100; },
