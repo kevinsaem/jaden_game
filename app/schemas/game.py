@@ -215,6 +215,14 @@ class PointTierInfo(BaseModel):
     to_next: int = 0    # 다음 티어까지 남은 P
 
 
+class EquippedSkinInfo(BaseModel):
+    """현재 장착 중인 스킨 — 로비 3D 캐릭터 오라 색 적용용."""
+    code: str
+    title: str
+    color_hex: str
+    skin_target: str    # 'all' | 'nova' | ... — 어떤 캐릭터 대상 스킨인지
+
+
 class LobbyData(BaseModel):
     user_name: str
     nickname: Optional[str]
@@ -228,6 +236,7 @@ class LobbyData(BaseModel):
     today_p: int = 0           # 오늘 적립한 양수 P 합계
     streak_days: int = 0       # 연속 daily_login 일수 (오늘 포함)
     tier: Optional[PointTierInfo] = None
+    equipped_skin: Optional[EquippedSkinInfo] = None   # 장착 스킨 (없으면 None)
     daily_goal_p: int = 50     # 오늘의 목표 P (진행바 분모)
     # ── 수업 분 결정 (사장님 정책 2026-06-25) ──
     # career=150, hobby=90, 폴백은 학년 기준

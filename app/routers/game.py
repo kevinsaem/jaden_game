@@ -43,7 +43,11 @@ from app.core.point_award import (
     consecutive_login_days,
 )
 from app.models.wallet import StudentGamePointLog
-from app.models.cashmarket import StudentGameCashLog
+from app.models.cashmarket import (
+    StudentGameCashLog,
+    GameMarketItem,
+    StudentGameInventory,
+)
 from app.models.future_stack import StudentGameFutureStackRun
 from app.models.textbook import Textbook, TextbookAdoption
 from app.models.user import User
@@ -63,6 +67,7 @@ from app.schemas.game import (
     AiDraftRequest,
     AiDraftResponse,
     CharacterPickRequest,
+    EquippedSkinInfo,
     GameProfileResponse,
     LikeToggleResponse,
     LobbyData,
@@ -1505,6 +1510,30 @@ def get_lobby(
     streak_days = consecutive_login_days(db, student.id)
     tier_dict = tier_for(lifetime_p)
 
+    # ── 장착 스킨 (로비 3D 캐릭터 오라) ──
+    # is_equipped + qty>0 + meta 에 skin_target·color_hex 있는 것 중 최근 획득 1건.
+    equipped_skin = None
+    skin_row = db.execute(
+        select(GameMarketItem)
+        .join(StudentGameInventory, StudentGameInventory.item_id == GameMarketItem.id)
+        .where(
+            StudentGameInventory.user_id == student.id,
+            StudentGameInventory.is_equipped == True,   # noqa: E712
+            StudentGameInventory.qty > 0,
+            GameMarketItem.meta["skin_target"].isnot(None),
+            GameMarketItem.meta["color_hex"].isnot(None),
+        )
+        .order_by(StudentGameInventory.acquired_at.desc())
+        .limit(1)
+    ).scalars().first()
+    if skin_row is not None and skin_row.meta:
+        equipped_skin = EquippedSkinInfo(
+            code=skin_row.code,
+            title=skin_row.title,
+            color_hex=skin_row.meta["color_hex"],
+            skin_target=skin_row.meta["skin_target"],
+        )
+
     # ── 수업 시간 결정 (사장님 정책 2026-06-25) ──
     # 진로반(career) = 150분, 취미반(hobby) = 90분
     # 1순위: 오늘 수업 세션의 enrollment.package.class_type
@@ -1556,6 +1585,7 @@ def get_lobby(
         today_p=today_p,
         streak_days=streak_days,
         tier=PointTierInfo(**tier_dict),
+        equipped_skin=equipped_skin,
         class_minutes=class_minutes,
         class_type=class_type,
         unread_notifications=unread_notifications,

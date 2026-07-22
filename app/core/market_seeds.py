@@ -48,6 +48,23 @@ SEED_ITEMS: list[dict] = [
         "stock_total": 100, "sort_order": 5,   # 한정 100개, 정렬 앞쪽
         "meta": {"badge": "pioneer"},
     },
+    # ✨ 전 캐릭터 공용 오라 스킨 (2종, 2026-07-22) — 배타 장착
+    {
+        "code": "skin_aurora_mint", "category": "digital",
+        "title": "🌌 오로라 민트 스킨",
+        "description": "모든 캐릭터 — 발사대 위 오로라 민트 오라 (영구 보유)",
+        "image_emoji": "🌌", "price_w": 300, "delivery_kind": "instant",
+        "stock_total": None, "sort_order": 11,
+        "meta": {"skin_target": "all", "color_hex": "#3FE0B8"},
+    },
+    {
+        "code": "skin_solar_gold", "category": "digital",
+        "title": "☀️ 솔라 골드 스킨",
+        "description": "모든 캐릭터 — 태양빛 골드 오라 (영구 보유)",
+        "image_emoji": "☀️", "price_w": 400, "delivery_kind": "instant",
+        "stock_total": None, "sort_order": 12,
+        "meta": {"skin_target": "all", "color_hex": "#F4C430"},
+    },
 
     # 🎮 게임 부스터 (2종) — 소비형
     {

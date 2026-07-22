@@ -65,6 +65,24 @@ body{background:linear-gradient(180deg,#070a10 0%,#0a0d14 100%); color:#C8D0E0; 
 .inv-card.equipped .emoji{ border-color:rgba(63,215,201,.5); background:rgba(63,215,201,.08) }
 .inv-card .ttl{font-size:14px; font-weight:700; color:#fff; margin-bottom:5px}
 .inv-card .meta{font-size:11px; color:#9aa3b3; font-family:'JetBrains Mono',monospace; margin-bottom:10px; letter-spacing:.04em}
+.inv-card .skin-tags{display:flex; align-items:center; gap:7px; margin-bottom:8px; flex-wrap:wrap}
+.skin-chip{
+  width:14px; height:14px; border-radius:50%;
+  background:var(--c,#3FD7C9);
+  border:1px solid rgba(255,255,255,.35);
+  box-shadow:0 0 8px var(--c,#3FD7C9);
+  flex-shrink:0;
+}
+.skin-badge{
+  font-size:10px; letter-spacing:.1em; padding:2px 7px; border-radius:2px;
+  font-family:'JetBrains Mono',monospace;
+  background:rgba(124,125,232,.16); color:#B19BFF; border:1px solid rgba(177,155,255,.35);
+}
+.skin-caption{
+  font-size:11.5px; color:#9aa3b3; margin-bottom:12px;
+  display:flex; align-items:center; gap:6px;
+}
+.skin-caption::before{content:"ⓘ"; color:#3FD7C9; font-size:12px}
 .inv-card .chip{
   position:absolute; top:10px; left:10px;
   font-size:10px; letter-spacing:.14em; padding:3px 8px; border-radius:2px;
@@ -176,6 +194,10 @@ body{background:linear-gradient(180deg,#070a10 0%,#0a0d14 100%); color:#C8D0E0; 
     </div>
   </template>
 
+  <template x-if="tab==='digital'">
+    <div class="skin-caption">스킨은 1개만 장착됩니다 — 새로 장착하면 이전 스킨은 자동 해제돼요.</div>
+  </template>
+
   <div class="grid">
     <template x-for="it in filtered" :key="it.id">
       <div class="inv-card" :class="{ equipped: it.is_equipped }">
@@ -184,6 +206,16 @@ body{background:linear-gradient(180deg,#070a10 0%,#0a0d14 100%); color:#C8D0E0; 
 
         <div class="emoji" x-text="it.image_emoji || '◇'"></div>
         <div class="ttl" x-text="it.title"></div>
+        <template x-if="it.meta && (it.meta.color_hex || (it.meta.skin_target && it.meta.skin_target !== 'all'))">
+          <div class="skin-tags">
+            <template x-if="it.meta.color_hex">
+              <span class="skin-chip" :style="`--c:${it.meta.color_hex}`" :title="it.meta.color_hex"></span>
+            </template>
+            <template x-if="it.meta.skin_target && it.meta.skin_target !== 'all'">
+              <span class="skin-badge" x-text="`${it.meta.skin_target.toUpperCase()} 전용`"></span>
+            </template>
+          </div>
+        </template>
         <div class="meta">
           <span x-text="`획득 ${fmtDate(it.acquired_at)}`"></span>
           <template x-if="it.delivery_kind === 'consumable'">
@@ -256,7 +288,8 @@ function invPage(){return{
   async toggleEquip(it){
     try{
       const r = await this.api(`/api/market/inventory/${it.id}/equip`, {method:'POST'});
-      it.is_equipped = r.is_equipped;
+      // 서버가 다른 스킨을 자동 해제하므로 단일 필드 갱신 대신 목록 전체 새로고침
+      await this.refresh();
       this.toast = {kind:'success', text: r.is_equipped ? `✓ ${it.title} 장착` : `◾ ${it.title} 해제`};
       setTimeout(()=>this.toast=null, 2200);
     }catch(e){ this.flashErr(e); }

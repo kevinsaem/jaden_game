@@ -2306,6 +2306,17 @@ function lobby(){return{
         this.dailyGoalP = data.daily_goal_p || 50;
         this.streakDays = data.streak_days || 0;
         if(data.tier) this.tier = data.tier;
+        // 티어 연출 + 스킨 연출 — 3D 씬 함수 준비될 때까지 폴링 (applyHero 패턴과 동일)
+        const _cid = this.c?.sel?.id || 1;
+        const applyFx = (tries) => {
+          if (window.kgSetTierFx && window.kgSetSkinFx) {
+            window.kgSetTierFx(data.tier ? data.tier.key : 'seed');
+            window.kgSetSkinFx(data.equipped_skin || null, _cid);
+          } else if (tries < 30) {
+            setTimeout(() => applyFx(tries + 1), 200);
+          }
+        };
+        applyFx(0);
         // +P 토스트 — 이전 balance 대비 증가했으면 카드 위에 짧게 표시
         // (boot() 첫 호출 때 prev=0 이라 첫 로그인 직후 적립도 보임)
         if(this.w.P > prevP){ this.pDelta.p = this.w.P - prevP; this.pPop.p = true; setTimeout(()=>{ this.pPop.p=false; }, 2400); }
@@ -2685,6 +2696,19 @@ const THEME_HEX = {
   '골드':0xF4C430, '그린':0x5FE08A, '주황':0xFF9E3D, '라벤더':0xB19BFF, '민트':0x3FE0B8
 };
 
+// 티어별 발사대 연출 매핑 (ring=바깥링색, op=바깥링 기본 opacity, inner=안쪽링색,
+//   iop=안쪽링 opacity, spd/amp=바깥링 펄스 속도·진폭, rim=림라이트 배수, orbits=오빗링 수)
+const TIER_FX = {
+  seed:     { ring:0x3FD7C9, op:0.70, inner:0xF4C430, iop:0.34, spd:0,   amp:0,    rim:1.0,  orbits:0 },
+  bronze:   { ring:0xC9825A, op:0.78, inner:0xE0A878, iop:0.42, spd:1.2, amp:0.08, rim:1.0,  orbits:0 },
+  silver:   { ring:0xC7D3E0, op:0.84, inner:0xEDF3FA, iop:0.46, spd:1.6, amp:0.10, rim:1.0,  orbits:0 },
+  gold:     { ring:0xF4C430, op:0.92, inner:0xFFE890, iop:0.55, spd:2.0, amp:0.14, rim:1.12, orbits:0 },
+  platinum: { ring:0x7FE8DC, op:0.95, inner:0xE6FFFA, iop:0.60, spd:2.4, amp:0.18, rim:1.12, orbits:1 },
+  diamond:  { ring:0x9BD1FF, op:1.00, inner:0xE0F0FF, iop:0.70, spd:2.8, amp:0.22, rim:1.2,  orbits:2 },
+};
+// 캐릭터 ID → 스킨 skin_target 키 (FBX 파일명 기준 소문자 영문. KG_ROSTER 표시명과 다름)
+const CHAR_KEY = {1:'mina',2:'nova',3:'luna',4:'code',5:'ray',6:'fin',7:'blaze',8:'acy',9:'momo'};
+
 // 시맨틱 이름 → 실제 클립 이름 후보 (Mixamo FBX는 보통 'mixamo.com'으로 통일)
 const ANIM_CANDIDATES = {
   Idle: ['Idle','idle','mixamo.com','Take 001','Armature|mixamo.com|Layer0'],
@@ -3057,6 +3081,8 @@ window.loadHeroShipForAgent = function(agentId) {
     window.__nebulaMat.uniforms.uColor1.value.setHex(spec.nebulaA);
     window.__nebulaMat.uniforms.uColor2.value.setHex(spec.nebulaB);
     window.__nebulaMat.uniforms.uAccent.value.setHex(spec.accent);
+    // 스킨 장착 중이면 액센트는 스킨색 유지 (캐릭터 전환에도 스킨 톤 보존)
+    if (window.__skinHex) window.__nebulaMat.uniforms.uAccent.value.setHex(window.__skinHex);
   }
   _glb.load(`assets/mission-game/models/${spec.file}`, (gltf) => {
     const ship = gltf.scene;
@@ -3614,7 +3640,7 @@ async function loadAgent(agent) {
   if (!agent) return;
   if (loading) { pendingAgent = agent; return; }
   if (currentAgentId === agent.id) {
-    rimLight.color.setHex(THEME_HEX[agent.theme] || 0x3FD7C9);
+    rimLight.color.setHex(window.__skinHex || THEME_HEX[agent.theme] || 0x3FD7C9);
     return;
   }
   // 사장님 요청: 캐릭터별 우주선 + 엔진 불꽃 교체
@@ -3623,7 +3649,7 @@ async function loadAgent(agent) {
   if (loadingEl) { loadingEl.classList.remove('gone'); loadingEl.textContent = 'LOADING AGENT …'; }
 
   const spec = AGENT_MODELS[agent.id] || AGENT_MODELS[1];
-  rimLight.color.setHex(THEME_HEX[agent.theme] || 0x3FD7C9);
+  rimLight.color.setHex(window.__skinHex || THEME_HEX[agent.theme] || 0x3FD7C9);
 
   await new Promise((resolve) => {
     loader.load(spec.url, (fbx) => {
@@ -3746,6 +3772,94 @@ window.kgCapturePortrait = (filename, opts) => {
 
 // ----- 전역 API -----
 window.kgSetHeroAgent = (agent) => { loadAgent(agent); };
+
+// ===== 티어 / 스킨 연출 시스템 (FBX 머티리얼 절대 미변경 — 조명·링·글로우만) =====
+const RIM_BASE = 2.8;            // rimLight 기본 intensity
+let _currentTierFx = TIER_FX.seed;
+let _orbitRings = [];
+function _clearOrbitRings(){
+  _orbitRings.forEach(r => { scene.remove(r); r.geometry?.dispose(); r.material?.dispose(); });
+  _orbitRings = [];
+}
+// 티어 설정: 링 색/opacity/inner/rimLight 세기 + orbits 수만큼 얇은 틸트 오빗링 생성
+window.kgSetTierFx = (tierKey) => {
+  const t = TIER_FX[tierKey] || TIER_FX.seed;
+  _currentTierFx = t;
+  stageRing.material.color.setHex(t.ring);
+  stageRing.material.opacity = t.op;
+  innerRing.material.color.setHex(t.inner);
+  innerRing.material.opacity = t.iop;
+  rimLight.intensity = RIM_BASE * t.rim;   // 스킨색(rimLight.color)은 건드리지 않음
+  _clearOrbitRings();
+  for (let i = 0; i < (t.orbits || 0); i++){
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(3.62 + i*0.34, 3.70 + i*0.34, 96),
+      new THREE.MeshBasicMaterial({ color:t.ring, transparent:true, opacity:0.45, side:THREE.DoubleSide, depthWrite:false })
+    );
+    ring.rotation.x = -Math.PI/2 + (0.28 + i*0.14);
+    ring.rotation.z = i * 0.7;
+    ring.position.y = 0.02 + i*0.012;
+    ring.userData.spin = (i % 2 === 0 ? 1 : -1) * (0.4 + i*0.15);
+    scene.add(ring);
+    _orbitRings.push(ring);
+  }
+};
+// 매 프레임 호출: 바깥 링 사인 펄스 + 오빗링 회전
+window.kgUpdateTierFx = (t) => {
+  const fx = _currentTierFx;
+  if (!fx) return;
+  if (fx.amp > 0){
+    stageRing.material.opacity = fx.op + Math.sin(t * (fx.spd || 1)) * fx.amp;
+  }
+  for (const r of _orbitRings){ r.rotation.z += (r.userData.spin || 0.3) * 0.016; }
+};
+
+// 스킨 연출: color_hex 기반 rimLight 색·네뷸라 uAccent·오라 PointLight·발밑 글로우 디스크
+let _skinAura = null;
+let _skinGlowDisk = null;
+function _clearSkinFx(){
+  if (_skinAura){ scene.remove(_skinAura); _skinAura = null; }
+  if (_skinGlowDisk){
+    scene.remove(_skinGlowDisk);
+    _skinGlowDisk.geometry?.dispose(); _skinGlowDisk.material?.dispose();
+    _skinGlowDisk = null;
+  }
+}
+window.kgSetSkinFx = (skin, characterId) => {
+  const applies = skin && (skin.skin_target === 'all' || skin.skin_target === CHAR_KEY[characterId]);
+  if (!applies){
+    // 미적용 — 오라/글로우 제거, 림라이트를 캐릭터 테마색으로 복원
+    _clearSkinFx();
+    window.__skinHex = null;
+    const themeHex = THEME_HEX[THEME_BY_ID[characterId]] || 0x3FD7C9;
+    rimLight.color.setHex(themeHex);
+    if (window.__nebulaMat && window.__nebulaMat.uniforms.uAccent){
+      const spec = AGENT_SHIP[characterId] || AGENT_SHIP[1];
+      window.__nebulaMat.uniforms.uAccent.value.setHex(spec.accent);
+    }
+    return;
+  }
+  const hex = parseInt(String(skin.color_hex || '').replace('#',''), 16);
+  if (isNaN(hex)) return;              // 잘못된 색 → 미적용
+  window.__skinHex = hex;
+  rimLight.color.setHex(hex);
+  if (window.__nebulaMat && window.__nebulaMat.uniforms.uAccent){
+    window.__nebulaMat.uniforms.uAccent.value.setHex(hex);
+  }
+  _clearSkinFx();
+  // 캐릭터 뒤 오라 (뒤에서 비추는 컬러 PointLight — 윤곽 강조)
+  _skinAura = new THREE.PointLight(hex, 2.6, 6.5);
+  _skinAura.position.set(0, 1.5, -1.8);
+  scene.add(_skinAura);
+  // 발밑 additive 글로우 디스크
+  _skinGlowDisk = new THREE.Mesh(
+    new THREE.CircleGeometry(2.2, 64),
+    new THREE.MeshBasicMaterial({ color:hex, transparent:true, opacity:0.16, blending:THREE.AdditiveBlending, side:THREE.DoubleSide, depthWrite:false })
+  );
+  _skinGlowDisk.rotation.x = -Math.PI/2;
+  _skinGlowDisk.position.y = 0.006;
+  scene.add(_skinGlowDisk);
+};
 window.kgSetHeroAnim = (semantic, btnEl) => {
   const name = findClip(semantic);
   if (!name) return;
@@ -3777,6 +3891,7 @@ let _elapsed = 0;
   if (currentMixer) currentMixer.update(dt);
   if (window.kgUpdateFlyingJets) window.kgUpdateFlyingJets(_elapsed);
   if (window.kgUpdateShip) window.kgUpdateShip(_elapsed);  // 우주선 추진기·부유
+  if (window.kgUpdateTierFx) window.kgUpdateTierFx(_elapsed);  // 티어 링 펄스·오빗 회전
   controls.update();
   renderer.render(scene, camera);
 })();

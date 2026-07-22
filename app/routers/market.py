@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import secrets
 from datetime import date, datetime
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
@@ -94,6 +94,7 @@ class InventoryItem(BaseModel):
     acquired_at: datetime
     pickup_code: Optional[str] = None      # 가장 최근 manual_approve 구매의 코드
     purchase_status: Optional[str] = None  # 가장 최근 manual_approve 구매 상태
+    meta: Optional[dict[str, Any]] = None  # 상품 meta (skin_target·color_hex 등) — 스킨 판별용
 
 
 class InventoryResponse(BaseModel):
@@ -140,10 +141,13 @@ def _delivery_behavior_map(db: Session) -> dict[str, str]:
     admin(booking)이 관리하는 game_market_delivery_kind 테이블 기반 (2026-07-16).
     테이블이 없거나 key 미등록이면 key 자신을 동작으로 간주 — 기본 3종 하위호환.
     """
+    # SAVEPOINT로 감싼다 — 테이블이 없는 환경(로컬 등)에서 SELECT가 실패해도
+    # 바깥 트랜잭션이 aborted 상태로 오염되지 않도록. (prod엔 테이블 존재 → 정상)
     try:
-        rows = db.execute(sql_text(
-            "SELECT key, behavior FROM game_market_delivery_kind"
-        )).all()
+        with db.begin_nested():
+            rows = db.execute(sql_text(
+                "SELECT key, behavior FROM game_market_delivery_kind"
+            )).all()
         return {r[0]: r[1] for r in rows}
     except Exception:
         return {}
@@ -167,6 +171,14 @@ def _owned_digital_ids(db: Session, user_id: int) -> set[int]:
         )
     ).all()
     return {r[0] for r in rows}
+
+
+def _is_skin(item: GameMarketItem) -> bool:
+    """스킨 상품 판별 — meta 에 skin_target 키가 있으면 스킨.
+
+    스킨은 캐릭터 오라를 바꾸는 배타(한 번에 하나만 장착) 아이템이다.
+    """
+    return bool(item.meta and item.meta.get("skin_target"))
 
 
 def _generate_pickup_code() -> str:
@@ -377,6 +389,7 @@ def get_inventory(
             qty=inv.qty, is_equipped=inv.is_equipped,
             acquired_at=inv.acquired_at,
             pickup_code=pc, purchase_status=ps,
+            meta=item.meta,
         ))
     return InventoryResponse(items=out)
 
@@ -387,7 +400,11 @@ def equip_inventory(
     db: Session = Depends(get_db),
     student: User = Depends(get_current_student),
 ) -> InventoryItem:
-    """디지털(instant) 아이템 장착 토글. 같은 카테고리 내 하나만 장착되도록 정리하지는 않음 (Phase 4)."""
+    """디지털(instant) 아이템 장착 토글.
+
+    스킨(meta.skin_target 보유)은 배타 장착 — 켜면 같은 학생의 다른 스킨은 전부 해제.
+    (캐릭터 오라는 한 번에 하나만 표시되므로. 스킨 외 디지털은 종전대로 단순 토글.)
+    """
     inv = db.get(StudentGameInventory, inv_id)
     if inv is None or inv.user_id != student.id:
         raise HTTPException(status_code=404, detail="가방 아이템을 찾을 수 없어요")
@@ -397,7 +414,24 @@ def equip_inventory(
     _behavior = _bhv(_delivery_behavior_map(db), item.delivery_kind)
     if _behavior != "instant":
         raise HTTPException(status_code=409, detail="이 아이템은 장착할 수 없어요")
-    inv.is_equipped = not inv.is_equipped
+
+    turning_on = not inv.is_equipped
+    # 스킨을 켜는 경우: 같은 학생의 다른 스킨 인벤토리 행을 전부 해제 (배타 장착)
+    if turning_on and _is_skin(item):
+        other_skins = db.execute(
+            select(StudentGameInventory)
+            .join(GameMarketItem, GameMarketItem.id == StudentGameInventory.item_id)
+            .where(
+                StudentGameInventory.user_id == student.id,
+                StudentGameInventory.id != inv.id,
+                StudentGameInventory.is_equipped == True,   # noqa: E712
+                GameMarketItem.meta["skin_target"].isnot(None),
+            )
+        ).scalars().all()
+        for other in other_skins:
+            other.is_equipped = False
+
+    inv.is_equipped = turning_on
     db.commit()
     return InventoryItem(
         id=inv.id, item_id=item.id, code=item.code, category=item.category,
@@ -405,6 +439,7 @@ def equip_inventory(
         delivery_kind=_behavior,
         qty=inv.qty, is_equipped=inv.is_equipped,
         acquired_at=inv.acquired_at,
+        meta=item.meta,
     )
 
 
@@ -434,4 +469,5 @@ def use_inventory(
         delivery_kind=_behavior,
         qty=inv.qty, is_equipped=inv.is_equipped,
         acquired_at=inv.acquired_at,
+        meta=item.meta,
     )
