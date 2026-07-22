@@ -1106,6 +1106,12 @@ def plaza_feedback_create(
     title = (w.title or "내 작품").strip()
     if len(title) > 20:
         title = title[:20] + "…"
+
+    # 작성자에게 포인트 (룰 feedback_write — 하루 한도는 award_point가 체크)
+    awarded = award_point(
+        db, student.id, "feedback_write",
+        note=f"작품 피드백 작성: {title}",
+    )
     preview = body if len(body) <= 60 else body[:60] + "…"
     db.add(StudentGameNotification(
         user_id=w.user_id,
@@ -1123,6 +1129,7 @@ def plaza_feedback_create(
         body=fb.body,
         author_name=student.nickname or student.name or "친구",
         is_mine=True,
+        awarded_p=int(awarded or 0),
         created_at=fb.created_at,
     )
 

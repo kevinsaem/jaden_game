@@ -19,6 +19,7 @@ from app.main import app
 from app.models.notification import StudentGameNotification
 from app.models.plaza_engagement import StudentGameWorkFeedback
 from app.models.user import User
+from app.models.wallet import StudentGamePointLog
 from app.models.work import StudentGameWorkSubmission
 
 
@@ -47,6 +48,9 @@ def setup():
     app.dependency_overrides.clear()
     db.query(StudentGameWorkFeedback).filter_by(work_id=ids["work"]).delete()
     db.query(StudentGameNotification).filter_by(user_id=ids["owner"]).delete()
+    db.query(StudentGamePointLog).filter(
+        StudentGamePointLog.user_id.in_([ids["owner"], ids["viewer"]])
+    ).delete()
     db.query(StudentGameWorkSubmission).filter_by(id=ids["work"]).delete()
     db.query(User).filter(User.id.in_([ids["owner"], ids["viewer"]])).delete()
     db.commit()
@@ -74,6 +78,17 @@ def test_feedback_create_and_list(client, setup):
     d = r.json()
     assert d["kind"] == "bug"
     assert d["is_mine"] is True
+    assert d["awarded_p"] == 3  # feedback_write 룰 (3P, 하루 5건)
+
+    # 포인트 로그 실제 적립 확인
+    db = SessionLocal()
+    plog = (
+        db.query(StudentGamePointLog)
+        .filter_by(user_id=setup["viewer"], activity_key="feedback_write")
+        .one()
+    )
+    assert plog.delta_p == 3
+    db.close()
 
     r2 = client.get(f"/api/game/plaza/items/{setup['work']}/feedback")
     assert r2.status_code == 200

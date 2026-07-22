@@ -26,6 +26,7 @@ DEFAULT_POINT_RULES: list[dict] = [
     {"key": "work_upload",    "label": "작품 업로드",                  "delta": 50,  "limit_per_day": 3},
     {"key": "work_approved",  "label": "작품 승인 (메이커 광장 노출)", "delta": 100, "limit_per_day": None},
     {"key": "like_friend",    "label": "친구 작품 좋아요",             "delta": 1,   "limit_per_day": 5},
+    {"key": "feedback_write", "label": "친구 작품에 피드백 작성",      "delta": 3,   "limit_per_day": 5},
     # ── 연속 출석 보너스 ─────────────────────────────
     {"key": "streak_7",       "label": "7일 연속 출석 보너스",         "delta": 50,  "limit_per_day": None},
     {"key": "streak_30",      "label": "30일 연속 출석 보너스",        "delta": 300, "limit_per_day": None},

@@ -399,15 +399,16 @@
               method: 'POST', headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ kind: fbKind, body }),
             });
+            const d = await r.json().catch(() => ({}));
             if (!r.ok) {
-              const d = await r.json().catch(() => ({}));
               pmToast(r.status === 429
                 ? '오늘은 이 작품에 3개까지! 내일 또 남겨주세요'
                 : ((d && d.detail) || '전송에 실패했어요'));
               return;
             }
             ta.value = '';
-            pmToast('피드백을 남겼어요! 친구에게 알림이 가요');
+            const p = (d && d.awarded_p) || 0;
+            pmToast(p > 0 ? `피드백을 남겼어요! +${p}P` : '피드백을 남겼어요! 친구에게 알림이 가요');
             loadFb();
           } catch (e) { if (String(e && e.message) !== 'unauth') pmToast('연결에 문제가 있어요'); }
           finally { sendBtn.disabled = false; sendBtn.textContent = '피드백 남기기'; }

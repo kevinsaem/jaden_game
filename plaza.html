@@ -1207,11 +1207,15 @@ function plaza(){return{
     if(body.length < 2) return;
     this.fbBusy = true;
     try{
-      await this.api(`/api/game/plaza/items/${this.sel.id}/feedback`, {
+      const r = await this.api(`/api/game/plaza/items/${this.sel.id}/feedback`, {
         method:'POST', body:{ kind: this.fbKind, body },
       });
       this.fbText = '';
-      this.showToast('피드백을 남겼어요!', '작품 주인에게 알림이 갔어요');
+      const p = r?.awarded_p || 0;
+      this.showToast(
+        p > 0 ? `피드백을 남겼어요! +${p}P` : '피드백을 남겼어요!',
+        '작품 주인에게 알림이 갔어요',
+      );
       await this.loadFeedback(this.sel.id);
     }catch(e){
       if(e?.status === 429){ this.showToast('오늘은 이 작품에 3개까지!', '내일 또 남겨주세요', 'err'); }

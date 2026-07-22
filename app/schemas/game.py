@@ -298,6 +298,7 @@ class WorkFeedbackItem(BaseModel):
     body: str
     author_name: str                # 닉네임 우선, 없으면 실명
     is_mine: bool = False           # 내가 쓴 피드백 (삭제 버튼 노출용)
+    awarded_p: int = 0              # 작성 직후 응답에서만 의미 (지급된 P, 한도 초과면 0)
     created_at: datetime
 
 
