@@ -500,7 +500,9 @@ a.cur.w:hover{border-color:#FF7DA0;background:rgba(255,125,160,.08)}
 .fb-sec .fb-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px}
 .fb-sec .fb-head .t{font-family:'Teko',sans-serif; font-size:15px; letter-spacing:.22em; color:var(--ink)}
 .fb-sec .fb-head .n{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--ink-low)}
-.fb-list{display:flex; flex-direction:column; gap:8px; max-height:190px; overflow-y:auto; padding-right:4px}
+.fb-list{display:flex; flex-direction:column; gap:8px}
+.fb-more{margin-top:8px; width:100%; padding:8px; background:transparent; border:1px dashed var(--line-2); border-radius:3px; color:var(--ink-low); font-family:'Pretendard',sans-serif; font-size:12px; font-weight:600; cursor:pointer; transition:color .12s,border-color .12s}
+.fb-more:hover{color:var(--cyan); border-color:var(--cyan)}
 .fb-item{padding:9px 11px; background:rgba(7,10,16,.5); border:1px solid var(--line); border-radius:3px}
 .fb-item .top{display:flex; align-items:center; gap:8px; font-size:11px; color:var(--ink-low); margin-bottom:4px}
 .fb-item .top .who{color:var(--ink); font-weight:700}
@@ -924,7 +926,7 @@ a.cur.w:hover{border-color:#FF7DA0;background:rgba(255,125,160,.08)}
             <span class="n" x-text="fb.total + '개'"></span>
           </div>
           <div class="fb-list" x-show="fb.items.length">
-            <template x-for="f in fb.items" :key="f.id">
+            <template x-for="f in (fbOpen ? fb.items : fb.items.slice(0,3))" :key="f.id">
               <div class="fb-item">
                 <div class="top">
                   <span class="fb-kind" :class="f.kind" x-text="fbKindLabel(f.kind)"></span>
@@ -935,6 +937,9 @@ a.cur.w:hover{border-color:#FF7DA0;background:rgba(255,125,160,.08)}
               </div>
             </template>
           </div>
+          <button class="fb-more" type="button" x-show="fb.items.length > 3"
+                  @click="fbOpen = !fbOpen"
+                  x-text="fbOpen ? '접기 ▲' : `피드백 ${fb.items.length}개 모두 보기 ▼`"></button>
           <div class="fb-empty" x-show="!fb.items.length"
                x-text="sel?.is_mine ? '아직 받은 피드백이 없어요' : '첫 피드백을 남겨보세요!'"></div>
           <template x-if="!sel?.is_mine">
@@ -1169,7 +1174,7 @@ function plaza(){return{
     if(!it) return;
     this.sel = it;
     this.fb = { items: [], total: 0 };
-    this.fbText = ''; this.fbKind = 'praise'; this.fbBusy = false;
+    this.fbText = ''; this.fbKind = 'praise'; this.fbBusy = false; this.fbOpen = false;
     this.loadFeedback(it.id);
     window.kgSfx && kgSfx('hover');
     // 상세 fetch + view 카운트 (비동기, 실패 무시)
@@ -1186,7 +1191,7 @@ function plaza(){return{
 
   // ── 작품 피드백 ──
   fb: { items: [], total: 0 },
-  fbKind: 'praise', fbText: '', fbBusy: false,
+  fbKind: 'praise', fbText: '', fbBusy: false, fbOpen: false,
   fbKindLabel(k){ return {praise:'칭찬', bug:'오류', idea:'아이디어'}[k] || k; },
   async loadFeedback(workId){
     try{
