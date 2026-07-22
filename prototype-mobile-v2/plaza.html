@@ -97,6 +97,27 @@
     .ws-actions { display: flex; gap: 8px; }
     .ws-report { text-align: center; margin-top: 12px; }
     .ws-report button { background: none; border: none; font-size: 12px; color: var(--pm-ink-dim); font-weight: 600; }
+
+    /* 작품 피드백 */
+    .ws-fb { margin-top: 16px; border-top: 1px solid var(--pm-line); padding-top: 14px; }
+    .ws-fb-h { font-size: 13.5px; font-weight: 800; color: var(--pm-ink-hi); margin-bottom: 10px; }
+    .ws-fb-h span { font-size: 11.5px; color: var(--pm-ink-low); font-weight: 600; }
+    .ws-fb-list { display: flex; flex-direction: column; gap: 8px; max-height: 200px; overflow-y: auto; }
+    .fb-row { background: var(--pm-bg-2); border-radius: 10px; padding: 10px 12px; }
+    .fb-row .m { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--pm-ink-low); margin-bottom: 3px; font-weight: 600; }
+    .fb-row .m .k { padding: 2px 7px; border-radius: 5px; font-size: 10.5px; font-weight: 800; }
+    .fb-row .m .k.praise { background: #FFF4D6; color: #B8860B; }
+    .fb-row .m .k.bug { background: #FFE4E4; color: #C0392B; }
+    .fb-row .m .k.idea { background: var(--pm-cyan-soft); color: var(--pm-cyan-deep); }
+    .fb-row .m .del { margin-left: auto; background: none; border: none; font-size: 11px; color: var(--pm-ink-low); text-decoration: underline; padding: 2px; }
+    .fb-row .b { font-size: 13px; color: var(--pm-ink); line-height: 1.55; font-weight: 500; word-break: break-word; white-space: pre-wrap; }
+    .fb-empty2 { font-size: 12.5px; color: var(--pm-ink-low); font-weight: 500; padding: 4px 0 2px; }
+    .ws-fb-form { margin-top: 10px; }
+    .ws-fb-kinds { display: flex; gap: 6px; margin-bottom: 8px; }
+    .ws-fb-kinds button { flex: 1; padding: 8px 4px; border-radius: 9px; border: 1.5px solid var(--pm-line); background: #fff; font-size: 12.5px; font-weight: 700; color: var(--pm-ink-low); }
+    .ws-fb-kinds button.on { border-color: var(--pm-cyan); color: var(--pm-cyan-deep); background: var(--pm-cyan-soft); }
+    .ws-fb-form textarea { width: 100%; box-sizing: border-box; border: 1.5px solid var(--pm-line); border-radius: 10px; padding: 10px 12px; font-family: inherit; font-size: 13.5px; resize: none; margin-bottom: 8px; }
+    .ws-fb-form textarea:focus { outline: none; border-color: var(--pm-cyan); }
   </style>
 </head>
 <body data-page="plaza" class="loading">
@@ -293,6 +314,16 @@
         + `<div class="ws-actions">`
         + (it.url ? `<button class="pm-btn primary block" id="d-visit">체험하러 가기</button>` : `<button class="pm-btn ghost block" disabled>체험 링크 없음</button>`)
         + likeBlock + `</div>`
+        + `<div class="ws-fb"><div class="ws-fb-h">친구들의 피드백 <span id="fb-cnt"></span></div>`
+        + `<div id="fb-list" class="ws-fb-list"><div class="fb-empty2">불러오는 중…</div></div>`
+        + (it.is_mine ? '' :
+          `<div class="ws-fb-form"><div class="ws-fb-kinds">`
+          + `<button type="button" data-k="praise" class="on">칭찬해요</button>`
+          + `<button type="button" data-k="bug">오류 있어요</button>`
+          + `<button type="button" data-k="idea">아이디어</button></div>`
+          + `<textarea id="fb-text" rows="2" maxlength="300" placeholder="예) 점프 버튼이 가끔 안 눌려요 · 랭킹 기능이 있으면 좋겠어요"></textarea>`
+          + `<button class="pm-btn primary block" id="fb-send">피드백 남기기</button></div>`)
+        + `</div>`
         + `<div class="ws-report"><button id="d-report">🚩 신고하기</button></div>`;
       document.body.appendChild(scrim); document.body.appendChild(sheet);
       requestAnimationFrame(() => { scrim.classList.add('show'); sheet.classList.add('show'); });
@@ -313,6 +344,63 @@
         renderGrid();
       });
       sheet.querySelector('#d-report').addEventListener('click', () => { close(); openReport(it.id); });
+
+      // ── 피드백 목록 + 작성 ──
+      const FB_LABEL = { praise: '칭찬', bug: '오류', idea: '아이디어' };
+      let fbKind = 'praise';
+      async function loadFb() {
+        try {
+          const d = await (await api(`/api/game/plaza/items/${it.id}/feedback`)).json();
+          const list = d.items || [];
+          sheet.querySelector('#fb-cnt').textContent = d.total_count ? `${d.total_count}개` : '';
+          const box = sheet.querySelector('#fb-list');
+          if (!list.length) {
+            box.innerHTML = `<div class="fb-empty2">${it.is_mine ? '아직 받은 피드백이 없어요' : '첫 피드백을 남겨보세요!'}</div>`;
+            return;
+          }
+          box.innerHTML = list.map(f =>
+            `<div class="fb-row"><div class="m"><span class="k ${f.kind}">${FB_LABEL[f.kind] || ''}</span>`
+            + `<span>${esc(f.author_name)}</span>`
+            + (f.is_mine ? `<button class="del" data-fbdel="${f.id}">지우기</button>` : '')
+            + `</div><div class="b">${esc(f.body)}</div></div>`).join('');
+          box.querySelectorAll('[data-fbdel]').forEach(b => b.addEventListener('click', async () => {
+            try { await api(`/api/game/plaza/feedback/${b.dataset.fbdel}`, { method: 'DELETE' }); loadFb(); }
+            catch (e) { if (String(e && e.message) !== 'unauth') pmToast('삭제에 실패했어요'); }
+          }));
+        } catch (e) { /* 피드백은 부가정보 — 실패해도 상세는 뜸 */ }
+      }
+      loadFb();
+
+      if (!it.is_mine) {
+        sheet.querySelectorAll('.ws-fb-kinds button').forEach(b => b.addEventListener('click', () => {
+          fbKind = b.dataset.k;
+          sheet.querySelectorAll('.ws-fb-kinds button').forEach(x => x.classList.toggle('on', x === b));
+        }));
+        const sendBtn = sheet.querySelector('#fb-send');
+        sendBtn.addEventListener('click', async () => {
+          const ta = sheet.querySelector('#fb-text');
+          const body = ta.value.trim();
+          if (body.length < 2) { pmToast('내용을 2자 이상 적어주세요'); return; }
+          sendBtn.disabled = true; sendBtn.textContent = '보내는 중…';
+          try {
+            const r = await api(`/api/game/plaza/items/${it.id}/feedback`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ kind: fbKind, body }),
+            });
+            if (!r.ok) {
+              const d = await r.json().catch(() => ({}));
+              pmToast(r.status === 429
+                ? '오늘은 이 작품에 3개까지! 내일 또 남겨주세요'
+                : ((d && d.detail) || '전송에 실패했어요'));
+              return;
+            }
+            ta.value = '';
+            pmToast('피드백을 남겼어요! 친구에게 알림이 가요');
+            loadFb();
+          } catch (e) { if (String(e && e.message) !== 'unauth') pmToast('연결에 문제가 있어요'); }
+          finally { sendBtn.disabled = false; sendBtn.textContent = '피드백 남기기'; }
+        });
+      }
     }
 
     function openReport(id) {

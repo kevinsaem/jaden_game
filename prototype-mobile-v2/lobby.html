@@ -406,6 +406,7 @@
       else b.style.display = 'none';
     }
     function notifIcon(kind) {
+      if (kind === 'work_feedback') return '💬';
       return kind === 'plaza_featured' ? '🏆' : (kind === 'plaza_rank_up' ? '📈' : '✨');
     }
     async function openNotifications() {

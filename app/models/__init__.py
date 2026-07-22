@@ -33,6 +33,8 @@ from app.models.plaza_engagement import (  # noqa: F401
     StudentGameWorkLike,
     StudentGameWorkView,
     StudentGameWorkReport,
+    StudentGameWorkFeedback,
+    WORK_FEEDBACK_KINDS,
     WORK_REPORT_REASON_CODES,
     WORK_REPORT_STATUSES,
 )

@@ -285,6 +285,27 @@ class LikeToggleResponse(BaseModel):
     likes_count: int
 
 
+# ── 작품 피드백 (수강생 상호 피드백) ─────────────────────
+
+class WorkFeedbackCreateRequest(BaseModel):
+    kind: Literal["praise", "bug", "idea"]
+    body: str = Field(..., min_length=2, max_length=300)
+
+
+class WorkFeedbackItem(BaseModel):
+    id: int
+    kind: str                       # praise | bug | idea
+    body: str
+    author_name: str                # 닉네임 우선, 없으면 실명
+    is_mine: bool = False           # 내가 쓴 피드백 (삭제 버튼 노출용)
+    created_at: datetime
+
+
+class WorkFeedbackListResponse(BaseModel):
+    items: list[WorkFeedbackItem]
+    total_count: int = 0
+
+
 # ── 학생 개인 알림함 ──────────────────────────────────────
 
 class NotificationItem(BaseModel):

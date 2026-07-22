@@ -29,6 +29,7 @@ from app.models.game import (
     StudentGameReportWord,
 )
 from app.models.plaza_engagement import (
+    StudentGameWorkFeedback,
     StudentGameWorkLike,
     StudentGameWorkReport,
     StudentGameWorkView,
@@ -83,6 +84,9 @@ from app.schemas.game import (
     ReportMission,
     ReportRequest,
     ReportResponse,
+    WorkFeedbackCreateRequest,
+    WorkFeedbackItem,
+    WorkFeedbackListResponse,
     ReportSubmitRequest,
     ReportTodayData,
     MissionSuggestWords,
@@ -981,6 +985,167 @@ def plaza_report(
         _slack_notify_auto_review(w)
 
     return ReportResponse(ok=True)
+
+
+# ── 작품 피드백 (수강생 상호 피드백) ──────────────────────
+
+_FEEDBACK_PER_WORK_PER_DAY = 3        # 같은 학생 → 같은 작품 하루 한도
+_FEEDBACK_LIST_LIMIT = 100
+_FEEDBACK_KIND_LABEL = {"praise": "칭찬", "bug": "오류 제보", "idea": "아이디어"}
+
+
+def _feedback_visible_work(
+    db: Session, work_id: int, me: User | None,
+) -> StudentGameWorkSubmission:
+    """피드백 조회·작성 가능한 작품 — 상세와 같은 가시성 규칙."""
+    w = db.get(StudentGameWorkSubmission, work_id)
+    if w is None:
+        raise HTTPException(status_code=404, detail="작품을 찾을 수 없어요")
+    if w.status not in _PLAZA_VISIBLE_STATUSES:
+        if not (w.status == "under_review" and me is not None and me.id == w.user_id):
+            raise HTTPException(status_code=404, detail="작품을 찾을 수 없어요")
+    return w
+
+
+@router.get(
+    "/plaza/items/{work_id}/feedback",
+    response_model=WorkFeedbackListResponse,
+    tags=["plaza"],
+)
+def plaza_feedback_list(
+    work_id: int,
+    db: Session = Depends(get_db),
+    me: User | None = Depends(_optional_student),
+) -> WorkFeedbackListResponse:
+    """작품 피드백 목록 — 최신순 최대 100건."""
+    _feedback_visible_work(db, work_id, me)
+    rows = db.execute(
+        select(StudentGameWorkFeedback)
+        .where(StudentGameWorkFeedback.work_id == work_id)
+        .order_by(
+            StudentGameWorkFeedback.created_at.desc(),
+            StudentGameWorkFeedback.id.desc(),
+        )
+        .limit(_FEEDBACK_LIST_LIMIT)
+    ).scalars().all()
+    total = db.execute(
+        select(func.count(StudentGameWorkFeedback.id))
+        .where(StudentGameWorkFeedback.work_id == work_id)
+    ).scalar_one() or 0
+
+    authors = _plaza_author_meta(db, list({r.author_id for r in rows}))
+    items = [
+        WorkFeedbackItem(
+            id=r.id,
+            kind=r.kind,
+            body=r.body,
+            author_name=(
+                (authors.get(r.author_id) or {}).get("nickname")
+                or (authors.get(r.author_id) or {}).get("name")
+                or "친구"
+            ),
+            is_mine=(me is not None and me.id == r.author_id),
+            created_at=r.created_at,
+        )
+        for r in rows
+    ]
+    return WorkFeedbackListResponse(items=items, total_count=int(total))
+
+
+@router.post(
+    "/plaza/items/{work_id}/feedback",
+    response_model=WorkFeedbackItem,
+    status_code=status.HTTP_201_CREATED,
+    tags=["plaza"],
+)
+def plaza_feedback_create(
+    work_id: int,
+    payload: WorkFeedbackCreateRequest,
+    db: Session = Depends(get_db),
+    student: User = Depends(get_current_student),
+) -> WorkFeedbackItem:
+    """작품에 피드백 남기기 — 본인 작품 차단, 작품당 하루 3건.
+
+    작성되면 작품 주인에게 개인 알림 1건 발송.
+    """
+    w = _feedback_visible_work(db, work_id, student)
+    if w.user_id == student.id:
+        raise HTTPException(
+            status_code=409,
+            detail="내 작품에는 스스로 피드백을 남길 수 없어요",
+        )
+
+    body = payload.body.strip()
+    if len(body) < 2:
+        raise HTTPException(status_code=400, detail="내용을 2자 이상 적어주세요")
+
+    today_count = db.execute(
+        select(func.count(StudentGameWorkFeedback.id)).where(
+            StudentGameWorkFeedback.work_id == work_id,
+            StudentGameWorkFeedback.author_id == student.id,
+            func.date(StudentGameWorkFeedback.created_at) == date.today(),
+        )
+    ).scalar_one() or 0
+    if today_count >= _FEEDBACK_PER_WORK_PER_DAY:
+        raise HTTPException(
+            status_code=429,
+            detail=f"이 작품에는 오늘 {_FEEDBACK_PER_WORK_PER_DAY}개까지만 남길 수 있어요"
+                   " — 내일 또 남겨주세요!",
+        )
+
+    fb = StudentGameWorkFeedback(
+        work_id=work_id,
+        author_id=student.id,
+        kind=payload.kind,
+        body=body,
+    )
+    db.add(fb)
+
+    # 작품 주인에게 알림 (commit 함께)
+    author_display = student.nickname or student.name or "친구"
+    title = (w.title or "내 작품").strip()
+    if len(title) > 20:
+        title = title[:20] + "…"
+    preview = body if len(body) <= 60 else body[:60] + "…"
+    db.add(StudentGameNotification(
+        user_id=w.user_id,
+        kind="work_feedback",
+        title=f"💬 ‘{title}’에 피드백이 왔어요!",
+        body=f"{author_display} · [{_FEEDBACK_KIND_LABEL[payload.kind]}] {preview}",
+        link_url="plaza.html",
+    ))
+    db.commit()
+    db.refresh(fb)
+
+    return WorkFeedbackItem(
+        id=fb.id,
+        kind=fb.kind,
+        body=fb.body,
+        author_name=student.nickname or student.name or "친구",
+        is_mine=True,
+        created_at=fb.created_at,
+    )
+
+
+@router.delete(
+    "/plaza/feedback/{feedback_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["plaza"],
+)
+def plaza_feedback_delete(
+    feedback_id: int,
+    db: Session = Depends(get_db),
+    student: User = Depends(get_current_student),
+) -> Response:
+    """내가 쓴 피드백 삭제 (본인만)."""
+    fb = db.get(StudentGameWorkFeedback, feedback_id)
+    if fb is None:
+        raise HTTPException(status_code=404, detail="피드백을 찾을 수 없어요")
+    if fb.author_id != student.id:
+        raise HTTPException(status_code=403, detail="내가 쓴 피드백만 지울 수 있어요")
+    db.delete(fb)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # ── 교재 (booking/admin 공유 테이블) ────────────────────

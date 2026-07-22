@@ -205,3 +205,50 @@ class StudentGameWorkReport(Base):
             f"<StudentGameWorkReport work={self.work_id} "
             f"reporter={self.reporter_user_id} status={self.status}>"
         )
+
+
+# 피드백 종류 (학생용 친근 문구는 프런트에서)
+WORK_FEEDBACK_KINDS = ("praise", "bug", "idea")
+
+
+class StudentGameWorkFeedback(Base):
+    """작품 피드백 — 수강생끼리 칭찬·오류 제보·기능 아이디어를 남긴다.
+
+    좋아요(1비트)보다 한 단계 깊은 참여. 작품 주인에게 개인 알림이 가고,
+    주인은 피드백을 반영해 작품을 다듬는다. 같은 학생이 같은 작품에
+    하루 3건까지 (스팸 방지 — 라우터에서 체크).
+    """
+    __tablename__ = "student_game_work_feedback"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    work_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("student_game_work_submission.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    author_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    kind: Mapped[str] = mapped_column(
+        String(10), nullable=False, comment="praise | bug | idea",
+    )
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False,
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('praise','bug','idea')", name="ck_sgwf_kind",
+        ),
+        Index("ix_sgwf_work_created", "work_id", "created_at"),
+        Index("ix_sgwf_author_created", "author_id", "created_at"),
+    )
+
+    def __repr__(self) -> str:
+        return (
+            f"<StudentGameWorkFeedback work={self.work_id} "
+            f"author={self.author_id} kind={self.kind}>"
+        )

@@ -495,6 +495,36 @@ a.cur.w:hover{border-color:#FF7DA0;background:rgba(255,125,160,.08)}
 }
 .modal-card .like-btn:hover{border-color:#FF7DA0; color:#FF7DA0}
 .modal-card .like-btn.on{border-color:#FF7DA0; color:#FF7DA0; background:rgba(255,125,160,.08)}
+/* ===== 작품 피드백 ===== */
+.fb-sec{margin-top:14px; padding-top:12px; border-top:1px dashed var(--line)}
+.fb-sec .fb-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px}
+.fb-sec .fb-head .t{font-family:'Teko',sans-serif; font-size:15px; letter-spacing:.22em; color:var(--ink)}
+.fb-sec .fb-head .n{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--ink-low)}
+.fb-list{display:flex; flex-direction:column; gap:8px; max-height:190px; overflow-y:auto; padding-right:4px}
+.fb-item{padding:9px 11px; background:rgba(7,10,16,.5); border:1px solid var(--line); border-radius:3px}
+.fb-item .top{display:flex; align-items:center; gap:8px; font-size:11px; color:var(--ink-low); margin-bottom:4px}
+.fb-item .top .who{color:var(--ink); font-weight:700}
+.fb-item .top .del{margin-left:auto; background:none; border:0; color:var(--ink-low); cursor:pointer; font-size:11px; font-family:'Pretendard',sans-serif; text-decoration:underline; text-underline-offset:2px; padding:0}
+.fb-item .top .del:hover{color:#FF8B8B}
+.fb-item .fb-body{font-size:12.5px; color:var(--ink); line-height:1.55; white-space:pre-wrap; word-break:break-word}
+.fb-kind{padding:2px 7px; border-radius:2px; font-size:10px; font-weight:800; letter-spacing:.04em; flex-shrink:0}
+.fb-kind.praise{background:rgba(244,196,48,.14); color:#F4C430}
+.fb-kind.bug{background:rgba(255,139,139,.13); color:#FF8B8B}
+.fb-kind.idea{background:rgba(63,215,201,.13); color:#3FD7C9}
+.fb-empty{font-size:12px; color:var(--ink-low); padding:6px 0}
+.fb-form{margin-top:10px}
+.fb-form .kinds{display:flex; gap:6px; margin-bottom:8px}
+.fb-form .kinds button{padding:5px 11px; border-radius:2px; border:1px solid var(--line-2); background:transparent; color:var(--ink-low); font-size:11.5px; cursor:pointer; font-family:'Pretendard',sans-serif; transition:color .12s,border-color .12s}
+.fb-form .kinds button.praise.on{border-color:#F4C430; color:#F4C430; background:rgba(244,196,48,.08)}
+.fb-form .kinds button.bug.on{border-color:#FF8B8B; color:#FF8B8B; background:rgba(255,139,139,.08)}
+.fb-form .kinds button.idea.on{border-color:#3FD7C9; color:#3FD7C9; background:rgba(63,215,201,.08)}
+.fb-form .frow{display:flex; gap:8px; align-items:stretch}
+.fb-form textarea{flex:1; resize:none; padding:9px 11px; background:rgba(7,10,16,.6); border:1px solid var(--line-2); border-radius:3px; color:var(--ink-hi); font-family:'Pretendard',sans-serif; font-size:12.5px; line-height:1.5}
+.fb-form textarea:focus{outline:none; border-color:var(--cyan)}
+.fb-form .send{padding:0 18px; background:transparent; border:1px solid var(--cyan); color:var(--cyan); border-radius:3px; cursor:pointer; font-family:'Pretendard',sans-serif; font-size:12.5px; font-weight:700; transition:background .12s}
+.fb-form .send:hover:not(:disabled){background:rgba(63,215,201,.1)}
+.fb-form .send:disabled{opacity:.35; cursor:not-allowed}
+
 .modal-card .report-line{margin-top:14px; padding-top:12px; border-top:1px dashed var(--line); display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:var(--ink-low)}
 .modal-card .report-line .rep{background:transparent;border:0;color:var(--ink-low);cursor:pointer;font-family:'Pretendard',sans-serif;font-size:11.5px;text-decoration:underline;text-underline-offset:3px;padding:0}
 .modal-card .report-line .rep:hover{color:#FF8B8B}
@@ -886,6 +916,45 @@ a.cur.w:hover{border-color:#FF7DA0;background:rgba(255,125,160,.08)}
             </button>
           </template>
         </div>
+
+        <!-- 피드백 — 칭찬·오류 제보·아이디어 -->
+        <div class="fb-sec">
+          <div class="fb-head">
+            <span class="t">피드백 · FEEDBACK</span>
+            <span class="n" x-text="fb.total + '개'"></span>
+          </div>
+          <div class="fb-list" x-show="fb.items.length">
+            <template x-for="f in fb.items" :key="f.id">
+              <div class="fb-item">
+                <div class="top">
+                  <span class="fb-kind" :class="f.kind" x-text="fbKindLabel(f.kind)"></span>
+                  <span class="who" x-text="f.author_name"></span>
+                  <button class="del" x-show="f.is_mine" @click="deleteFeedback(f)" type="button">지우기</button>
+                </div>
+                <div class="fb-body" x-text="f.body"></div>
+              </div>
+            </template>
+          </div>
+          <div class="fb-empty" x-show="!fb.items.length"
+               x-text="sel?.is_mine ? '아직 받은 피드백이 없어요' : '첫 피드백을 남겨보세요!'"></div>
+          <template x-if="!sel?.is_mine">
+            <div class="fb-form">
+              <div class="kinds">
+                <button type="button" class="praise" :class="fbKind==='praise' ? 'on' : ''" @click="fbKind='praise'">칭찬해요</button>
+                <button type="button" class="bug" :class="fbKind==='bug' ? 'on' : ''" @click="fbKind='bug'">오류 있어요</button>
+                <button type="button" class="idea" :class="fbKind==='idea' ? 'on' : ''" @click="fbKind='idea'">아이디어</button>
+              </div>
+              <div class="frow">
+                <textarea rows="2" maxlength="300" x-model="fbText"
+                          placeholder="예) 점프 버튼이 가끔 안 눌려요 · 랭킹 기능이 있으면 좋겠어요"></textarea>
+                <button class="send" type="button" @click="submitFeedback()"
+                        :disabled="fbText.trim().length < 2 || fbBusy"
+                        x-text="fbBusy ? '전송 중…' : '남기기'"></button>
+              </div>
+            </div>
+          </template>
+        </div>
+
         <div class="report-line">
           <span x-show="sel?.url" x-text="domainOf(sel?.url)" style="font-family:'JetBrains Mono',monospace"></span>
           <button class="rep" @click="openReportFromDetail()" type="button">신고하기</button>
@@ -1099,6 +1168,9 @@ function plaza(){return{
   async openDetail(it){
     if(!it) return;
     this.sel = it;
+    this.fb = { items: [], total: 0 };
+    this.fbText = ''; this.fbKind = 'praise'; this.fbBusy = false;
+    this.loadFeedback(it.id);
     window.kgSfx && kgSfx('hover');
     // 상세 fetch + view 카운트 (비동기, 실패 무시)
     try{
@@ -1111,6 +1183,46 @@ function plaza(){return{
     }catch(_){}
   },
   closeDetail(){ this.sel = null; },
+
+  // ── 작품 피드백 ──
+  fb: { items: [], total: 0 },
+  fbKind: 'praise', fbText: '', fbBusy: false,
+  fbKindLabel(k){ return {praise:'칭찬', bug:'오류', idea:'아이디어'}[k] || k; },
+  async loadFeedback(workId){
+    try{
+      const d = await this.api(`/api/game/plaza/items/${workId}/feedback`);
+      if(d && this.sel && this.sel.id === workId){
+        this.fb = { items: d.items || [], total: d.total_count || 0 };
+      }
+    }catch(_){}
+  },
+  async submitFeedback(){
+    if(!this.sel || this.fbBusy) return;
+    const body = this.fbText.trim();
+    if(body.length < 2) return;
+    this.fbBusy = true;
+    try{
+      await this.api(`/api/game/plaza/items/${this.sel.id}/feedback`, {
+        method:'POST', body:{ kind: this.fbKind, body },
+      });
+      this.fbText = '';
+      this.showToast('피드백을 남겼어요!', '작품 주인에게 알림이 갔어요');
+      await this.loadFeedback(this.sel.id);
+    }catch(e){
+      if(e?.status === 429){ this.showToast('오늘은 이 작품에 3개까지!', '내일 또 남겨주세요', 'err'); }
+      else if(e?.status === 409){ this.showToast('내 작품에는 남길 수 없어요', '', 'err'); }
+      else{ this.showToast('전송에 실패했어요', '잠시 후 다시 시도해주세요', 'err'); }
+    }finally{
+      this.fbBusy = false;
+    }
+  },
+  async deleteFeedback(f){
+    if(!f || !f.is_mine) return;
+    try{
+      await this.api(`/api/game/plaza/feedback/${f.id}`, { method:'DELETE' });
+      if(this.sel) await this.loadFeedback(this.sel.id);
+    }catch(_){ this.showToast('삭제에 실패했어요', '', 'err'); }
+  },
 
   _syncItem(src){
     const i = this.items.findIndex(x=>x.id===src.id);
