@@ -266,6 +266,18 @@ def market_page() -> FileResponse:
     )
 
 
+@app.get("/growth.html")
+def growth_page() -> FileResponse:
+    """성장 안내 — 티어·스킨·포인트 정책을 수강생에게 소개."""
+    return FileResponse(
+        str(ROOT_DIR / "growth.html"),
+        headers={
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "Pragma": "no-cache", "Expires": "0",
+        },
+    )
+
+
 @app.get("/feedback.html")
 def feedback_page() -> FileResponse:
     """학생 피드백 게시판 — 오류·제안·질문 작성 + 본인 글 보기."""
