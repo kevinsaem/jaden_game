@@ -17,7 +17,7 @@
 | 페이지 | URL | 상태 |
 |---|---|---|
 | 학원 홈 (로그인 모달) | https://game.kevinsaem.com/ | ✅ |
-| 로비 (메인 허브) | https://game.kevinsaem.com/lobby.html | ✅ DB notices 실데이터 + AGENT 교체 모달 |
+| 로비 (메인 허브) | https://game.kevinsaem.com/lobby.html | ✅ DB notices 실데이터 + AGENT 교체 모달 + **3D 티어 연출·스킨 장착 반영**(2026-07-22) |
 | **미션 만들기 (비행 슈팅)** | https://game.kevinsaem.com/mission-dogfight.html | ✅ M1·M2·E1·E2·E3·W·R·M3 완성 — 3웨이브, 8 GLB 적기, 콕핏 HUD, 레이더, 백엔드 저장, 자유연습 |
 | **오늘 리포트 (REPORT DOGFIGHT)** | https://game.kevinsaem.com/mission-report-dogfight.html | ✅ 단어 격추 → AI 코파일럿 회고 작성. **ANTHROPIC_API_KEY 미설정 → stub 모드** |
 | ~~mission.html (카드잡기)~~ | 제거됨 (2026-06-08) → 301 redirect | M3에서 완전 제거 |

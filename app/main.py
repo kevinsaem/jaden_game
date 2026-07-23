@@ -67,7 +67,7 @@ def health() -> dict:
 
 
 # ---------- 라우터 등록 ----------
-from app.routers import auth, feedback, game, help, lab, market, materials, research_notes, share, wallet, work
+from app.routers import auth, companion, feedback, game, help, lab, market, materials, research_notes, share, wallet, work
 
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(game.router, prefix="/api/game", tags=["game"])
@@ -83,6 +83,7 @@ app.include_router(market.router, prefix="/api/market", tags=["market"])
 app.include_router(feedback.router, prefix="/api/feedback", tags=["feedback"])
 app.include_router(materials.router, prefix="/api/materials", tags=["materials"])
 app.include_router(help.router, prefix="/api/help", tags=["help"])
+app.include_router(companion.router, prefix="/api/game/companion", tags=["companion"])
 app.include_router(share.router, tags=["share"])  # /api/share/* + 공개 /share/r/{token}
 
 
@@ -271,6 +272,18 @@ def growth_page() -> FileResponse:
     """성장 안내 — 티어·스킨·포인트 정책을 수강생에게 소개."""
     return FileResponse(
         str(ROOT_DIR / "growth.html"),
+        headers={
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "Pragma": "no-cache", "Expires": "0",
+        },
+    )
+
+
+@app.get("/workshop.html")
+def workshop_page() -> FileResponse:
+    """내 작업실 — 조립 로봇 버디 + 성장 공간."""
+    return FileResponse(
+        str(ROOT_DIR / "workshop.html"),
         headers={
             "Cache-Control": "no-cache, no-store, must-revalidate",
             "Pragma": "no-cache", "Expires": "0",

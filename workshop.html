@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 작업실 · 케빈샘AI코딩학원</title>
+<link rel="icon" type="image/png" href="assets/favicon/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="assets/shell.css">
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+  /* ===== 내 작업실 v1 — 조립 로봇 버디 + 작업실 공간 (PC) ===== */
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard',system-ui,sans-serif}
+  a{color:inherit;text-decoration:none}
+
+  /* 헤더 (growth.html 구조 복제) */
+  .g-top{display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:14px 26px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;
+    background:rgba(7,10,16,.86);backdrop-filter:blur(10px)}
+  .g-top .left{display:flex;align-items:center;gap:26px;min-width:0}
+  .brand{display:flex;align-items:center;gap:11px}
+  .brand .mark{color:var(--cyan);font-size:18px;filter:drop-shadow(0 0 8px rgba(63,215,201,.5))}
+  .brand .name b{display:block;font-size:15.5px;font-weight:800;letter-spacing:.09em;color:var(--ink-hi);line-height:1.15}
+  .brand .name span{font-size:12px;letter-spacing:.44em;color:var(--ink-low)}
+  .gnb{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .gnb a{font-family:'Teko',sans-serif;font-size:16px;letter-spacing:.3em;padding:9px 15px;color:var(--ink-low);border-radius:3px;transition:.15s}
+  .gnb a:hover{color:var(--ink-hi);background:rgba(255,255,255,.04)}
+  .gnb a.on{color:var(--cyan);background:rgba(63,215,201,.08);box-shadow:inset 0 0 0 1px rgba(63,215,201,.25)}
+  .g-top .right{display:flex;align-items:center;gap:14px;font-size:14px;color:var(--ink-low)}
+  .g-top .right .who{color:var(--ink-hi);font-weight:700}
+  .backbtn{display:inline-flex;align-items:center;gap:7px;padding:8px 15px;border:1px solid var(--line-2);
+    border-radius:5px;font-family:'Teko',sans-serif;font-size:15.5px;letter-spacing:.24em;color:var(--ink);transition:.15s}
+  .backbtn:hover{border-color:var(--cyan);color:var(--cyan)}
+
+  .wrap{max-width:1060px;margin:0 auto;padding:34px 24px 90px}
+  .page-title{text-align:center;margin-bottom:30px}
+  .page-title .eyebrow{font-family:'Teko',sans-serif;font-size:16px;letter-spacing:.5em;color:var(--cyan);margin-bottom:8px}
+  .page-title h1{font-family:'Teko','Oswald',sans-serif;font-weight:700;font-size:clamp(30px,5vw,46px);
+    line-height:1;letter-spacing:.03em;color:var(--ink-hi);margin:0;text-transform:uppercase}
+
+  /* 2열 레이아웃: 좌 로봇 / 우 작업실 */
+  .grid{display:grid;grid-template-columns:400px 1fr;gap:24px;align-items:start}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+
+  .panel{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.015);padding:22px}
+  .panel-head{display:flex;align-items:center;gap:11px;margin-bottom:16px}
+  .panel-head .ico{width:26px;height:26px;flex:none;color:var(--cyan)}
+  .panel-head h2{font-family:'Teko','Oswald',sans-serif;font-weight:600;font-size:24px;letter-spacing:.06em;
+    color:var(--ink-hi);margin:0;text-transform:uppercase}
+  .panel-head .cnt{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--ink-low)}
+  .panel-head .cnt b{color:var(--cyan)}
+
+  /* ── ROBOT BAY ── */
+  .bay{text-align:center}
+  .nameplate{display:inline-flex;align-items:center;gap:9px;padding:8px 16px;margin:0 auto 4px;
+    border:1px solid var(--line-2);border-radius:999px;background:rgba(255,255,255,.02);cursor:pointer;transition:.15s}
+  .nameplate:hover{border-color:var(--cyan)}
+  .nameplate .rn{font-family:'Teko',sans-serif;font-size:26px;letter-spacing:.05em;color:var(--ink-hi);line-height:1}
+  .nameplate .edit{width:15px;height:15px;color:var(--ink-low)}
+  .nameplate:hover .edit{color:var(--cyan)}
+  .stage-tag{font-family:'Teko',sans-serif;font-size:15px;letter-spacing:.28em;color:var(--gold);margin-top:6px}
+
+  .stage-area{position:relative;margin:8px auto 4px;width:100%;max-width:300px}
+  .stage-floor{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);
+    width:180px;height:34px;border-radius:50%;background:radial-gradient(ellipse,rgba(63,215,201,.22),transparent 70%)}
+  .robot{width:100%;height:auto;display:block;position:relative;z-index:1}
+
+  /* 기분 상태줄 */
+  .mood-row{display:inline-flex;align-items:center;gap:10px;margin-top:6px;padding:9px 16px;
+    border-radius:999px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+  .mood-row .dot{width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+  .mood-row.m-sleepy .dot{background:var(--ink-low);box-shadow:none}
+  .mood-row .ml{font-size:14px;color:var(--ink-hi);font-weight:700}
+  .mood-row .msg{font-size:13.5px;color:var(--ink-low)}
+
+  /* 다음 부품 진행바 */
+  .prog{margin-top:18px;text-align:left}
+  .prog .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--ink-low);margin-bottom:7px}
+  .prog .lab b{color:var(--cyan);font-family:'Teko',sans-serif;font-size:16px;letter-spacing:.1em}
+  .prog .lab .rem{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--gold)}
+  .prog .track{height:9px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden}
+  .prog .fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--cyan-deep),var(--cyan));
+    box-shadow:0 0 12px rgba(63,215,201,.5);transition:width .8s ease;width:0}
+  .prog.maxed .fill{background:linear-gradient(90deg,var(--gold),#ffdf7a)}
+  .prog .maxlab{font-family:'Teko',sans-serif;font-size:15px;letter-spacing:.2em;color:var(--gold)}
+
+  /* ── MY WORKSHOP 8칸 ── */
+  .shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media(max-width:1000px){.shelf{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:560px){.shelf{grid-template-columns:repeat(2,1fr)}}
+  .obj{position:relative;border:1px solid var(--line);border-radius:11px;padding:16px 12px;
+    background:rgba(255,255,255,.012);text-align:center;min-height:132px;
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;transition:.15s}
+  .obj.on{border-color:rgba(63,215,201,.3);background:rgba(63,215,201,.045)}
+  .obj.on:hover{border-color:var(--cyan);box-shadow:0 8px 26px -14px var(--cyan)}
+  .obj .oi{width:42px;height:42px;flex:none}
+  .obj.on .oi{color:var(--cyan);filter:drop-shadow(0 0 7px rgba(63,215,201,.4))}
+  .obj.off .oi{color:var(--ink-dim);opacity:.5;filter:grayscale(1)}
+  .obj .ol{font-size:14px;font-weight:700;color:var(--ink-hi);line-height:1.25}
+  .obj.off .ol{color:var(--ink-low);font-weight:600}
+  .obj .cbadge{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--gold);
+    background:rgba(244,196,48,.1);border:1px solid rgba(244,196,48,.25);border-radius:999px;padding:2px 10px}
+  .obj .odesc{font-size:12.5px;line-height:1.5;color:var(--ink-dim)}
+  .obj .lock{position:absolute;top:9px;right:9px;width:15px;height:15px;color:var(--ink-dim)}
+
+  /* 하단 CTA */
+  .cta{display:flex;gap:12px;justify-content:center;margin-top:40px;flex-wrap:wrap}
+  .cta a{display:inline-flex;align-items:center;gap:9px;padding:14px 28px;border-radius:8px;
+    font-family:'Teko',sans-serif;font-size:19px;letter-spacing:.18em;transition:.15s}
+  .cta .primary{background:var(--cyan);color:#052421;font-weight:600}
+  .cta .primary:hover{filter:brightness(1.08);box-shadow:0 8px 26px -8px var(--cyan)}
+  .cta .ghost{border:1px solid var(--line-2);color:var(--ink)}
+  .cta .ghost:hover{border-color:var(--ink-hi);color:var(--ink-hi)}
+  .cta svg{width:18px;height:18px}
+
+  /* 이름 모달 */
+  .modal-bg{position:fixed;inset:0;background:rgba(3,5,9,.82);backdrop-filter:blur(4px);
+    display:flex;align-items:center;justify-content:center;z-index:60;padding:20px}
+  .modal{width:100%;max-width:420px;border:1px solid var(--line-2);border-radius:16px;
+    background:linear-gradient(180deg,#0d1119,#080b11);padding:30px 28px;text-align:center}
+  .modal .mtitle{font-family:'Teko',sans-serif;font-size:30px;letter-spacing:.05em;color:var(--ink-hi);text-transform:uppercase}
+  .modal .msub{font-size:14.5px;line-height:1.7;color:var(--ink-low);margin:8px 0 22px}
+  .modal input{width:100%;padding:14px 16px;font-size:17px;color:var(--ink-hi);text-align:center;
+    background:rgba(255,255,255,.04);border:1px solid var(--line-2);border-radius:9px;font-family:'Pretendard';outline:none}
+  .modal input:focus{border-color:var(--cyan)}
+  .modal .err{color:#ff8a8a;font-size:13px;margin-top:10px;min-height:16px}
+  .modal .mbtns{display:flex;gap:10px;margin-top:20px}
+  .modal button{flex:1;padding:13px;border-radius:9px;font-family:'Teko',sans-serif;font-size:18px;
+    letter-spacing:.16em;cursor:pointer;border:0;transition:.15s}
+  .modal .save{background:var(--cyan);color:#052421;font-weight:700}
+  .modal .save:hover{filter:brightness(1.08)}
+  .modal .save:disabled{opacity:.5;cursor:default}
+  .modal .cancel{background:transparent;border:1px solid var(--line-2);color:var(--ink)}
+
+  /* ===== 로봇 SVG 부품 · 무드 애니 ===== */
+  .robot .p-body{fill:var(--cyan);fill-opacity:.14;stroke:var(--cyan);stroke-width:2}
+  .robot .p-joint{fill:var(--cyan);fill-opacity:.32}
+  .robot .p-line{fill:none;stroke:var(--cyan);stroke-width:2;stroke-linecap:round}
+  .robot .p-gold{fill:var(--gold);fill-opacity:.9}
+  .robot .p-goldsoft{fill:var(--gold);fill-opacity:.22}
+  .robot .p-eye{fill:var(--cyan)}
+  .robot .p-hint{fill:none;stroke:var(--ink-low);stroke-width:2;stroke-dasharray:5 5;opacity:.4}
+  .robot .glow-ell{fill:var(--cyan);opacity:.10}
+
+  /* 코어 심장 펄스 */
+  @keyframes corepulse{0%,100%{opacity:.55;transform:scale(.9)}50%{opacity:1;transform:scale(1.1)}}
+  .robot .core-glow{transform-box:fill-box;transform-origin:center}
+  .robot.mood-normal  .core-glow{animation:corepulse 2.2s ease-in-out infinite}
+  .robot.mood-excited .core-glow{animation:corepulse .85s ease-in-out infinite}
+  .robot.mood-sleepy  .core-glow{animation:corepulse 3.4s ease-in-out infinite}
+  .robot.mood-sleepy{filter:saturate(.5) brightness(.9)}
+
+  /* 팔 흔들기 (신남) */
+  @keyframes armwave{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+  .robot .arm-r{transform-box:fill-box;transform-origin:top center}
+  .robot.mood-excited .arm-r{animation:armwave 1s ease-in-out infinite}
+
+  /* 표정 세트 토글 */
+  .robot .face-normal,.robot .face-excited,.robot .face-sleepy,.robot .zzz{display:none}
+  .robot.mood-normal  .face-normal{display:block}
+  .robot.mood-excited .face-excited{display:block}
+  .robot.mood-sleepy  .face-sleepy{display:block}
+  .robot.mood-sleepy  .zzz{display:block}
+  @keyframes zfloat{0%{opacity:0;transform:translateY(4px)}30%{opacity:.9}100%{opacity:0;transform:translateY(-10px)}}
+  .robot .zzz text{fill:var(--ink-low);font-family:'JetBrains Mono',monospace;animation:zfloat 3s ease-in-out infinite}
+  .robot .zzz text:nth-child(2){animation-delay:1s}
+  .robot .zzz text:nth-child(3){animation-delay:2s}
+
+  /* 탄생 점등 1회 */
+  @keyframes bornflash{0%{opacity:0;transform:scale(.2)}45%{opacity:1;transform:scale(1.5)}100%{opacity:.9;transform:scale(1)}}
+  .robot.just-born .core-glow{animation:bornflash 1.2s ease-out 1}
+</style>
+</head>
+<body x-data="workshopPage()" x-init="boot()">
+
+<!-- 듀오톤 SVG 아이콘 정의 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="ic-back" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="ic-arrow" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol id="ic-edit" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-opacity=".26" d="M4 20h16v1H4z"/>
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14.5 4.5l4 4L8 19l-4.5 1L4.5 15.5z"/></symbol>
+  <symbol id="ic-bot" viewBox="0 0 24 24">
+    <rect x="5" y="8" width="14" height="11" rx="3" fill="currentColor" fill-opacity=".26"/>
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 4v3M8 3v1M16 3v1"/>
+    <circle cx="9.5" cy="13" r="1.4" fill="currentColor"/><circle cx="14.5" cy="13" r="1.4" fill="currentColor"/></symbol>
+  <symbol id="ic-grid" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="8" height="8" rx="2" fill="currentColor" fill-opacity=".26"/>
+    <rect x="13" y="3" width="8" height="8" rx="2" fill="currentColor"/>
+    <rect x="3" y="13" width="8" height="8" rx="2" fill="currentColor"/>
+    <rect x="13" y="13" width="8" height="8" rx="2" fill="currentColor" fill-opacity=".26"/></symbol>
+  <symbol id="ic-lock" viewBox="0 0 24 24">
+    <rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor" fill-opacity=".3"/>
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+
+  <!-- 오브제 아이콘 (icon 키 → 심볼) : 전부 듀오톤 -->
+  <symbol id="obj-flag" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-opacity=".28" d="M6 3v6l11-2.5L6 3z" transform="translate(0 1)"/>
+    <path fill="currentColor" d="M6 3 17 5.5 6 8V3z"/>
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 3v18"/></symbol>
+  <symbol id="obj-star" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="10" fill="currentColor" fill-opacity=".2"/>
+    <path fill="currentColor" d="m12 5 1.9 4.3 4.6.5-3.5 3 1 4.5L12 18.8 8 19.8l1-4.5-3.5-3 4.6-.5L12 5z"/></symbol>
+  <symbol id="obj-medal" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-opacity=".28" d="M8 2h8l-3 8H11L8 2z"/>
+    <circle cx="12" cy="15" r="6" fill="currentColor" fill-opacity=".2"/>
+    <circle cx="12" cy="15" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path fill="currentColor" d="m12 11 1.2 2.5 2.8.3-2.1 1.9.6 2.7L12 17.9l-2.5 1.5.6-2.7-2.1-1.9 2.8-.3L12 11z"/></symbol>
+  <symbol id="obj-trophy" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-opacity=".28" d="M6 4h12v3a6 6 0 0 1-12 0V4z"/>
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 5H3v2a3 3 0 0 0 3 3M18 5h3v2a3 3 0 0 1-3 3M9 20h6M12 16v4"/>
+    <path fill="currentColor" d="M9 16h6l-1 2h-4z"/></symbol>
+  <symbol id="obj-spark" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-opacity=".28" d="M12 2c.6 4.4 2.6 6.4 7 7-4.4.6-6.4 2.6-7 7-.6-4.4-2.6-6.4-7-7 4.4-.6 6.4-2.6 7-7z"/>
+    <path fill="currentColor" d="M18.5 13c.3 2 1.2 2.9 3.2 3.2-2 .3-2.9 1.2-3.2 3.2-.3-2-1.2-2.9-3.2-3.2 2-.3 2.9-1.2 3.2-3.2z"/></symbol>
+  <symbol id="obj-book" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-opacity=".28" d="M4 4h7v16H6a2 2 0 0 1-2-2V4z"/>
+    <path fill="currentColor" fill-opacity=".16" d="M20 4h-7v16h5a2 2 0 0 0 2-2V4z"/>
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 5v15M4 4h7M20 4h-7"/></symbol>
+  <symbol id="obj-heart" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-opacity=".28" d="M12 21C6 16.5 3 13.4 3 9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 2.5C21 13.4 18 16.5 12 21z"/>
+    <path fill="currentColor" d="M12 8.5A3 3 0 0 0 6.5 10c0 1.9 1.6 3.7 5.5 6.7V8.5z"/></symbol>
+  <symbol id="obj-bolt" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-opacity=".28" d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/>
+    <path fill="currentColor" d="M13 2 8.5 12H12l-1 6 6-8h-4l0 0 1-8z" transform="translate(1 0)"/></symbol>
+  <symbol id="obj-cube" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-opacity=".28" d="M12 2 3 7v10l9 5 9-5V7l-9-5z"/>
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 2 3 7l9 5 9-5-9-5zM12 12v10"/></symbol>
+</defs></svg>
+
+<!-- 헤더 -->
+<header class="g-top">
+  <div class="left">
+    <a href="/lobby.html" class="brand">
+      <span class="mark">◈</span>
+      <div class="name"><b>케빈샘AI코딩학원</b><span>KEVINSAEM · THE GAME</span></div>
+    </a>
+    <nav class="gnb">
+      <a href="/lobby.html">로비</a>
+      <a href="/plaza.html">메이커 광장</a>
+      <a href="/lab.html">나의 연구실</a>
+      <a href="/market.html">마켓</a>
+      <a href="/inventory.html">가방</a>
+      <a href="/growth.html">성장 안내</a>
+      <a href="/workshop.html" class="on">내 작업실</a>
+    </nav>
+  </div>
+  <div class="right">
+    <span x-show="user.name" style="display:none">안녕, <span class="who" x-text="user.nickname || user.name"></span></span>
+    <a href="/lobby.html" class="backbtn"><svg width="14" height="14"><use href="#ic-back"/></svg> 로비</a>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="page-title">
+    <div class="eyebrow">MY WORKSHOP</div>
+    <h1>내 작업실</h1>
+  </div>
+
+  <div x-show="loadError" x-cloak style="margin:40px auto;max-width:520px;text-align:center;padding:28px 24px;border:1px solid var(--line-2);border-radius:12px;color:var(--ink)">
+    <div style="font-size:16px;line-height:1.7">작업실을 불러오지 못했어요.<br>잠시 후 새로고침 해주세요.</div>
+    <button @click="location.reload()" style="margin-top:16px;padding:10px 22px;border-radius:7px;border:1px solid var(--cyan);background:transparent;color:var(--cyan);font-family:'Teko',sans-serif;font-size:16px;letter-spacing:.18em;cursor:pointer">다시 시도</button>
+  </div>
+
+  <div class="grid" x-show="!loadError">
+
+    <!-- ── 좌: ROBOT BAY ── -->
+    <div class="panel bay">
+      <div class="panel-head">
+        <svg class="ico"><use href="#ic-bot"/></svg>
+        <h2>ROBOT BAY</h2>
+      </div>
+
+      <!-- 이름표 (클릭 → 재작명) -->
+      <div class="nameplate" @click="openRename()" x-show="robot.name">
+        <span class="rn" x-text="robot.name || '이름 없음'"></span>
+        <svg class="edit"><use href="#ic-edit"/></svg>
+      </div>
+      <div class="stage-tag" x-text="robot.stage_label || ''"></div>
+
+      <!-- 로봇 무대 -->
+      <div class="stage-area">
+        <div class="stage-floor"></div>
+        <!-- 로봇 SVG: 부품 그룹 9개 -->
+        <svg class="robot" id="robot" viewBox="0 0 200 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+
+          <!-- 1) part-glow : 전신 발광 (제일 뒤) -->
+          <g id="part-glow"><ellipse class="glow-ell" cx="100" cy="140" rx="92" ry="118"/>
+            <ellipse class="glow-ell" cx="100" cy="140" rx="60" ry="90" style="opacity:.14"/></g>
+
+          <!-- 2) part-wing : 등 뒤 윙 (몸통 뒤) -->
+          <g id="part-wing">
+            <path class="p-goldsoft" d="M60 96 L18 78 L30 132 L62 150 Z"/>
+            <path class="p-goldsoft" d="M140 96 L182 78 L170 132 L138 150 Z"/>
+            <path class="p-line" style="stroke:var(--gold)" d="M60 96 L18 78 L30 132 L62 150"/>
+            <path class="p-line" style="stroke:var(--gold)" d="M140 96 L182 78 L170 132 L138 150"/>
+          </g>
+
+          <!-- 3) part-next-hint : 다음 부품 예고 (점선 실루엣, 자식 1개만 표시) -->
+          <g id="part-next-hint">
+            <path id="hint-arms" class="p-hint" d="M66 100 h-26 v58 h20 v-58 M134 100 h26 v58 h-20"/>
+            <path id="hint-legs" class="p-hint" d="M78 172 v66 h18 v-66 M104 172 v66 h18 v-66"/>
+            <rect id="hint-head" class="p-hint" x="68" y="30" width="64" height="52" rx="12"/>
+            <path id="hint-antenna" class="p-hint" d="M100 30 V12"/>
+            <path id="hint-panel" class="p-hint" d="M82 150 h36 M82 158 h36"/>
+            <ellipse id="hint-wing" class="p-hint" cx="100" cy="120" rx="82" ry="40"/>
+            <ellipse id="hint-glow" class="p-hint" cx="100" cy="140" rx="90" ry="112"/>
+          </g>
+
+          <!-- 4) part-antenna : 머리 위 안테나 -->
+          <g id="part-antenna">
+            <path class="p-line" d="M100 30 V14"/>
+            <circle cx="100" cy="10" r="5" class="p-gold"/>
+            <circle cx="100" cy="10" r="5" fill="none" stroke="var(--gold)" stroke-width="1.5"/>
+          </g>
+
+          <!-- 5) part-head : 머리 (표정 mood별) -->
+          <g id="part-head">
+            <rect x="68" y="30" width="64" height="52" rx="13" class="p-body"/>
+            <rect x="76" y="42" width="48" height="28" rx="8" fill="#050810" stroke="var(--cyan)" stroke-width="1.5" stroke-opacity=".5"/>
+            <!-- 기본(normal): 동그란 눈 + 일자 입 -->
+            <g class="face-normal">
+              <circle cx="88" cy="56" r="4" class="p-eye"/><circle cx="112" cy="56" r="4" class="p-eye"/>
+              <path class="p-line" d="M92 66 h16"/>
+            </g>
+            <!-- 신남(excited): 웃는 눈(^) + 벌린 웃음 -->
+            <g class="face-excited">
+              <path class="p-line" style="stroke-width:3" d="M84 57 l4-5 4 5"/>
+              <path class="p-line" style="stroke-width:3" d="M108 57 l4-5 4 5"/>
+              <path class="p-line" style="stroke-width:3" d="M92 63 q8 8 16 0"/>
+            </g>
+            <!-- 졸림(sleepy): 감은 눈(—) + 작은 입 -->
+            <g class="face-sleepy">
+              <path class="p-line" d="M84 56 h8M108 56 h8"/>
+              <circle cx="100" cy="66" r="2.4" class="p-eye" fill-opacity=".7"/>
+            </g>
+            <!-- 볼 라이트 -->
+            <circle cx="74" cy="60" r="2" class="p-gold"/><circle cx="126" cy="60" r="2" class="p-gold"/>
+          </g>
+
+          <!-- 6) part-arms : 양팔 (어깨 아래) -->
+          <g id="part-arms">
+            <circle cx="66" cy="100" r="8" class="p-joint"/>
+            <circle cx="134" cy="100" r="8" class="p-joint"/>
+            <rect class="p-body arm-l" x="40" y="98" width="20" height="60" rx="10"/>
+            <rect class="p-body arm-r" x="140" y="98" width="20" height="60" rx="10"/>
+            <circle cx="50" cy="162" r="7" class="p-body"/>
+            <circle cx="150" cy="162" r="7" class="p-body"/>
+          </g>
+
+          <!-- 7) part-legs : 양다리 (몸통 아래) -->
+          <g id="part-legs">
+            <circle cx="87" cy="172" r="7" class="p-joint"/>
+            <circle cx="113" cy="172" r="7" class="p-joint"/>
+            <rect class="p-body" x="78" y="172" width="18" height="66" rx="8"/>
+            <rect class="p-body" x="104" y="172" width="18" height="66" rx="8"/>
+            <rect class="p-body" x="72" y="234" width="28" height="12" rx="5"/>
+            <rect class="p-body" x="100" y="234" width="28" height="12" rx="5"/>
+          </g>
+
+          <!-- 8) part-panel : 디테일 라이트 (가슴 하단) -->
+          <g id="part-panel">
+            <rect x="82" y="148" width="36" height="4" rx="2" class="p-gold"/>
+            <rect x="82" y="156" width="24" height="4" rx="2" class="p-goldsoft"/>
+            <circle cx="112" cy="158" r="3" class="p-gold"/>
+            <path class="p-line" style="stroke:var(--gold);stroke-opacity:.6" d="M76 140 h48"/>
+          </g>
+
+          <!-- 9) part-core : 몸통 + 심장 코어 (항상 표시) -->
+          <g id="part-core">
+            <rect x="66" y="88" width="68" height="86" rx="16" class="p-body"/>
+            <path class="p-line" d="M100 88 V96 M74 174 h52" style="stroke-opacity:.5"/>
+            <circle cx="100" cy="124" r="17" fill="#050810" stroke="var(--gold)" stroke-width="2"/>
+            <circle class="core-glow" cx="100" cy="124" r="11" fill="var(--gold)" fill-opacity=".9"/>
+            <circle class="core-glow" cx="100" cy="124" r="20" fill="var(--gold)" fill-opacity=".18"/>
+          </g>
+
+          <!-- Zzz (졸림 전용) -->
+          <g class="zzz">
+            <text x="140" y="48" font-size="12">z</text>
+            <text x="150" y="38" font-size="15">Z</text>
+            <text x="162" y="26" font-size="18">Z</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- 기분 상태줄 -->
+      <div class="mood-row" :class="'m-'+(robot.mood||'normal')">
+        <span class="dot"></span>
+        <span class="ml" x-text="robot.mood_label || '준비 완료'"></span>
+        <span class="msg" x-text="moodMsg()"></span>
+      </div>
+
+      <!-- 다음 부품 진행바 -->
+      <div class="prog" :class="{maxed: !nextStage}">
+        <template x-if="nextStage">
+          <div>
+            <div class="lab">
+              <span>다음 부품 · <b x-text="nextStage.label"></b></span>
+              <span class="rem"><span x-text="fmt(nextStage.to_next_p)"></span>P 남음</span>
+            </div>
+            <div class="track"><div class="fill" :style="'width:'+progPct()+'%'"></div></div>
+          </div>
+        </template>
+        <template x-if="!nextStage">
+          <div>
+            <div class="lab"><span class="maxlab">완전체 · 모든 부품 장착</span></div>
+            <div class="track"><div class="fill" style="width:100%"></div></div>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <!-- ── 우: MY WORKSHOP 8칸 ── -->
+    <div class="panel">
+      <div class="panel-head">
+        <svg class="ico"><use href="#ic-grid"/></svg>
+        <h2>MY WORKSHOP</h2>
+        <span class="cnt"><b x-text="space.unlocked_count || 0"></b> / <span x-text="space.total_count || 8"></span></span>
+      </div>
+
+      <div class="shelf">
+        <template x-for="o in space.objects" :key="o.key">
+          <div class="obj" :class="o.unlocked ? 'on' : 'off'">
+            <svg class="lock" x-show="!o.unlocked"><use href="#ic-lock"/></svg>
+            <svg class="oi"><use :href="'#obj-'+objIcon(o.icon)"/></svg>
+            <div class="ol" x-text="o.label"></div>
+            <div class="cbadge" x-show="o.unlocked && o.count > 1" x-text="'×'+o.count"></div>
+            <div class="odesc" x-show="!o.unlocked" x-text="o.desc"></div>
+          </div>
+        </template>
+      </div>
+      <div x-show="!space.objects || !space.objects.length" style="text-align:center;color:var(--ink-low);padding:30px;font-size:15px">
+        아직 작업실을 채울 오브제가 없어요. 미션을 시작하면 하나씩 열려요.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 하단 CTA -->
+  <div class="cta">
+    <a href="/lobby.html" class="primary"><svg><use href="#ic-arrow"/></svg> 오늘 미션 하러 가기</a>
+    <a href="/growth.html" class="ghost">성장 안내 보기</a>
+  </div>
+
+</div>
+
+<!-- 탄생/재작명 모달 -->
+<div class="modal-bg" x-show="nameModal" x-cloak style="display:none">
+  <div class="modal" @click.outside="if(robot.name) nameModal=false">
+    <div class="mtitle" x-text="renameMode ? '이름 바꾸기' : '버디가 태어났어요!'"></div>
+    <div class="msub" x-text="renameMode ? '작업실 버디의 새 이름을 지어주세요.' : '작업실에 함께할 조립 로봇 버디예요.\n이름을 지어주면 코어에 불이 들어와요.'"></div>
+    <input type="text" x-model="nameInput" maxlength="12" placeholder="예: 볼트" @keydown.enter="saveName()" x-ref="nameInput">
+    <div class="err" x-text="nameErr"></div>
+    <div class="mbtns">
+      <button class="cancel" x-show="renameMode" @click="nameModal=false">취소</button>
+      <button class="save" @click="saveName()" :disabled="saving || !nameInput.trim()" x-text="saving ? '저장 중…' : '이 이름으로'"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+// [style] x-cloak
+document.head.insertAdjacentHTML('beforeend','<style>[x-cloak]{display:none!important}</style>');
+
+// 오브제 icon 키 → 심볼 매핑 (없으면 cube 폴백)
+const OBJ_ICONS = ['flag','star','medal','trophy','spark','book','heart','bolt','cube'];
+// 부품 조립 순서(다음 부품 예고에 사용)
+const PART_ORDER = ['core','arms','legs','head','antenna','panel','glow','wing'];
+
+function workshopPage(){
+  return {
+    user:{}, robot:{}, nextStage:null, lifetimeP:0, space:{objects:[]},
+    nameModal:false, renameMode:false, nameInput:'', nameErr:'', saving:false, _justBorn:false,
+    loadError:false,
+
+    async api(path, opts={}){
+      const res = await fetch(path, {
+        method: opts.method || 'GET',
+        credentials: 'same-origin',
+        headers: opts.body ? {'Content-Type':'application/json'} : undefined,
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+      });
+      if(!res.ok){ const err = new Error('http '+res.status); err.status = res.status; throw err; }
+      return res.json();
+    },
+
+    fmt(n){ return (n||0).toLocaleString('ko-KR'); },
+    objIcon(k){ return OBJ_ICONS.includes(k) ? k : 'cube'; },
+
+    async boot(){
+      try{ this.user = await this.api('/api/auth/me'); }catch(e){ /* 미로그인 표시만 생략 */ }
+      let data;
+      try{
+        data = await this.api('/api/game/companion');
+      }catch(e){
+        if(e.status === 401){ location.href='/'; return; }   // 로그인 필요 → 이동
+        this.loadError = true;                               // 오류 시 가짜 데이터 금지 — 정직한 오류 상태
+        return;
+      }
+      this.applyData(data);
+      if(!this.robot.name){ this.renameMode=false; this._justBorn=true; this.$nextTick(()=>this.openModal()); }
+    },
+
+    applyData(d){
+      this.robot = d.robot || {};
+      this.nextStage = d.next_stage || null;
+      this.lifetimeP = d.lifetime_p || 0;
+      this.space = d.space || {objects:[]};
+      this.$nextTick(()=> this.paintRobot());
+    },
+
+    // 로봇 SVG 부품 show/hide + mood 클래스 + 다음부품 예고
+    paintRobot(){
+      const svg = document.getElementById('robot');
+      if(!svg) return;
+      const on = new Set(this.robot.parts_on || ['core']);
+      PART_ORDER.forEach(p=>{
+        const g = document.getElementById('part-'+p);
+        if(g) g.style.display = on.has(p) ? '' : 'none';
+      });
+      // mood 클래스
+      svg.classList.remove('mood-normal','mood-excited','mood-sleepy');
+      svg.classList.add('mood-'+(this.robot.mood || 'normal'));
+      // 다음 부품 예고: parts_on 에 없는 첫 부품 하나만 점선
+      const hintWrap = document.getElementById('part-next-hint');
+      const nextPart = this.nextStage ? PART_ORDER.find(p=>!on.has(p)) : null;
+      if(hintWrap){
+        hintWrap.querySelectorAll('[id^="hint-"]').forEach(el=> el.style.display='none');
+        if(nextPart){
+          hintWrap.style.display='';
+          const h = document.getElementById('hint-'+nextPart);
+          if(h) h.style.display='';
+        }else{ hintWrap.style.display='none'; }
+      }
+      // 탄생 점등 1회
+      if(this._justBorn && this.robot.name){
+        svg.classList.add('just-born');
+        setTimeout(()=> svg.classList.remove('just-born'), 1300);
+        this._justBorn = false;
+      }
+    },
+
+    // 진행바: (평생P - 현재단계 최소P) / (다음단계 최소P - 현재단계 최소P)
+    progPct(){
+      if(!this.nextStage) return 100;
+      const base = this.robot.stage_min_p || 0;
+      const span = (this.nextStage.min_p || 0) - base;
+      if(span <= 0) return 100;
+      const pct = ((this.lifetimeP - base) / span) * 100;
+      return Math.max(4, Math.min(100, Math.round(pct)));
+    },
+
+    // 기분 메시지 (정직성: sleepy도 부정문구 금지)
+    moodMsg(){
+      const m = this.robot.mood;
+      if(m === 'excited') return '오늘도 함께라 신나요!';
+      if(m === 'sleepy')  return '오랜만이야! 미션 하나면 다시 깨어나요';
+      return '언제든 함께 만들 준비 완료';
+    },
+
+    openModal(){
+      this.nameErr=''; this.nameModal=true;
+      this.$nextTick(()=> this.$refs.nameInput && this.$refs.nameInput.focus());
+    },
+    openRename(){ this.renameMode=true; this.nameInput = this.robot.name || ''; this.openModal(); },
+
+    async saveName(){
+      const name = this.nameInput.trim();
+      if(!name){ this.nameErr='이름을 입력해 주세요'; return; }
+      if(this.saving) return;
+      this.saving=true; this.nameErr='';
+      try{
+        const wasBorn = !this.robot.name && !this.renameMode;
+        let r;
+        try{
+          r = await this.api('/api/game/companion/name', {method:'POST', body:{name}});
+        }catch(e){
+          if(e.status === 401){ location.href='/'; return; }
+          throw e;   // 저장 실패 시 성공한 척 금지 — 아래 catch가 오류 안내
+        }
+        this.robot.name = r.name || name;
+        if(r.born_at) this.robot.born_at = r.born_at;
+        this.nameModal=false;
+        if(wasBorn){ this._justBorn=true; this.paintRobot(); }
+      }catch(e){
+        this.nameErr='저장에 실패했어요. 잠시 후 다시 시도해 주세요';
+      }finally{ this.saving=false; }
+    },
+  };
+}
+</script>
+</body>
+</html>
