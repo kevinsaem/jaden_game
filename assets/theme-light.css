@@ -1,0 +1,28 @@
+/* ============================================================
+   theme-light.css — 라이트 뉴트럴(B) 공용 테마
+   콘텐츠 페이지(작업실·마켓·가방·성장안내·연구실·메이커광장)에서
+   shell.css / app.css **뒤에** 링크해 다크 토큰을 밝은 톤으로 덮는다.
+   로비(3D 시네마틱)는 다크 유지 — 이 파일 링크하지 않음.
+   ============================================================ */
+:root{
+  /* 배경·면 */
+  --bg:#EEF1F6; --bg-2:#E6EAF1;
+  --panel:#FFFFFF; --panel2:#F7FAFC;
+  --card:#FFFFFF; --surface:#FFFFFF;
+
+  /* 글자 */
+  --ink-hi:#1B2029; --ink:#2A2F3A; --ink-low:#828C9C; --ink-dim:#9BA3B2;
+
+  /* 선 */
+  --line:#E4E8EF; --line-2:#D4DBE5; --line-3:#C9D1DD; --line-soft:#EDF0F5;
+
+  /* 포인트 — 민트(메인) + 앰버(보조) */
+  --cyan:#2FA99A; --cyan-soft:#5FC7B8; --cyan-deep:#268C7F;
+  --gold:#BE8329; --gold-ink:#BE8329;
+  --accent:#2FA99A; --accent-2:#268C7F;
+  --brand-glow:#2FA99A; --brand-1:#2FA99A; --brand-2:#268C7F;
+
+  /* 상태 */
+  --danger:#E0574C; --warn:#D98A2E;
+}
+body{background:var(--bg);color:var(--ink)}

@@ -13,29 +13,29 @@
 <style>
 *{box-sizing:border-box}
 html,body{min-height:100%}
-body{background:linear-gradient(180deg, #070a10 0%, #0a0d14 100%); color:#C8D0E0; font-family:'Pretendard',sans-serif;}
+body{background:linear-gradient(180deg, #EEF1F6 0%, #E6EAF1 100%); color:#2A2F3A; font-family:'Pretendard',sans-serif;}
 
 .l-top{
   display:flex; align-items:center; justify-content:space-between;
   padding:18px clamp(24px,3vw,52px); max-width:1700px; margin:0 auto;
-  border-bottom:1px solid rgba(255,255,255,.08);
-  background:rgba(7,10,16,.78); backdrop-filter:blur(8px);
+  border-bottom:1px solid #E4E8EF;
+  background:rgba(255,255,255,.88); backdrop-filter:blur(8px);
   position:sticky; top:0; z-index:50;
 }
 .l-top .brand{display:flex;align-items:center;gap:14px;text-decoration:none}
-.l-top .brand .mark{width:42px;height:46px;display:grid;place-items:center;background:linear-gradient(135deg,#13161f,#070a10);border:1px solid rgba(63,215,201,.3);color:#3FD7C9;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font-weight:800;font-size:16px}
-.l-top .brand .name b{font-size:16px;letter-spacing:.1em;color:#fff;display:block;font-weight:800}
-.l-top .brand .name span{font-size:12px;letter-spacing:.46em;color:#9aa3b3}
+.l-top .brand .mark{width:42px;height:46px;display:grid;place-items:center;background:linear-gradient(135deg,#EAF7F4,#D6EFEA);border:1px solid rgba(47,169,154,.4);color:#2FA99A;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font-weight:800;font-size:16px}
+.l-top .brand .name b{font-size:16px;letter-spacing:.1em;color:#1B2029;display:block;font-weight:800}
+.l-top .brand .name span{font-size:12px;letter-spacing:.46em;color:#828C9C}
 .l-top{flex-wrap:wrap;gap:12px}
 .l-left{display:flex;align-items:center;gap:22px;min-width:0;flex-wrap:wrap}
 .gnb{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-.gnb a{font-family:'Teko',sans-serif;font-size:15.5px;letter-spacing:.26em;padding:8px 13px;color:#8B92A8;border-radius:3px;text-decoration:none;transition:color .15s,background .15s;white-space:nowrap}
-.gnb a:hover{color:#fff;background:rgba(255,255,255,.05)}
-.gnb a.on{color:#3FD7C9;background:rgba(63,215,201,.08);box-shadow:inset 0 0 0 1px rgba(63,215,201,.25)}
+.gnb a{font-family:'Teko',sans-serif;font-size:15.5px;letter-spacing:.26em;padding:8px 13px;color:#828C9C;border-radius:3px;text-decoration:none;transition:color .15s,background .15s;white-space:nowrap}
+.gnb a:hover{color:#1B2029;background:rgba(0,0,0,.045)}
+.gnb a.on{color:#2FA99A;background:rgba(47,169,154,.10);box-shadow:inset 0 0 0 1px rgba(47,169,154,.32)}
 .l-top .balance{
   display:inline-flex; align-items:center; gap:8px;
-  padding:9px 16px; border:1px solid rgba(255,125,160,.4); background:rgba(255,125,160,.10);
-  border-radius:3px; color:#FF7DA0;
+  padding:9px 16px; border:1px solid rgba(206,68,119,.35); background:rgba(255,125,160,.14);
+  border-radius:3px; color:#CE4477;
   font-family:'JetBrains Mono',monospace; font-weight:700;
 }
 .l-top .balance .lab{font-size:13px; letter-spacing:.18em; opacity:.7}
@@ -44,20 +44,20 @@ body{background:linear-gradient(180deg, #070a10 0%, #0a0d14 100%); color:#C8D0E0
 .back-link{
   display:inline-flex; align-items:center; gap:6px;
   font-family:'JetBrains Mono',monospace; font-size:13px; letter-spacing:.16em;
-  color:#9aa3b3; text-decoration:none; margin-bottom:16px;
+  color:#828C9C; text-decoration:none; margin-bottom:16px;
 }
 .back-link::before{content:"◀"; font-size:12px}
-.back-link:hover{color:#3FD7C9}
+.back-link:hover{color:#2FA99A}
 
 .wrap{max-width:1200px; margin:0 auto; padding:32px clamp(20px,3vw,52px) 60px}
 
 .hero{
-  background:linear-gradient(135deg, rgba(63,215,201,.10), rgba(244,196,48,.06));
-  border:1px solid rgba(63,215,201,.25); border-radius:6px;
+  background:linear-gradient(135deg, rgba(47,169,154,.10), rgba(190,131,41,.07));
+  border:1px solid rgba(47,169,154,.28); border-radius:6px;
   padding:24px 28px; margin-bottom:20px; position:relative; overflow:hidden;
 }
-.hero .ttl{font-family:'Teko',sans-serif; font-size:39px; letter-spacing:.12em; color:#fff; margin-bottom:6px; line-height:1}
-.hero .sub{font-size:15px; color:#9aa3b3}
+.hero .ttl{font-family:'Teko',sans-serif; font-size:39px; letter-spacing:.12em; color:#1B2029; margin-bottom:6px; line-height:1}
+.hero .sub{font-size:15px; color:#828C9C}
 
 /* 핫딜 배너 */
 .hot-deal{
@@ -84,18 +84,18 @@ body{background:linear-gradient(180deg, #070a10 0%, #0a0d14 100%); color:#C8D0E0
 /* 탭 */
 .tabs{
   display:flex; gap:6px; margin-bottom:18px;
-  border-bottom:1px solid rgba(255,255,255,.08);
+  border-bottom:1px solid #E4E8EF;
 }
 .tabs button{
   background:transparent; border:0;
   padding:12px 22px;
   font-family:'Teko',sans-serif; font-size:16px; letter-spacing:.22em;
-  color:#9aa3b3; cursor:pointer;
+  color:#828C9C; cursor:pointer;
   border-bottom:2px solid transparent;
   transition:color .15s, border-color .15s;
 }
-.tabs button.on{ color:#3FD7C9; border-bottom-color:#3FD7C9 }
-.tabs button:hover{ color:#fff }
+.tabs button.on{ color:#2FA99A; border-bottom-color:#2FA99A }
+.tabs button:hover{ color:#1B2029 }
 .tabs button .cnt{font-family:'JetBrains Mono',monospace; font-size:13px; opacity:.5; margin-left:6px}
 
 /* 그리드 */
@@ -106,13 +106,14 @@ body{background:linear-gradient(180deg, #070a10 0%, #0a0d14 100%); color:#C8D0E0
 }
 .item-card{
   position:relative;
-  background:linear-gradient(165deg, rgba(18,24,32,.85), rgba(8,12,18,.95));
-  border:1px solid rgba(255,255,255,.08); border-radius:6px;
+  background:#fff;
+  border:1px solid #E4E8EF; border-radius:6px;
+  box-shadow:0 10px 28px -20px rgba(30,42,66,.35);
   padding:20px 18px; cursor:pointer;
   transition: transform .15s, border-color .15s, box-shadow .15s;
   display:flex; flex-direction:column;
 }
-.item-card:hover{ transform:translateY(-3px); border-color:rgba(63,215,201,.5); box-shadow:0 8px 22px rgba(0,0,0,.4) }
+.item-card:hover{ transform:translateY(-3px); border-color:rgba(47,169,154,.5); box-shadow:0 12px 30px -18px rgba(30,42,66,.45) }
 .item-card .emoji .thumb-img, .pmod .emoji .thumb-img{
   width:72px; height:72px; object-fit:cover; border-radius:14px;
   display:inline-block; vertical-align:middle;
@@ -120,42 +121,42 @@ body{background:linear-gradient(180deg, #070a10 0%, #0a0d14 100%); color:#C8D0E0
 .pmod .emoji .thumb-img{ width:96px; height:96px }
 .item-card .emoji{
   font-size:52px; text-align:center; padding:18px 0;
-  background:rgba(255,255,255,.03); border-radius:5px; margin-bottom:14px;
-  border:1px dashed rgba(255,255,255,.08);
+  background:#F4F6F9; border-radius:5px; margin-bottom:14px;
+  border:1px dashed #E4E8EF;
 }
 .item-card .ttl{
-  font-size:15.5px; font-weight:700; color:#fff;
+  font-size:15.5px; font-weight:700; color:#1B2029;
   line-height:1.35;
   margin-bottom:5px;
   display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden;
 }
 .item-card .desc{
-  font-size:13px; color:#9aa3b3; line-height:1.5;
+  font-size:13px; color:#828C9C; line-height:1.5;
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
   min-height:34px;
 }
 .item-card .row{
   display:flex; align-items:center; justify-content:space-between;
-  margin-top:12px; padding-top:10px; border-top:1px dashed rgba(255,255,255,.08);
+  margin-top:12px; padding-top:10px; border-top:1px dashed #E4E8EF;
 }
 .item-card .price{
   font-family:'JetBrains Mono',monospace; font-weight:800; font-size:20px;
-  color:#FF7DA0;
+  color:#CE4477;
 }
 .item-card .price .old{
-  font-size:13px; color:#6b727f; text-decoration:line-through; margin-right:4px;
+  font-size:13px; color:#9BA3B2; text-decoration:line-through; margin-right:4px;
   font-weight:500;
 }
 .item-card .buy{
   font-family:'Teko',sans-serif; font-size:15px; letter-spacing:.22em;
-  padding:7px 13px; background:rgba(63,215,201,.12); color:#3FD7C9;
-  border:1px solid rgba(63,215,201,.5); border-radius:3px; cursor:pointer;
+  padding:7px 13px; background:rgba(47,169,154,.12); color:#268C7F;
+  border:1px solid rgba(47,169,154,.45); border-radius:3px; cursor:pointer;
   transition: background .15s;
 }
-.item-card .buy:hover{ background:rgba(63,215,201,.25); color:#fff }
-.item-card.cant .buy{ background:rgba(255,255,255,.04); color:#6b727f; border-color:rgba(255,255,255,.08); cursor:not-allowed }
-.item-card.owned .buy{ background:rgba(95,224,138,.10); color:#5FE08A; border-color:rgba(95,224,138,.4); cursor:default }
-.item-card.sold .buy{ background:rgba(196,85,128,.10); color:#C45580; border-color:rgba(196,85,128,.4); cursor:not-allowed }
+.item-card .buy:hover{ background:rgba(47,169,154,.20); color:#1B2029 }
+.item-card.cant .buy{ background:#EFF2F7; color:#9BA3B2; border-color:#E4E8EF; cursor:not-allowed }
+.item-card.owned .buy{ background:rgba(46,169,120,.12); color:#2E9A6E; border-color:rgba(46,169,120,.4); cursor:default }
+.item-card.sold .buy{ background:rgba(196,85,128,.10); color:#B23A63; border-color:rgba(196,85,128,.4); cursor:not-allowed }
 
 .item-card .chip{
   position:absolute; top:10px; left:10px;
@@ -163,45 +164,46 @@ body{background:linear-gradient(180deg, #070a10 0%, #0a0d14 100%); color:#C8D0E0
   padding:3px 8px; border-radius:2px; font-weight:700;
 }
 .item-card .chip.hot{ background:#F4C430; color:#1F1F23 }
-.item-card .chip.limited{ background:rgba(177,155,255,.20); color:#B19BFF; border:1px solid rgba(177,155,255,.4) }
-.item-card .chip.cat-digital{ background:rgba(63,215,201,.18); color:#3FD7C9 }
-.item-card .chip.cat-reward{ background:rgba(244,196,48,.18); color:#F4C430 }
-.item-card .chip.cat-booster{ background:rgba(255,125,160,.18); color:#FF7DA0 }
+.item-card .chip.limited{ background:rgba(122,95,208,.14); color:#7A5FD0; border:1px solid rgba(122,95,208,.35) }
+.item-card .chip.cat-digital{ background:rgba(47,169,154,.16); color:#268C7F }
+.item-card .chip.cat-reward{ background:rgba(190,131,41,.15); color:#A06E1E }
+.item-card .chip.cat-booster{ background:rgba(206,68,119,.14); color:#CE4477 }
 .item-card .stock-warn{
   position:absolute; top:10px; right:10px;
   font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:.06em;
-  padding:3px 7px; background:rgba(255,125,160,.18); color:#FF7DA0; border-radius:2px;
+  padding:3px 7px; background:rgba(206,68,119,.14); color:#CE4477; border-radius:2px;
 }
 
 /* 빈 상태 */
-.empty{padding:60px 20px; text-align:center; color:#6b727f}
+.empty{padding:60px 20px; text-align:center; color:#9BA3B2}
 .empty .glyph{font-size:42px; opacity:.4; margin-bottom:10px}
 
 /* 구매 모달 */
 .pmod-bg{
-  position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:100;
+  position:fixed; inset:0; background:rgba(28,36,52,.5); z-index:100;
   display:flex; align-items:center; justify-content:center; padding:20px;
 }
 .pmod{
-  background:linear-gradient(165deg, #13161f, #070a10);
-  border:1px solid rgba(63,215,201,.4); border-radius:8px;
+  background:#fff;
+  border:1px solid #E4E8EF; border-radius:8px;
+  box-shadow:0 20px 50px -24px rgba(30,42,66,.5);
   padding:32px 28px; max-width:440px; width:100%;
   position:relative;
   animation: tin .25s cubic-bezier(.2,.8,.2,1);
 }
 @keyframes tin{from{opacity:0; transform:translateY(12px) scale(.95)}to{opacity:1; transform:none}}
-.pmod .close{position:absolute; top:14px; right:18px; background:none; border:0; color:#9aa3b3; font-size:22px; cursor:pointer}
-.pmod .close:hover{color:#fff}
+.pmod .close{position:absolute; top:14px; right:18px; background:none; border:0; color:#828C9C; font-size:22px; cursor:pointer}
+.pmod .close:hover{color:#1B2029}
 .pmod .emoji{font-size:64px; text-align:center; margin-bottom:14px}
-.pmod .ttl{font-family:'Teko',sans-serif; font-size:26px; letter-spacing:.06em; color:#fff; text-align:center; margin-bottom:8px}
-.pmod .desc{font-size:15px; color:#9aa3b3; text-align:center; margin-bottom:18px; line-height:1.5}
-.pmod .row{display:flex; justify-content:space-between; padding:8px 0; font-size:15px; color:#9aa3b3; border-top:1px solid rgba(255,255,255,.06)}
-.pmod .row b{color:#fff; font-family:'JetBrains Mono',monospace}
-.pmod .row.total b{color:#FF7DA0; font-size:20px; font-weight:800}
+.pmod .ttl{font-family:'Teko',sans-serif; font-size:26px; letter-spacing:.06em; color:#1B2029; text-align:center; margin-bottom:8px}
+.pmod .desc{font-size:15px; color:#828C9C; text-align:center; margin-bottom:18px; line-height:1.5}
+.pmod .row{display:flex; justify-content:space-between; padding:8px 0; font-size:15px; color:#828C9C; border-top:1px solid #E4E8EF}
+.pmod .row b{color:#1B2029; font-family:'JetBrains Mono',monospace}
+.pmod .row.total b{color:#CE4477; font-size:20px; font-weight:800}
 .pmod .delivery-info{
   margin:14px 0; padding:12px 14px; border-radius:4px;
-  background:rgba(244,196,48,.08); border:1px solid rgba(244,196,48,.3);
-  font-size:14px; color:#F4C430; line-height:1.5;
+  background:rgba(190,131,41,.09); border:1px solid rgba(190,131,41,.28);
+  font-size:14px; color:#A06E1E; line-height:1.5;
 }
 .pmod .actions{display:flex; gap:10px; margin-top:18px}
 .pmod .actions button{
@@ -210,40 +212,40 @@ body{background:linear-gradient(180deg, #070a10 0%, #0a0d14 100%); color:#C8D0E0
   border-radius:4px; cursor:pointer; transition:transform .12s;
 }
 .pmod .actions .cancel{
-  background:transparent; color:#9aa3b3; border:1px solid rgba(255,255,255,.15);
+  background:transparent; color:#828C9C; border:1px solid #D4DBE5;
 }
-.pmod .actions .cancel:hover{ color:#fff; border-color:rgba(255,255,255,.3) }
+.pmod .actions .cancel:hover{ color:#1B2029; border-color:#C9D1DD }
 .pmod .actions .confirm{
-  background:linear-gradient(135deg, #3FD7C9, #F4C430); color:#1F1F23; border:0; font-weight:700;
+  background:linear-gradient(135deg, #2FA99A, #268C7F); color:#fff; border:0; font-weight:700;
 }
-.pmod .actions .confirm:hover{ transform:translateY(-1px); box-shadow:0 6px 16px rgba(63,215,201,.4) }
+.pmod .actions .confirm:hover{ transform:translateY(-1px); box-shadow:0 6px 16px rgba(47,169,154,.35) }
 .pmod .actions .confirm:disabled{ opacity:.4; cursor:not-allowed; transform:none; box-shadow:none }
-.pmod .err{margin-top:10px; padding:10px; background:rgba(255,125,160,.10); border:1px solid rgba(196,85,128,.4); border-radius:3px; color:#FF8FB5; font-size:14px}
+.pmod .err{margin-top:10px; padding:10px; background:rgba(224,87,76,.09); border:1px solid rgba(224,87,76,.35); border-radius:3px; color:#C33A2F; font-size:14px}
 
 /* 결과 모달 */
 .result-mod{ text-align:center }
 .result-mod .ok-mark{
   width:64px; height:64px; margin:0 auto 16px; border-radius:50%;
-  background:linear-gradient(135deg, #5FE08A, #3FD7C9);
-  display:grid; place-items:center; font-size:38px; color:#1F1F23;
-  box-shadow:0 0 30px rgba(95,224,138,.4);
+  background:linear-gradient(135deg, #3BB58C, #2FA99A);
+  display:grid; place-items:center; font-size:38px; color:#fff;
+  box-shadow:0 8px 24px -8px rgba(47,169,154,.5);
 }
 .result-mod .pickup-code{
   margin:14px 0; padding:18px;
-  background:rgba(244,196,48,.10); border:2px dashed rgba(244,196,48,.6); border-radius:5px;
+  background:rgba(190,131,41,.10); border:2px dashed rgba(190,131,41,.5); border-radius:5px;
   font-family:'JetBrains Mono',monospace; font-size:33px; font-weight:800;
-  letter-spacing:.32em; color:#F4C430; text-align:center;
+  letter-spacing:.32em; color:#A06E1E; text-align:center;
 }
-.result-mod .pickup-hint{ font-size:13px; color:#9aa3b3; margin-bottom:14px }
+.result-mod .pickup-hint{ font-size:13px; color:#828C9C; margin-bottom:14px }
 
 /* 토스트 */
 .toast{
   position:fixed; right:24px; bottom:24px; z-index:120;
-  padding:12px 18px; background:#1F1F23; color:#fff; border-radius:4px;
-  box-shadow:0 8px 24px rgba(0,0,0,.5); font-size:15px;
+  padding:12px 18px; background:#1B2029; color:#fff; border-radius:4px;
+  box-shadow:0 12px 30px -14px rgba(30,42,66,.4); font-size:15px;
   animation: tin .3s cubic-bezier(.2,.8,.2,1);
 }
-.toast.success{ background:linear-gradient(135deg,#3FD7C9,#1F1F23); border:1px solid #3FD7C9 }
+.toast.success{ background:linear-gradient(135deg,#2FA99A,#1B2029); border:1px solid #2FA99A }
 .toast.err{ background:#C45580 }
 [x-cloak]{display:none}
 
@@ -279,6 +281,7 @@ body{background:linear-gradient(180deg, #070a10 0%, #0a0d14 100%); color:#C8D0E0
   .pmod .pickup-code{ font-size:28px; letter-spacing:.22em; }
 }
 </style>
+<link rel="stylesheet" href="/assets/theme-light.css">
 </head>
 <body x-data="marketPage()" x-init="boot()">
 
@@ -393,15 +396,15 @@ body{background:linear-gradient(180deg, #070a10 0%, #0a0d14 100%); color:#C8D0E0
       <div class="delivery-info" x-show="buying.delivery_kind === 'manual_approve'">
         ⓘ 학원 굿즈는 구매 후 <b>6자리 수령 코드</b>가 발급됩니다.<br>학원 카운터에서 이 코드를 보여주면 수령 가능 (사장님 승인 후).
       </div>
-      <div class="delivery-info" x-show="buying.delivery_kind === 'consumable'" style="background:rgba(255,125,160,.08); border-color:rgba(255,125,160,.3); color:#FF7DA0">
+      <div class="delivery-info" x-show="buying.delivery_kind === 'consumable'" style="background:rgba(206,68,119,.08); border-color:rgba(206,68,119,.28); color:#CE4477">
         ⓘ 부스터는 가방에 적재되며, FUTURE STACK 게임 시작 전에 사용할 수 있어요.
       </div>
-      <div class="delivery-info" x-show="buying.delivery_kind === 'instant'" style="background:rgba(63,215,201,.08); border-color:rgba(63,215,201,.3); color:#3FD7C9">
+      <div class="delivery-info" x-show="buying.delivery_kind === 'instant'" style="background:rgba(47,169,154,.08); border-color:rgba(47,169,154,.28); color:#268C7F">
         ⓘ 디지털 아이템은 구매 즉시 가방에 추가됩니다. 가방에서 '장착'으로 적용.
       </div>
 
       <div class="row"><span>가격</span><b x-text="`${fmt(buying.effective_price_w)} W`"></b></div>
-      <div class="row" x-show="buying.is_hot_deal"><span>핫딜 할인</span><b style="color:#F4C430" x-text="`-${buying.discount_pct}%`"></b></div>
+      <div class="row" x-show="buying.is_hot_deal"><span>핫딜 할인</span><b style="color:#A06E1E" x-text="`-${buying.discount_pct}%`"></b></div>
       <div class="row"><span>구매 후 잔액</span><b x-text="`${fmt(balance_w - buying.effective_price_w)} W`"></b></div>
 
       <div class="actions">
@@ -421,7 +424,7 @@ body{background:linear-gradient(180deg, #070a10 0%, #0a0d14 100%); color:#C8D0E0
       <div class="ok-mark">✓</div>
       <div class="ttl">구매 완료!</div>
       <div class="desc">
-        <b style="color:#fff" x-text="result?.item_title"></b><br>
+        <b style="color:#1B2029" x-text="result?.item_title"></b><br>
         <span x-text="`-${fmt(result?.paid_w)}W · 잔액 ${fmt(result?.balance_w)}W`"></span>
       </div>
 

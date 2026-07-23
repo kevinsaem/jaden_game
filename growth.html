@@ -7,6 +7,7 @@
 <link rel="icon" type="image/png" href="assets/favicon/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="assets/shell.css">
+<link rel="stylesheet" href="assets/theme-light.css">
 <style>
   /* ===== 성장 안내 — 티어·스킨·포인트 정책 소개 (PC) ===== */
   *{box-sizing:border-box}
@@ -18,16 +19,16 @@
   /* 헤더 */
   .g-top{display:flex;align-items:center;justify-content:space-between;gap:16px;
     padding:14px 26px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;
-    background:rgba(7,10,16,.86);backdrop-filter:blur(10px)}
+    background:rgba(255,255,255,.88);backdrop-filter:blur(10px)}
   .g-top .left{display:flex;align-items:center;gap:26px;min-width:0}
   .brand{display:flex;align-items:center;gap:11px}
-  .brand .mark{color:var(--cyan);font-size:18px;filter:drop-shadow(0 0 8px rgba(63,215,201,.5))}
+  .brand .mark{color:var(--cyan);font-size:18px;filter:none}
   .brand .name b{display:block;font-size:15.5px;font-weight:800;letter-spacing:.09em;color:var(--ink-hi);line-height:1.15}
   .brand .name span{font-size:12px;letter-spacing:.44em;color:var(--ink-low)}
   .gnb{display:flex;align-items:center;gap:4px}
   .gnb a{font-family:'Teko',sans-serif;font-size:16px;letter-spacing:.3em;padding:9px 15px;color:var(--ink-low);border-radius:3px;transition:.15s}
-  .gnb a:hover{color:var(--ink-hi);background:rgba(255,255,255,.04)}
-  .gnb a.on{color:var(--cyan);background:rgba(63,215,201,.08);box-shadow:inset 0 0 0 1px rgba(63,215,201,.25)}
+  .gnb a:hover{color:var(--ink-hi);background:rgba(0,0,0,.045)}
+  .gnb a.on{color:var(--cyan);background:rgba(47,169,154,.10);box-shadow:inset 0 0 0 1px rgba(47,169,154,.32)}
   .g-top .right{display:flex;align-items:center;gap:14px;font-size:14px;color:var(--ink-low)}
   .g-top .right .who{color:var(--ink-hi);font-weight:700}
   .backbtn{display:inline-flex;align-items:center;gap:7px;padding:8px 15px;border:1px solid var(--line-2);
@@ -44,7 +45,7 @@
   .hero h1 .go{color:var(--cyan)}
   .hero p{max-width:560px;margin:0 auto;font-size:17px;line-height:1.75;color:var(--ink)}
   .youchip{display:inline-flex;align-items:center;gap:12px;margin-top:26px;padding:11px 20px;
-    border:1px solid var(--line-2);border-radius:999px;background:rgba(255,255,255,.02)}
+    border:1px solid var(--line-2);border-radius:999px;background:#fff;box-shadow:0 12px 32px -22px rgba(30,42,66,.40)}
   .youchip .lb{font-family:'Teko',sans-serif;font-size:15px;letter-spacing:.28em;color:var(--ink-low)}
   .youchip .tv{font-family:'Teko',sans-serif;font-size:24px;letter-spacing:.06em;color:var(--gold);line-height:1}
   .youchip .pv{font-family:'JetBrains Mono',monospace;font-size:15px;color:var(--ink-hi)}
@@ -64,7 +65,8 @@
   /* 티어 사다리 */
   .ladder{display:flex;flex-direction:column;gap:9px}
   .rung{display:grid;grid-template-columns:150px 1fr auto;gap:18px;align-items:center;
-    padding:16px 20px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.015);
+    padding:16px 20px;border:1px solid var(--line);border-radius:9px;background:#fff;
+    box-shadow:0 12px 32px -22px rgba(30,42,66,.40);
     transition:.15s;position:relative;overflow:hidden}
   .rung::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--rc,var(--ink-dim))}
   .rung.me{border-color:var(--rc);background:linear-gradient(90deg,color-mix(in srgb,var(--rc) 12%,transparent),transparent 60%);
@@ -91,9 +93,9 @@
   .skins{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   @media(max-width:640px){.skins{grid-template-columns:1fr}}
   .skin{display:flex;align-items:center;gap:16px;padding:18px 20px;border:1px solid var(--line);
-    border-radius:11px;background:rgba(255,255,255,.015)}
+    border-radius:11px;background:#fff;box-shadow:0 12px 32px -22px rgba(30,42,66,.40)}
   .swatch{width:52px;height:52px;flex:none;border-radius:50%;position:relative;
-    box-shadow:0 0 0 1px rgba(255,255,255,.12),0 0 22px -2px var(--sc)}
+    box-shadow:0 0 0 1px rgba(0,0,0,.08),0 0 22px -2px var(--sc)}
   .swatch::after{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--sc);
     filter:brightness(1.15)}
   .skin .info{min-width:0}
@@ -103,7 +105,7 @@
   .skin .price .v{font-family:'JetBrains Mono',monospace;font-size:19px;color:var(--gold);font-weight:600}
   .skin .price .u{font-size:13px;color:var(--ink-low);letter-spacing:.1em}
   .steps{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
-  .step{flex:1;min-width:150px;padding:14px 16px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.015)}
+  .step{flex:1;min-width:150px;padding:14px 16px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
   .step .n{font-family:'Teko',sans-serif;font-size:15px;letter-spacing:.2em;color:var(--cyan)}
   .step .x{font-size:15px;line-height:1.6;color:var(--ink);margin-top:5px}
 
@@ -111,7 +113,7 @@
   .rules{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   @media(max-width:640px){.rules{grid-template-columns:1fr}}
   .rule{display:flex;align-items:center;gap:12px;padding:12px 15px;border:1px solid var(--line);
-    border-radius:8px;background:rgba(255,255,255,.012)}
+    border-radius:8px;background:var(--panel2)}
   .rule .rl{font-size:15px;color:var(--ink);min-width:0;flex:1}
   .rule .cap{font-size:13px;color:var(--ink-dim);margin-top:2px}
   .rule .rp{font-family:'JetBrains Mono',monospace;font-size:16px;color:var(--cyan);font-weight:600;white-space:nowrap}
