@@ -176,6 +176,48 @@
   /* 탄생 하트 점등 1회 */
   @keyframes bornflash{0%{transform:scale(.2)}45%{transform:scale(1.55)}100%{transform:scale(1)}}
   .robot.just-born .heart{animation:bornflash 1.1s ease-out 1}
+
+  /* ============================================================
+     LIGHT NEUTRAL 테마 (샐리 선택 · B 깔끔한 뉴트럴)
+     — shell.css 다크 토큰을 밝은 뉴트럴로 덮어씀. 로봇 SVG 색은 불변.
+     ============================================================ */
+  :root{
+    --bg:#EEF1F6; --bg-2:#E6EAF1;
+    --ink:#2A2F3A; --ink-hi:#1B2029; --ink-low:#828C9C; --ink-dim:#9BA3B2;
+    --line:#E4E8EF; --line-2:#D4DBE5;
+    --cyan:#2FA99A; --cyan-soft:#5FC7B8; --cyan-deep:#268C7F;
+    --gold:#BE8329; --accent:#2FA99A;
+  }
+  body{background:var(--bg);color:var(--ink)}
+  /* 헤더 */
+  .g-top{background:rgba(255,255,255,.88);border-bottom-color:var(--line)}
+  .brand .mark{filter:none}
+  .gnb a:hover{background:rgba(0,0,0,.045)}
+  .gnb a.on{background:rgba(47,169,154,.10);box-shadow:inset 0 0 0 1px rgba(47,169,154,.32)}
+  .backbtn{border-color:var(--line-2)}
+  /* 카드·패널 → 흰색 + 부드러운 그림자 */
+  .panel{background:#fff;border-color:var(--line);box-shadow:0 12px 32px -22px rgba(30,42,66,.40)}
+  .nameplate{background:#fff}
+  .mood-row{background:#fff;border-color:var(--line)}
+  .mood-row .dot{box-shadow:none}
+  .prog .track{background:#E7ECF3}
+  .prog .fill{box-shadow:none}
+  .stage-floor{background:radial-gradient(ellipse,rgba(47,169,154,.13),transparent 70%)}
+  /* 작업실 8칸 */
+  .obj{background:#F7FAFC;border-color:var(--line)}
+  .obj.on{background:#EAF7F4;border-color:rgba(47,169,154,.35)}
+  .obj.on .oi{filter:none}
+  .obj.on:hover{box-shadow:0 8px 22px -14px rgba(47,169,154,.55)}
+  .obj .cbadge{color:var(--gold);background:rgba(190,131,41,.12);border-color:rgba(190,131,41,.28)}
+  /* CTA */
+  .cta .primary{color:#08312C}
+  /* 이름 모달 */
+  .modal-bg{background:rgba(28,36,52,.52)}
+  .modal{background:#fff;border-color:var(--line)}
+  .modal input{background:#F4F6F9;border-color:var(--line-2);color:var(--ink-hi)}
+  .modal .cancel{color:var(--ink);border-color:var(--line-2)}
+  /* 오류 안내 박스 */
+  [x-show="loadError"]{background:#fff}
 </style>
 </head>
 <body x-data="workshopPage()" x-init="boot()">
