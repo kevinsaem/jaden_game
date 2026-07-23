@@ -26,6 +26,12 @@ body{background:linear-gradient(180deg, #070a10 0%, #0a0d14 100%); color:#C8D0E0
 .l-top .brand .mark{width:42px;height:46px;display:grid;place-items:center;background:linear-gradient(135deg,#13161f,#070a10);border:1px solid rgba(63,215,201,.3);color:#3FD7C9;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font-weight:800;font-size:16px}
 .l-top .brand .name b{font-size:16px;letter-spacing:.1em;color:#fff;display:block;font-weight:800}
 .l-top .brand .name span{font-size:12px;letter-spacing:.46em;color:#9aa3b3}
+.l-top{flex-wrap:wrap;gap:12px}
+.l-left{display:flex;align-items:center;gap:22px;min-width:0;flex-wrap:wrap}
+.gnb{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.gnb a{font-family:'Teko',sans-serif;font-size:15.5px;letter-spacing:.26em;padding:8px 13px;color:#8B92A8;border-radius:3px;text-decoration:none;transition:color .15s,background .15s;white-space:nowrap}
+.gnb a:hover{color:#fff;background:rgba(255,255,255,.05)}
+.gnb a.on{color:#3FD7C9;background:rgba(63,215,201,.08);box-shadow:inset 0 0 0 1px rgba(63,215,201,.25)}
 .l-top .balance{
   display:inline-flex; align-items:center; gap:8px;
   padding:9px 16px; border:1px solid rgba(255,125,160,.4); background:rgba(255,125,160,.10);
@@ -277,10 +283,20 @@ body{background:linear-gradient(180deg, #070a10 0%, #0a0d14 100%); color:#C8D0E0
 <body x-data="marketPage()" x-init="boot()">
 
 <header class="l-top">
-  <a href="/lobby.html" class="brand">
-    <span class="mark">◈</span>
-    <div class="name"><b>학원 마켓</b><span>KEVINSAEM · MARKET</span></div>
-  </a>
+  <div class="l-left">
+    <a href="/lobby.html" class="brand">
+      <span class="mark">◈</span>
+      <div class="name"><b>학원 마켓</b><span>KEVINSAEM · MARKET</span></div>
+    </a>
+    <nav class="gnb">
+      <a href="/lobby.html">로비</a>
+      <a href="/plaza.html">메이커 광장</a>
+      <a href="/lab.html">나의 연구실</a>
+      <a href="/market.html" class="on">마켓</a>
+      <a href="/inventory.html">가방</a>
+      <a href="/growth.html">성장 안내</a>
+    </nav>
+  </div>
   <div class="balance">
     <span class="lab">CASH</span>
     <span class="val tnum" x-text="fmt(balance_w)"></span><span class="lab">W</span>

@@ -133,28 +133,34 @@
   .modal .save:disabled{opacity:.5;cursor:default}
   .modal .cancel{background:transparent;border:1px solid var(--line-2);color:var(--ink)}
 
-  /* ===== 로봇 SVG 부품 · 무드 애니 ===== */
-  .robot .p-body{fill:var(--cyan);fill-opacity:.14;stroke:var(--cyan);stroke-width:2}
-  .robot .p-joint{fill:var(--cyan);fill-opacity:.32}
-  .robot .p-line{fill:none;stroke:var(--cyan);stroke-width:2;stroke-linecap:round}
-  .robot .p-gold{fill:var(--gold);fill-opacity:.9}
-  .robot .p-goldsoft{fill:var(--gold);fill-opacity:.22}
-  .robot .p-eye{fill:var(--cyan)}
-  .robot .p-hint{fill:none;stroke:var(--ink-low);stroke-width:2;stroke-dasharray:5 5;opacity:.4}
-  .robot .glow-ell{fill:var(--cyan);opacity:.10}
+  /* ===== 로봇 SVG (귀여운 조립 로봇) · 무드 애니 ===== */
+  .robot .rb-edge{stroke:#C7BCA6;stroke-width:2}
+  .robot .cheek{fill:#FF9C86}
+  .robot .mouth{fill:none;stroke:#5A4A44;stroke-width:3;stroke-linecap:round}
+  .robot .eye-w{fill:#FFFDF8}
+  .robot .pupil{fill:#3A3F4C}
+  .robot .hl{fill:#fff}
+  .robot .lid{fill:none;stroke:#EDE6D8;stroke-width:3.4;stroke-linecap:round}
+  .robot .mint{fill:#79D0AE}
+  .robot .antenna-line{stroke:#C7BCA6;stroke-width:3;stroke-linecap:round}
+  .robot .spark{fill:#FFD98A}
+  .robot .ground{fill:#000;opacity:.30}
 
-  /* 코어 심장 펄스 */
-  @keyframes corepulse{0%,100%{opacity:.55;transform:scale(.9)}50%{opacity:1;transform:scale(1.1)}}
-  .robot .core-glow{transform-box:fill-box;transform-origin:center}
-  .robot.mood-normal  .core-glow{animation:corepulse 2.2s ease-in-out infinite}
-  .robot.mood-excited .core-glow{animation:corepulse .85s ease-in-out infinite}
-  .robot.mood-sleepy  .core-glow{animation:corepulse 3.4s ease-in-out infinite}
-  .robot.mood-sleepy{filter:saturate(.5) brightness(.9)}
+  /* 몸 전체 둥실 */
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  .robot{animation:floaty 3.4s ease-in-out infinite;transform-box:view-box}
+  .robot.mood-excited{animation-duration:1.5s}
+  .robot.mood-sleepy{animation-duration:4.8s}
 
-  /* 팔 흔들기 (신남) */
-  @keyframes armwave{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
-  .robot .arm-r{transform-box:fill-box;transform-origin:top center}
-  .robot.mood-excited .arm-r{animation:armwave 1s ease-in-out infinite}
+  /* 하트 콩닥 */
+  @keyframes heartbeat{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+  .robot .heart{transform-box:fill-box;transform-origin:center;animation:heartbeat 2.4s ease-in-out infinite}
+  .robot.mood-excited .heart{animation-duration:.9s}
+  .robot.mood-sleepy  .heart{animation-duration:3.6s}
+
+  /* 안테나 보블 살랑 */
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+  .robot .bobble{transform-box:fill-box;transform-origin:bottom center;animation:bob 1.8s ease-in-out infinite}
 
   /* 표정 세트 토글 */
   .robot .face-normal,.robot .face-excited,.robot .face-sleepy,.robot .zzz{display:none}
@@ -163,13 +169,13 @@
   .robot.mood-sleepy  .face-sleepy{display:block}
   .robot.mood-sleepy  .zzz{display:block}
   @keyframes zfloat{0%{opacity:0;transform:translateY(4px)}30%{opacity:.9}100%{opacity:0;transform:translateY(-10px)}}
-  .robot .zzz text{fill:var(--ink-low);font-family:'JetBrains Mono',monospace;animation:zfloat 3s ease-in-out infinite}
+  .robot .zzz text{fill:#CFE8DA;font-family:'JetBrains Mono',monospace;font-weight:700;animation:zfloat 3s ease-in-out infinite}
   .robot .zzz text:nth-child(2){animation-delay:1s}
   .robot .zzz text:nth-child(3){animation-delay:2s}
 
-  /* 탄생 점등 1회 */
-  @keyframes bornflash{0%{opacity:0;transform:scale(.2)}45%{opacity:1;transform:scale(1.5)}100%{opacity:.9;transform:scale(1)}}
-  .robot.just-born .core-glow{animation:bornflash 1.2s ease-out 1}
+  /* 탄생 하트 점등 1회 */
+  @keyframes bornflash{0%{transform:scale(.2)}45%{transform:scale(1.55)}100%{transform:scale(1)}}
+  .robot.just-born .heart{animation:bornflash 1.1s ease-out 1}
 </style>
 </head>
 <body x-data="workshopPage()" x-init="boot()">
@@ -285,105 +291,129 @@
       <!-- 로봇 무대 -->
       <div class="stage-area">
         <div class="stage-floor"></div>
-        <!-- 로봇 SVG: 부품 그룹 9개 -->
-        <svg class="robot" id="robot" viewBox="0 0 200 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- 로봇 SVG: 귀여운 조립 로봇 (부품 그룹 9개) -->
+        <svg class="robot" id="robot" viewBox="0 0 200 270" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#F7F2E7"/><stop offset="1" stop-color="#DCD1BE"/></linearGradient>
+            <linearGradient id="gLimb" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#EFE8DA"/><stop offset="1" stop-color="#D3C8B4"/></linearGradient>
+            <radialGradient id="gGem" cx="50%" cy="38%" r="65%">
+              <stop offset="0" stop-color="#FFE6AE"/><stop offset="1" stop-color="#F7A83A"/></radialGradient>
+            <radialGradient id="gMint" cx="50%" cy="35%" r="70%">
+              <stop offset="0" stop-color="#CFF3E4"/><stop offset="1" stop-color="#5FBF98"/></radialGradient>
+            <radialGradient id="gAura" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#FFE9C4" stop-opacity=".5"/>
+              <stop offset="0.6" stop-color="#FFDFA8" stop-opacity=".16"/>
+              <stop offset="1" stop-color="#FFDFA8" stop-opacity="0"/></radialGradient>
+            <linearGradient id="gWing" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#F3EDE0"/><stop offset="1" stop-color="#CFE8DA"/></linearGradient>
+          </defs>
 
-          <!-- 1) part-glow : 전신 발광 (제일 뒤) -->
-          <g id="part-glow"><ellipse class="glow-ell" cx="100" cy="140" rx="92" ry="118"/>
-            <ellipse class="glow-ell" cx="100" cy="140" rx="60" ry="90" style="opacity:.14"/></g>
+          <!-- 1) part-glow : 은은한 오라 + 반짝이 (제일 뒤) -->
+          <g id="part-glow">
+            <ellipse cx="100" cy="150" rx="95" ry="105" fill="url(#gAura)"/>
+            <path class="spark" d="M40 70 l2 6 6 2 -6 2 -2 6 -2-6 -6-2 6-2Z"/>
+            <path class="spark" d="M164 96 l1.6 5 5 1.6 -5 1.6 -1.6 5 -1.6-5 -5-1.6 5-1.6Z"/>
+            <path class="spark" d="M150 190 l1.4 4.5 4.5 1.4 -4.5 1.4 -1.4 4.5 -1.4-4.5 -4.5-1.4 4.5-1.4Z"/>
+          </g>
 
-          <!-- 2) part-wing : 등 뒤 윙 (몸통 뒤) -->
+          <!-- 2) part-wing : 부드러운 윙 (몸통 뒤) -->
           <g id="part-wing">
-            <path class="p-goldsoft" d="M60 96 L18 78 L30 132 L62 150 Z"/>
-            <path class="p-goldsoft" d="M140 96 L182 78 L170 132 L138 150 Z"/>
-            <path class="p-line" style="stroke:var(--gold)" d="M60 96 L18 78 L30 132 L62 150"/>
-            <path class="p-line" style="stroke:var(--gold)" d="M140 96 L182 78 L170 132 L138 150"/>
+            <path d="M58 150 C24 130 20 168 40 188 C54 176 58 166 58 150Z" fill="url(#gWing)" stroke="#BFD8CB" stroke-width="1.5"/>
+            <path d="M142 150 C176 130 180 168 160 188 C146 176 142 166 142 150Z" fill="url(#gWing)" stroke="#BFD8CB" stroke-width="1.5"/>
           </g>
 
-          <!-- 3) part-next-hint : 다음 부품 예고 (점선 실루엣, 자식 1개만 표시) -->
-          <g id="part-next-hint">
-            <path id="hint-arms" class="p-hint" d="M66 100 h-26 v58 h20 v-58 M134 100 h26 v58 h-20"/>
-            <path id="hint-legs" class="p-hint" d="M78 172 v66 h18 v-66 M104 172 v66 h18 v-66"/>
-            <rect id="hint-head" class="p-hint" x="68" y="30" width="64" height="52" rx="12"/>
-            <path id="hint-antenna" class="p-hint" d="M100 30 V12"/>
-            <path id="hint-panel" class="p-hint" d="M82 150 h36 M82 158 h36"/>
-            <ellipse id="hint-wing" class="p-hint" cx="100" cy="120" rx="82" ry="40"/>
-            <ellipse id="hint-glow" class="p-hint" cx="100" cy="140" rx="90" ry="112"/>
+          <!-- 3) part-next-hint : 다음 부품 예고 (점선, 자식 1개만 표시) -->
+          <g id="part-next-hint" fill="none" stroke="#8a8577" stroke-width="2" stroke-dasharray="4 5" opacity=".45">
+            <path id="hint-arms" d="M52 150 q-16 0 -16 20 v10"/>
+            <path id="hint-legs" d="M84 208 v16 M116 208 v16"/>
+            <path id="hint-head" d="M60 118 q40 -30 80 0"/>
+            <path id="hint-antenna" d="M100 92 v-24"/>
+            <circle id="hint-panel" cx="100" cy="182" r="10"/>
+            <path id="hint-wing" d="M58 150 C28 132 24 168 42 186"/>
+            <ellipse id="hint-glow" cx="100" cy="150" rx="90" ry="100"/>
           </g>
 
-          <!-- 4) part-antenna : 머리 위 안테나 -->
-          <g id="part-antenna">
-            <path class="p-line" d="M100 30 V14"/>
-            <circle cx="100" cy="10" r="5" class="p-gold"/>
-            <circle cx="100" cy="10" r="5" fill="none" stroke="var(--gold)" stroke-width="1.5"/>
-          </g>
-
-          <!-- 5) part-head : 머리 (표정 mood별) -->
+          <!-- 4) part-head : 헤드폰 이어컵 + 상단 크레스트 -->
           <g id="part-head">
-            <rect x="68" y="30" width="64" height="52" rx="13" class="p-body"/>
-            <rect x="76" y="42" width="48" height="28" rx="8" fill="#050810" stroke="var(--cyan)" stroke-width="1.5" stroke-opacity=".5"/>
-            <!-- 기본(normal): 동그란 눈 + 일자 입 -->
-            <g class="face-normal">
-              <circle cx="88" cy="56" r="4" class="p-eye"/><circle cx="112" cy="56" r="4" class="p-eye"/>
-              <path class="p-line" d="M92 66 h16"/>
-            </g>
-            <!-- 신남(excited): 웃는 눈(^) + 벌린 웃음 -->
-            <g class="face-excited">
-              <path class="p-line" style="stroke-width:3" d="M84 57 l4-5 4 5"/>
-              <path class="p-line" style="stroke-width:3" d="M108 57 l4-5 4 5"/>
-              <path class="p-line" style="stroke-width:3" d="M92 63 q8 8 16 0"/>
-            </g>
-            <!-- 졸림(sleepy): 감은 눈(—) + 작은 입 -->
-            <g class="face-sleepy">
-              <path class="p-line" d="M84 56 h8M108 56 h8"/>
-              <circle cx="100" cy="66" r="2.4" class="p-eye" fill-opacity=".7"/>
-            </g>
-            <!-- 볼 라이트 -->
-            <circle cx="74" cy="60" r="2" class="p-gold"/><circle cx="126" cy="60" r="2" class="p-gold"/>
+            <ellipse cx="100" cy="104" rx="42" ry="26" fill="url(#gBody)" class="rb-edge"/>
+            <circle cx="54" cy="150" r="14" fill="url(#gLimb)" class="rb-edge"/>
+            <circle cx="146" cy="150" r="14" fill="url(#gLimb)" class="rb-edge"/>
+            <circle cx="54" cy="150" r="6" class="mint"/>
+            <circle cx="146" cy="150" r="6" class="mint"/>
           </g>
 
-          <!-- 6) part-arms : 양팔 (어깨 아래) -->
+          <!-- 5) part-antenna : 안테나 + 민트 보블 -->
+          <g id="part-antenna">
+            <path class="antenna-line" d="M100 84 V64"/>
+            <circle class="bobble" cx="100" cy="58" r="7" fill="url(#gMint)"/>
+            <circle cx="98" cy="56" r="2.2" class="hl" opacity=".8"/>
+          </g>
+
+          <!-- 6) part-arms : 통통 팔 -->
           <g id="part-arms">
-            <circle cx="66" cy="100" r="8" class="p-joint"/>
-            <circle cx="134" cy="100" r="8" class="p-joint"/>
-            <rect class="p-body arm-l" x="40" y="98" width="20" height="60" rx="10"/>
-            <rect class="p-body arm-r" x="140" y="98" width="20" height="60" rx="10"/>
-            <circle cx="50" cy="162" r="7" class="p-body"/>
-            <circle cx="150" cy="162" r="7" class="p-body"/>
+            <rect x="38" y="140" width="18" height="40" rx="9" fill="url(#gLimb)" class="rb-edge"/>
+            <rect x="144" y="140" width="18" height="40" rx="9" fill="url(#gLimb)" class="rb-edge"/>
+            <circle cx="47" cy="184" r="11" fill="url(#gLimb)" class="rb-edge"/>
+            <circle cx="153" cy="184" r="11" fill="url(#gLimb)" class="rb-edge"/>
           </g>
 
-          <!-- 7) part-legs : 양다리 (몸통 아래) -->
+          <!-- 7) part-legs : 짧은 다리 + 발 -->
           <g id="part-legs">
-            <circle cx="87" cy="172" r="7" class="p-joint"/>
-            <circle cx="113" cy="172" r="7" class="p-joint"/>
-            <rect class="p-body" x="78" y="172" width="18" height="66" rx="8"/>
-            <rect class="p-body" x="104" y="172" width="18" height="66" rx="8"/>
-            <rect class="p-body" x="72" y="234" width="28" height="12" rx="5"/>
-            <rect class="p-body" x="100" y="234" width="28" height="12" rx="5"/>
+            <rect x="80" y="196" width="16" height="20" rx="8" fill="url(#gLimb)" class="rb-edge"/>
+            <rect x="104" y="196" width="16" height="20" rx="8" fill="url(#gLimb)" class="rb-edge"/>
+            <ellipse cx="86" cy="220" rx="15" ry="8" fill="url(#gLimb)" class="rb-edge"/>
+            <ellipse cx="114" cy="220" rx="15" ry="8" fill="url(#gLimb)" class="rb-edge"/>
           </g>
 
-          <!-- 8) part-panel : 디테일 라이트 (가슴 하단) -->
+          <!-- 8) part-panel : 배 디테일 라이트 -->
           <g id="part-panel">
-            <rect x="82" y="148" width="36" height="4" rx="2" class="p-gold"/>
-            <rect x="82" y="156" width="24" height="4" rx="2" class="p-goldsoft"/>
-            <circle cx="112" cy="158" r="3" class="p-gold"/>
-            <path class="p-line" style="stroke:var(--gold);stroke-opacity:.6" d="M76 140 h48"/>
+            <circle cx="80" cy="176" r="3.4" class="mint"/>
+            <circle cx="120" cy="176" r="3.4" fill="#FFC15A"/>
           </g>
 
-          <!-- 9) part-core : 몸통 + 심장 코어 (항상 표시) -->
+          <!-- 9) part-core : 몸통 + 얼굴 + 하트 (항상 표시) -->
           <g id="part-core">
-            <rect x="66" y="88" width="68" height="86" rx="16" class="p-body"/>
-            <path class="p-line" d="M100 88 V96 M74 174 h52" style="stroke-opacity:.5"/>
-            <circle cx="100" cy="124" r="17" fill="#050810" stroke="var(--gold)" stroke-width="2"/>
-            <circle class="core-glow" cx="100" cy="124" r="11" fill="var(--gold)" fill-opacity=".9"/>
-            <circle class="core-glow" cx="100" cy="124" r="20" fill="var(--gold)" fill-opacity=".18"/>
+            <ellipse class="ground" cx="100" cy="252" rx="52" ry="9"/>
+            <rect x="52" y="96" width="96" height="104" rx="42" fill="url(#gBody)" class="rb-edge"/>
+            <ellipse cx="100" cy="120" rx="32" ry="15" class="hl" opacity=".38"/>
+            <!-- 얼굴 스크린 -->
+            <rect x="64" y="124" width="72" height="52" rx="24" fill="#39404F"/>
+            <rect x="70" y="129" width="60" height="15" rx="8" class="hl" opacity=".06"/>
+            <!-- 볼터치 (항상) -->
+            <ellipse class="cheek" cx="72" cy="162" rx="6.5" ry="4" opacity=".6"/>
+            <ellipse class="cheek" cx="128" cy="162" rx="6.5" ry="4" opacity=".6"/>
+            <!-- 표정: 보통 -->
+            <g class="face-normal">
+              <ellipse class="eye-w" cx="86" cy="148" rx="8" ry="10"/>
+              <ellipse class="eye-w" cx="114" cy="148" rx="8" ry="10"/>
+              <circle class="pupil" cx="87" cy="150" r="4"/><circle class="pupil" cx="115" cy="150" r="4"/>
+              <circle class="hl" cx="84.5" cy="145.5" r="2.1"/><circle class="hl" cx="112.5" cy="145.5" r="2.1"/>
+              <path class="mouth" d="M93 165 q7 6 14 0"/>
+            </g>
+            <!-- 표정: 신남 -->
+            <g class="face-excited">
+              <path class="lid" d="M80 150 q6 -9 12 0"/>
+              <path class="lid" d="M108 150 q6 -9 12 0"/>
+              <path class="mouth" d="M90 162 q10 10 20 0" style="stroke-width:3.4"/>
+            </g>
+            <!-- 표정: 졸림 -->
+            <g class="face-sleepy">
+              <path class="lid" d="M80 150 q6 6 12 0"/>
+              <path class="lid" d="M108 150 q6 6 12 0"/>
+              <ellipse cx="100" cy="165" rx="3" ry="2.4" fill="#5A4A44"/>
+            </g>
+            <!-- 배 하트 -->
+            <path class="heart" d="M100 178 c-4 -6 -13 -3 -13 4 c0 6 8 10 13 14 c5 -4 13 -8 13 -14 c0 -7 -9 -10 -13 -4Z" fill="url(#gGem)"/>
+            <path d="M96 181 q3 -3 6 0" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>
           </g>
 
           <!-- Zzz (졸림 전용) -->
           <g class="zzz">
-            <text x="140" y="48" font-size="12">z</text>
-            <text x="150" y="38" font-size="15">Z</text>
-            <text x="162" y="26" font-size="18">Z</text>
+            <text x="150" y="120" font-size="12">z</text>
+            <text x="160" y="108" font-size="15">Z</text>
+            <text x="172" y="94" font-size="18">Z</text>
           </g>
         </svg>
       </div>
