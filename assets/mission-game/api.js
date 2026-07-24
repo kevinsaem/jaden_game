@@ -48,24 +48,15 @@ export function buildCardPool({ textbooks, plaza, me, popularity }) {
       });
     }
   }
-  // 광장 (본인 작품 제외)
-  if (plaza?.items) {
-    const myName = me?.name;
-    for (const p of plaza.items) {
-      if (myName && p.author_name === myName) continue;
-      const descBits = [];
-      if (p.author_name) descBits.push(`by ${p.author_name}`);
-      if (typeof p.likes_count === 'number' && p.likes_count > 0) descBits.push(`♥ ${p.likes_count}`);
-      pool.push({
-        id: `pl-${p.id}`, type:'plaza', ref:`plaza:${p.id}`,
-        name: p.title, cat:'c-plaza',
-        desc: descBits.join(' · ') || '광장 작품 감상',
-        minutes: 25, difficulty: 2,
-        // 학생 업로드 썸네일 — mission-pick 카드 배경에 사용 (없으면 cat-plaza.svg 폴백)
-        thumbnail_url: p.thumbnail_url || null,
-      });
-    }
-  }
+  // 메이커광장 체험 — 단일 고정 미션(20분).
+  // 사장님 2026-07-24: 개별 작품 '체험'이 무의미한 게임 시간으로 변질 → 작품 카드를 제거하고
+  // "메이커광장 체험" 미션 하나로 대체(광장을 둘러보며 좋아요·피드백을 남기는 시간).
+  pool.push({
+    id: 'maker-plaza', type:'plaza', ref:'activity:maker-plaza',
+    name:'메이커광장 체험', cat:'c-plaza',
+    desc:'친구들의 작품을 둘러보고 좋아요·피드백을 남겨요',
+    minutes: 20, difficulty: 1, fixed: true, thumbnail_url: null,
+  });
 
   // ── 인기순 정렬 (최근 30일 선택 카운트, 내림차순) ──
   // popularity = { counts: { "textbook:23": 87, "plaza:17": 12, ... } }

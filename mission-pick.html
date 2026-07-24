@@ -375,12 +375,12 @@ body.ready .grid, body.ready .loading, body.ready .err, body.ready .already, bod
       <div class="foot">
         <!-- 모든 카드에 ±5분 컨트롤 항상 노출. 미선택 카드는 회색 disabled -->
         <div class="time-ctrl" @click.stop>
-          <button class="t-btn" type="button"
+          <button class="t-btn" type="button" x-show="!m.fixed"
                   @click.stop="adjust(m.ref, -5)"
                   :disabled="!canReduce(m.ref)"
                   aria-label="5분 줄이기"><span class="sym">-5</span></button>
-          <span class="t-val"><span x-text="minutes[m.ref] ?? 30"></span><span class="u">분</span></span>
-          <button class="t-btn" type="button"
+          <span class="t-val"><span x-text="minutes[m.ref] ?? (m.fixed ? m.minutes : 30)"></span><span class="u">분</span><span class="u" x-show="m.fixed" style="opacity:.6"> 고정</span></span>
+          <button class="t-btn" type="button" x-show="!m.fixed"
                   @click.stop="adjust(m.ref, +5)"
                   :disabled="!canIncrease(m.ref)"
                   aria-label="5분 늘리기"><span class="sym">+5</span></button>
@@ -614,7 +614,7 @@ window.missionPick = function () {
 
         // 카드 풀 — 모든 카드 기본 30분 강제
         const raw = buildCardPool(ctx);
-        this.pool = raw.map(m => ({ ...m, minutes: DEFAULT_CARD_MIN, desc: m.desc || '' }));
+        this.pool = raw.map(m => ({ ...m, minutes: m.fixed ? m.minutes : DEFAULT_CARD_MIN, desc: m.desc || '' }));
         this.loaded = true;
         requestAnimationFrame(() => document.body.classList.add('ready'));
       } catch (e) {
@@ -681,12 +681,14 @@ window.missionPick = function () {
     // 카드 1장 = 30분. 추가 카드 = +30분. 학생이 ±5로 합을 정확히 budget에 맞춤.
     // - 합이 budget 초과로 올라가는 동작은 막음
     // - 한 카드는 최소 5분
+    cardByRef(ref) { return this.pool.find(m => m.ref === ref); },
+    isFixed(ref) { return !!(this.cardByRef(ref) || {}).fixed; },
     canIncrease(ref) {
-      if (!this.selected.includes(ref)) return false;
+      if (!this.selected.includes(ref) || this.isFixed(ref)) return false;
       return (this.totalMin + STEP_MIN) <= this.budgetMin;
     },
     canReduce(ref) {
-      if (!this.selected.includes(ref)) return false;
+      if (!this.selected.includes(ref) || this.isFixed(ref)) return false;
       const cur = this.minutes[ref] ?? DEFAULT_CARD_MIN;
       return cur - STEP_MIN >= MIN_CARD_MIN;
     },
@@ -697,6 +699,13 @@ window.missionPick = function () {
         // 해제 — 그 카드 분만큼 합이 줄어듦. 다른 카드는 영향 X.
         delete this.minutes[ref];
         this.selected.splice(i, 1);
+        return;
+      }
+      // 고정 미션(메이커광장 체험) — 정해진 분으로 추가, ±조정 불가
+      const fx = this.cardByRef(ref);
+      if (fx && fx.fixed) {
+        this.selected.push(ref);
+        this.minutes[ref] = fx.minutes;
         return;
       }
       // 추가 — default 30분. 단, budget 잔여가 30 미만이면 가능한 만큼만 (5분 단위).
@@ -711,7 +720,7 @@ window.missionPick = function () {
     },
 
     adjust(ref, delta) {
-      if (!this.selected.includes(ref)) return;
+      if (!this.selected.includes(ref) || this.isFixed(ref)) return;
       const cur = this.minutes[ref] ?? DEFAULT_CARD_MIN;
       if (delta > 0) {
         if (this.totalMin + delta > this.budgetMin) return;
