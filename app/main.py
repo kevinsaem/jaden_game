@@ -67,7 +67,7 @@ def health() -> dict:
 
 
 # ---------- 라우터 등록 ----------
-from app.routers import auth, companion, feedback, game, help, lab, market, materials, research_notes, share, wallet, work
+from app.routers import auth, companion, explore, feedback, game, help, lab, market, materials, research_notes, share, wallet, work
 
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(game.router, prefix="/api/game", tags=["game"])
@@ -85,6 +85,7 @@ app.include_router(materials.router, prefix="/api/materials", tags=["materials"]
 app.include_router(help.router, prefix="/api/help", tags=["help"])
 app.include_router(companion.router, prefix="/api/game/companion", tags=["companion"])
 app.include_router(share.router, tags=["share"])  # /api/share/* + 공개 /share/r/{token}
+app.include_router(explore.router, prefix="/api/explore", tags=["explore"])  # 지식 탐험 P0
 
 
 # ---------- 정적 파일 서빙 (개발 편의 — prod에서는 nginx가 직접 서빙 권장) ----------
@@ -145,6 +146,13 @@ def root(request: Request):
 @app.get("/lobby.html")
 def lobby() -> FileResponse:
     return FileResponse(str(ROOT_DIR / "lobby.html"))
+
+
+@app.get("/explore-p0.html")
+def explore_p0_page() -> FileResponse:
+    """지식 탐험 P0 검증 화면 (미공개 — 링크 없음, reviewer 전용 API)."""
+    return FileResponse(str(ROOT_DIR / "explore-p0.html"),
+                        headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/mission-dogfight.html")

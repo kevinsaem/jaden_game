@@ -62,3 +62,8 @@ from app.models.notification import (  # noqa: F401
 from app.models.plaza_rank import StudentGamePlazaRank  # noqa: F401
 from app.models.point_rule import StudentGamePointRule  # noqa: F401
 from app.models.companion import StudentGameCompanion  # noqa: F401
+from app.models.explore import (  # noqa: F401
+    StudentGameExploreJourney,
+    StudentGameExploreUnit,
+    StudentGameExploreResponse,
+)

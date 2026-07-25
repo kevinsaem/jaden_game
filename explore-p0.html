@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>지식 탐험 · P0 프로토타입</title>
+<link rel="icon" type="image/png" href="/assets/favicon/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+[x-cloak]{display:none!important}
+*{box-sizing:border-box}
+:root{ --bg:#0a0d14; --panel:#101722; --line:#1E2736; --ink:#D9DEE8; --ink-hi:#F2F5FA; --ink-low:#7B8598;
+  --cyan:#3FD7C9; --gold:#F4C430; --red:#FF8B8B; --mono:'JetBrains Mono',monospace; }
+body{ margin:0; background:var(--bg); color:var(--ink); font-family:'Pretendard',sans-serif; line-height:1.65; min-height:100vh; }
+.top{ display:flex; justify-content:space-between; align-items:center; padding:14px clamp(16px,3vw,40px);
+  border-bottom:1px solid var(--line); background:rgba(10,13,20,.9); position:sticky; top:0; z-index:5; }
+.top .t{ font-family:'Teko',sans-serif; font-size:20px; letter-spacing:.2em; color:var(--ink-hi); }
+.top .t span{ color:var(--cyan); }
+.top .badge{ font-family:var(--mono); font-size:10px; letter-spacing:.12em; color:var(--gold);
+  border:1px solid rgba(244,196,48,.4); border-radius:4px; padding:3px 8px; }
+.wrap{ max-width:860px; margin:0 auto; padding:26px clamp(14px,3vw,32px) 70px; }
+
+/* 비용 HUD */
+.hud{ display:flex; gap:14px; flex-wrap:wrap; font-family:var(--mono); font-size:11px; color:var(--ink-low);
+  background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 14px; margin-bottom:18px; }
+.hud b{ color:var(--gold); font-weight:700; }
+.hud .lbl{ color:var(--ink-low); }
+
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:22px 24px; margin-bottom:16px; }
+h2{ font-size:20px; font-weight:800; color:var(--ink-hi); margin:0 0 10px; }
+.say{ background:#0D131D; border-left:2px solid var(--cyan); border-radius:8px; padding:13px 16px;
+  margin-bottom:14px; font-size:15px; line-height:1.75; color:#C9D0DC; white-space:pre-wrap; }
+.say .who{ display:block; font-family:var(--mono); font-size:10px; letter-spacing:.18em; color:var(--cyan); margin-bottom:5px; }
+
+.problem{ border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:14px; }
+.problem .q{ font-size:15.5px; font-weight:700; color:var(--ink-hi); line-height:1.7; margin-bottom:12px; }
+.choices{ display:flex; flex-direction:column; gap:8px; }
+.choice{ text-align:left; border:1px solid #263043; background:#0D131D; color:var(--ink);
+  border-radius:8px; padding:11px 15px; font-size:14.5px; cursor:pointer; font-family:'Pretendard',sans-serif;
+  transition:border-color .12s; }
+.choice:hover:not(:disabled){ border-color:var(--cyan); }
+.choice.sel{ border-color:var(--gold); background:rgba(244,196,48,.06); }
+.choice.right{ border-color:var(--cyan); background:rgba(63,215,201,.1); color:var(--cyan); font-weight:700; }
+.choice.wrong{ border-color:var(--red); background:rgba(255,139,139,.07); color:var(--red); }
+.choice:disabled{ cursor:default; opacity:.85; }
+.p-actions{ display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+.gbtn{ border:1px solid #263043; background:transparent; color:var(--ink-low); border-radius:7px;
+  padding:8px 14px; font-size:12.5px; font-weight:700; cursor:pointer; font-family:'Pretendard',sans-serif; }
+.gbtn:hover:not(:disabled){ border-color:var(--cyan); color:var(--cyan); }
+.gbtn:disabled{ opacity:.4; cursor:not-allowed; }
+.hintbox{ margin-top:10px; background:rgba(244,196,48,.06); border:1px dashed rgba(244,196,48,.4);
+  border-radius:8px; padding:10px 14px; font-size:13.5px; color:#E8D9A0; }
+.explain{ margin-top:10px; background:rgba(63,215,201,.06); border:1px solid rgba(63,215,201,.3);
+  border-radius:8px; padding:11px 14px; font-size:13.5px; color:#BFE9E4; }
+.askrow{ display:flex; gap:8px; margin-top:10px; }
+.askrow input{ flex:1; background:#0D131D; border:1px solid #263043; border-radius:7px; color:var(--ink-hi);
+  padding:9px 13px; font-size:13.5px; font-family:'Pretendard',sans-serif; }
+.askrow input:focus{ outline:none; border-color:var(--cyan); }
+.askans{ margin-top:8px; background:#0D131D; border-left:2px solid var(--gold); border-radius:6px;
+  padding:10px 13px; font-size:13.5px; color:#D5CBA8; }
+
+.bigbtn{ display:block; width:100%; text-align:center; background:linear-gradient(135deg,var(--cyan),#2AA79B);
+  color:#04211E; border:0; border-radius:9px; padding:15px; font-size:16px; font-weight:800;
+  cursor:pointer; font-family:'Pretendard',sans-serif; letter-spacing:.06em; }
+.bigbtn:disabled{ opacity:.4; cursor:not-allowed; }
+.bigbtn.gold{ background:linear-gradient(135deg,var(--gold),#D9A81F); color:#2A1F04; }
+
+.loading{ text-align:center; padding:50px 20px; }
+.loading .sp{ width:44px; height:44px; border:3px solid var(--line); border-top-color:var(--cyan);
+  border-radius:50%; margin:0 auto 18px; animation:spin 1s linear infinite; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+.loading .msg{ font-size:15px; color:var(--ink-hi); font-weight:700; }
+.loading .sub{ font-size:12.5px; color:var(--ink-low); margin-top:6px; font-family:var(--mono); }
+
+.analysis .row{ margin-bottom:10px; font-size:14px; }
+.analysis .k{ font-family:var(--mono); font-size:10.5px; letter-spacing:.16em; color:var(--cyan); display:block; margin-bottom:3px; }
+.pill{ display:inline-block; background:rgba(63,215,201,.1); border:1px solid rgba(63,215,201,.35);
+  color:var(--cyan); border-radius:99px; padding:3px 12px; font-size:12.5px; margin:0 6px 6px 0; }
+.pill.warn{ background:rgba(244,196,48,.08); border-color:rgba(244,196,48,.4); color:var(--gold); }
+.err{ background:rgba(255,139,139,.08); border:1px solid rgba(255,139,139,.4); color:var(--red);
+  border-radius:8px; padding:12px 16px; font-size:13.5px; margin-bottom:14px; }
+.meta-line{ font-family:var(--mono); font-size:10.5px; color:var(--ink-low); margin-top:6px; }
+</style>
+</head>
+<body x-data="exploreP0()" x-init="boot()">
+
+<header class="top">
+  <span class="t">지식 탐험 · <span>P0</span></span>
+  <span class="badge">프로토타입 · 검증용 · 미공개</span>
+</header>
+
+<div class="wrap">
+
+  <!-- 비용 실측 HUD -->
+  <div class="hud" x-show="totals.cost_krw > 0 || journeyId" x-cloak>
+    <span><span class="lbl">누적 비용</span> <b x-text="'₩' + totals.cost_krw.toFixed(1)"></b></span>
+    <span><span class="lbl">입력 토큰</span> <b x-text="fmt(totals.input_tokens)"></b></span>
+    <span><span class="lbl">출력 토큰</span> <b x-text="fmt(totals.output_tokens)"></b></span>
+    <span x-show="lastGenMs"><span class="lbl">최근 생성</span> <b x-text="(lastGenMs/1000).toFixed(1)+'s'"></b></span>
+    <span style="margin-left:auto"><button class="gbtn" @click="resetAll()" style="padding:3px 10px;font-size:10.5px">처음부터</button></span>
+  </div>
+
+  <div class="err" x-show="errMsg" x-cloak x-text="errMsg"></div>
+
+  <!-- 시작 화면 -->
+  <template x-if="phase==='intro'">
+    <div class="card" style="text-align:center; padding:44px 24px">
+      <h2 style="font-size:26px">6학년 1학기 수학 — 비와 비율 복습</h2>
+      <p style="color:var(--ink-low); font-size:14px; max-width:34em; margin:0 auto 22px">
+        P0 프로토타입: 진단 → 수준 추정 → 맞춤 차시 생성 → 풀이 → 분석 → 다음 차시.
+        전 과정의 AI 비용·속도가 위 HUD에 실측 표시됩니다.</p>
+      <button class="bigbtn" style="max-width:320px; margin:0 auto" @click="start()">탐험 시작하기</button>
+    </div>
+  </template>
+
+  <!-- 로딩 -->
+  <template x-if="phase==='loading'">
+    <div class="card loading">
+      <div class="sp"></div>
+      <div class="msg" x-text="loadingMsg"></div>
+      <div class="sub">Claude가 생성 중 — 실측 대기시간을 함께 확인해주세요</div>
+    </div>
+  </template>
+
+  <!-- 유닛 (진단/차시 공통) -->
+  <template x-if="phase==='unit' && unit">
+    <div>
+      <div class="card">
+        <h2 x-text="unit.title"></h2>
+        <div class="meta-line" x-text="`${unit.kind==='diagnostic'?'진단':'차시 '+unit.seq} · 생성 ${(unit.gen_ms/1000).toFixed(1)}s · ₩${unit.cost_krw.toFixed(1)} · ${unit.model}`"></div>
+      </div>
+      <template x-for="(b, bi) in blocks" :key="bi">
+        <div>
+          <template x-if="b.type==='say'">
+            <div class="say"><span class="who">교재</span><span x-text="b.text"></span></div>
+          </template>
+          <template x-if="b.type==='problem'">
+            <div class="problem">
+              <div class="q" x-text="(b.pIdx+1) + '. ' + b.item.q"></div>
+              <div class="choices">
+                <template x-for="(c, ci) in b.item.choices" :key="ci">
+                  <button class="choice"
+                    :class="choiceClass(b.pIdx, ci)"
+                    :disabled="answered[b.pIdx] !== undefined"
+                    @click="answer(b.pIdx, ci)" x-text="c"></button>
+                </template>
+              </div>
+              <div class="p-actions">
+                <button class="gbtn" @click="hint(b.pIdx)"
+                  :disabled="answered[b.pIdx]!==undefined || (hintLv[b.pIdx]||0) >= b.item.n_hints"
+                  x-text="`💡 힌트 ${Math.min((hintLv[b.pIdx]||0)+1, b.item.n_hints)}/${b.item.n_hints}`"></button>
+                <button class="gbtn" @click="askOpen[b.pIdx] = !askOpen[b.pIdx]">🤔 궁금해요</button>
+              </div>
+              <div class="hintbox" x-show="hints[b.pIdx]" x-cloak x-text="hints[b.pIdx]"></div>
+              <div x-show="askOpen[b.pIdx]" x-cloak>
+                <div class="askrow">
+                  <input type="text" maxlength="300" placeholder="궁금한 걸 물어보세요"
+                    x-model="askText[b.pIdx]" @keydown.enter="ask(b.pIdx)">
+                  <button class="gbtn" @click="ask(b.pIdx)" :disabled="askBusy">묻기</button>
+                </div>
+                <div class="askans" x-show="askAns[b.pIdx]" x-cloak x-text="askAns[b.pIdx]"></div>
+              </div>
+              <div class="explain" x-show="explains[b.pIdx]" x-cloak x-text="explains[b.pIdx]"></div>
+            </div>
+          </template>
+        </div>
+      </template>
+      <div class="say" x-show="unitClosing" x-cloak><span class="who">교재</span><span x-text="unitClosing"></span></div>
+      <button class="bigbtn" :disabled="!allAnswered || busy" @click="complete()"
+        x-text="busy ? '분석 + 다음 차시 생성 중…' : (allAnswered ? '차시 완료 — 분석 받기' : `문제를 모두 풀면 완료할 수 있어요 (${answeredCount}/${problemCount})`)"></button>
+    </div>
+  </template>
+
+  <!-- 분석 결과 -->
+  <template x-if="phase==='analysis'">
+    <div>
+      <div class="card analysis">
+        <h2>오늘의 탐험 결과</h2>
+        <div class="row"><span class="k">정답</span>
+          <b style="font-family:var(--mono); font-size:20px; color:var(--ink-hi)"
+             x-text="`${analysis.n_correct} / ${analysis.n_items}`"></b></div>
+        <div class="row"><span class="k">정리</span><span x-text="analysis.summary"></span></div>
+        <div class="row" x-show="(analysis.strengths||[]).length"><span class="k">잘한 것</span>
+          <template x-for="s in analysis.strengths"><span class="pill" x-text="s"></span></template></div>
+        <div class="row" x-show="(analysis.to_review||[]).length"><span class="k">다시 다질 것</span>
+          <template x-for="s in analysis.to_review"><span class="pill warn" x-text="s"></span></template></div>
+        <div class="row" x-show="levelEstimate"><span class="k">수준 추정</span>
+          <span x-text="levelEstimate ? `레벨 ${levelEstimate.level}/5 — ${levelEstimate.summary||''}` : ''"></span></div>
+      </div>
+      <button class="bigbtn gold" @click="showNext()">다음 차시 시작 →</button>
+    </div>
+  </template>
+
+</div>
+
+<script>
+function exploreP0(){return{
+  phase:'intro', journeyId:null, unit:null, blocks:[], unitClosing:'',
+  answered:{}, explains:{}, hints:{}, hintLv:{}, askOpen:{}, askText:{}, askAns:{},
+  analysis:null, levelEstimate:null, nextUnit:null,
+  totals:{cost_krw:0, input_tokens:0, output_tokens:0}, lastGenMs:0,
+  busy:false, askBusy:false, errMsg:'', loadingMsg:'',
+
+  get problemCount(){ return this.blocks.filter(b=>b.type==='problem').length; },
+  get answeredCount(){ return Object.keys(this.answered).length; },
+  get allAnswered(){ return this.problemCount>0 && this.answeredCount >= this.problemCount; },
+
+  fmt(n){ return (n||0).toLocaleString(); },
+
+  async api(path, opts={}){
+    const r = await fetch(path, {
+      method: opts.method||'GET', credentials:'same-origin',
+      headers: opts.body?{'Content-Type':'application/json'}:undefined,
+      body: opts.body?JSON.stringify(opts.body):undefined,
+    });
+    if(r.status===401){ location.href='/'; throw new Error('unauth'); }
+    if(!r.ok){
+      let d = `HTTP ${r.status}`;
+      try{ const j = await r.json(); d = j?.detail || d; }catch(_){}
+      const e = new Error(d); e.status = r.status; throw e;
+    }
+    if(r.status===204) return null;
+    return r.json();
+  },
+
+  async boot(){
+    // 기존 active 여정 있으면 이어서 (조회만 — AI 호출 없음)
+    try{
+      const d = await this.api('/api/explore/current');
+      if(d && d.journey_id){
+        this.load(d);
+        if(!d.current_unit){ this.phase='intro'; }  // 유닛 없으면 새로 시작
+      }
+    }catch(e){
+      if(e.status===403){ this.errMsg='이 화면은 검증 계정(멘토·관리자)만 접근할 수 있어요. 계정 권한을 알려주시면 열어드립니다.'; }
+      // 로그인 전이거나 첫 방문 — intro 유지
+    }
+  },
+
+  load(d){
+    this.journeyId = d.journey_id;
+    this.levelEstimate = d.level_estimate;
+    if(d.totals) this.totals = d.totals;
+    if(d.current_unit){ this.setUnit(d.current_unit); }
+  },
+
+  setUnit(u){
+    this.unit = u; this.lastGenMs = u.gen_ms;
+    this.answered={}; this.explains={}; this.hints={}; this.hintLv={};
+    this.askOpen={}; this.askText={}; this.askAns={};
+    const c = u.content; let p = 0; const bs = [];
+    if(u.kind==='diagnostic'){
+      if(c.intro) bs.push({type:'say', text:c.intro});
+      for(const it of (c.items||[])) bs.push({type:'problem', item:it, pIdx:p++});
+      this.unitClosing = '';
+    }else{
+      for(const b of (c.blocks||[])){
+        if(b.type==='say') bs.push(b);
+        else bs.push({type:'problem', item:b.item, pIdx:p++});
+      }
+      this.unitClosing = c.closing || '';
+    }
+    this.blocks = bs;
+    this.phase = 'unit';
+    window.scrollTo(0,0);
+  },
+
+  async start(){
+    this.phase='loading'; this.loadingMsg='진단 탐험을 만드는 중…'; this.errMsg='';
+    try{
+      const d = await this.api('/api/explore/start', {method:'POST'});
+      this.load(d);
+      this.refreshTotals();
+    }catch(e){ this.errMsg = e.message; this.phase='intro'; }
+  },
+
+  async answer(pIdx, ci){
+    if(this.answered[pIdx]!==undefined) return;
+    this.answered[pIdx] = ci;   // 낙관 표시
+    try{
+      const r = await this.api(`/api/explore/units/${this.unit.id}/answer`, {
+        method:'POST', body:{ item_index:pIdx, choice_index:ci, hint_level:this.hintLv[pIdx]||0 },
+      });
+      this.answered[pIdx] = ci;
+      this.explains[pIdx] = (r.correct ? '⭕ 정답! ' : '❌ 아쉽다! ') + (r.explain||'');
+      this._answerKey = this._answerKey || {}; this._answerKey[pIdx] = r.answer_index;
+    }catch(e){ delete this.answered[pIdx]; this.errMsg=e.message; }
+  },
+
+  choiceClass(pIdx, ci){
+    if(this.answered[pIdx]===undefined) return '';
+    const key = (this._answerKey||{})[pIdx];
+    if(key===undefined) return this.answered[pIdx]===ci ? 'sel' : '';
+    if(ci===key) return 'right';
+    if(this.answered[pIdx]===ci && ci!==key) return 'wrong';
+    return '';
+  },
+
+  async hint(pIdx){
+    const next = (this.hintLv[pIdx]||0) + 1;
+    try{
+      const r = await this.api(`/api/explore/units/${this.unit.id}/hint?item_index=${pIdx}&level=${next}`);
+      this.hintLv[pIdx] = next;
+      this.hints[pIdx] = `힌트 ${r.level}: ${r.hint}`;
+    }catch(e){ this.errMsg=e.message; }
+  },
+
+  async ask(pIdx){
+    const q = (this.askText[pIdx]||'').trim();
+    if(q.length<2 || this.askBusy) return;
+    this.askBusy = true;
+    try{
+      const r = await this.api(`/api/explore/units/${this.unit.id}/ask`, {
+        method:'POST', body:{ item_index:pIdx, question:q },
+      });
+      this.askAns[pIdx] = r.answer;
+      this.askText[pIdx] = '';
+      this.totals.cost_krw += (r.cost_krw||0);
+    }catch(e){ this.errMsg=e.message; }
+    finally{ this.askBusy=false; }
+  },
+
+  async complete(){
+    if(!this.allAnswered || this.busy) return;
+    this.busy=true; this.phase='loading';
+    this.loadingMsg = this.unit.kind==='diagnostic' ? '수준을 파악하고 첫 차시를 만드는 중…' : '오늘 결과를 분석하고 다음 차시를 만드는 중…';
+    try{
+      const r = await this.api(`/api/explore/units/${this.unit.id}/complete`, {method:'POST'});
+      this.analysis = r.analysis;
+      this.levelEstimate = r.level_estimate;
+      this.nextUnit = r.next_unit;
+      this.phase = 'analysis';
+      this.refreshTotals();
+      window.scrollTo(0,0);
+    }catch(e){ this.errMsg=e.message; this.phase='unit'; }
+    finally{ this.busy=false; }
+  },
+
+  showNext(){ if(this.nextUnit){ this.setUnit(this.nextUnit); this.nextUnit=null; } },
+
+  async refreshTotals(){
+    if(!this.journeyId) return;
+    try{
+      const d = await this.api(`/api/explore/journey/${this.journeyId}`);
+      if(d.totals) this.totals = d.totals;
+    }catch(_){}
+  },
+
+  async resetAll(){
+    if(!this.journeyId){ this.phase='intro'; return; }
+    if(!confirm('여정을 지우고 처음부터 다시 할까요? (P0 검증용)')) return;
+    try{
+      await this.api(`/api/explore/journey/${this.journeyId}`, {method:'DELETE'});
+      location.reload();
+    }catch(e){ this.errMsg=e.message; }
+  },
+}}
+</script>
+</body>
+</html>

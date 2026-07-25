@@ -1,0 +1,384 @@
+"""지식 탐험 P0 라우터 — 사장님 검증용 (reviewer 권한 한정, 학생 미공개).
+
+루프: POST /start → (진단 풀이) → POST /units/{id}/complete → 수준 추정 + 1차시 생성
+      → (차시 풀이) → complete → 분석 + 다음 차시 생성 → 반복
+
+정답은 서버에만 저장 — 클라이언트 응답에서는 answer_* 필드 제거, 채점은 서버가.
+모든 생성 호출의 토큰·비용·시간을 unit 행에 실측 기록 (P0 목표).
+"""
+from __future__ import annotations
+
+import json
+from typing import Any, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.db import get_db
+from app.core.dependencies import get_current_user
+from app.core import explore_ai
+from app.core.explore_ai import ExploreAiError
+from app.models.explore import (
+    StudentGameExploreJourney,
+    StudentGameExploreResponse,
+    StudentGameExploreUnit,
+)
+from app.models.user import User
+
+router = APIRouter()
+
+# P0 고정 주제 (계획서 P0 범위)
+_P0_TOPIC = "6학년 1학기 수학 — 비와 비율 복습"
+_P0_SUBJECT = "math"
+_P0_GRADE = "초6"
+
+
+def _require_p0_access(user: User = Depends(get_current_user)) -> User:
+    """P0는 리뷰어(멘토·관리자)만 — 학생 미공개 + AI 비용 보호."""
+    if not user.is_reviewer:
+        raise HTTPException(status_code=403, detail="P0 프로토타입은 검증 계정만 접근할 수 있어요")
+    return user
+
+
+def _strip_item(item: dict) -> dict:
+    """클라이언트로 보낼 문항 — 정답·해설 제거 (채점은 서버)."""
+    return {
+        "q": item.get("q"),
+        "choices": item.get("choices"),
+        "concept": item.get("concept"),
+        "n_hints": len(item.get("hints") or []),
+    }
+
+
+def _client_content(unit: StudentGameExploreUnit) -> dict:
+    c = unit.content
+    if unit.kind == "diagnostic":
+        return {
+            "title": c.get("title"),
+            "intro": c.get("intro"),
+            "items": [_strip_item(i) for i in c.get("items", [])],
+        }
+    blocks = []
+    for b in c.get("blocks", []):
+        if b.get("type") == "say":
+            blocks.append(b)
+        else:
+            blocks.append({"type": "problem", "item": _strip_item(b.get("item", {}))})
+    return {"title": c.get("title"), "blocks": blocks, "closing": c.get("closing")}
+
+
+def _unit_items(unit: StudentGameExploreUnit) -> list[dict]:
+    """유닛의 문항 리스트 (순서 = item_index)."""
+    c = unit.content
+    if unit.kind == "diagnostic":
+        return list(c.get("items", []))
+    return [b["item"] for b in c.get("blocks", []) if b.get("type") == "problem"]
+
+
+def _unit_meta(unit: StudentGameExploreUnit) -> dict:
+    return {
+        "id": unit.id, "seq": unit.seq, "kind": unit.kind, "title": unit.title,
+        "status": unit.status, "model": unit.model,
+        "input_tokens": unit.input_tokens, "output_tokens": unit.output_tokens,
+        "cost_krw": float(unit.cost_krw or 0), "gen_ms": unit.gen_ms,
+    }
+
+
+def _save_unit(db: Session, journey_id: int, seq: int, kind: str,
+               data: dict, meta: dict) -> StudentGameExploreUnit:
+    unit = StudentGameExploreUnit(
+        journey_id=journey_id, seq=seq, kind=kind,
+        title=str(data.get("title") or "무제")[:160],
+        content=data, model=meta["model"],
+        input_tokens=meta["input_tokens"], output_tokens=meta["output_tokens"],
+        cost_krw=meta["cost_krw"], gen_ms=meta["gen_ms"],
+    )
+    db.add(unit)
+    db.flush()
+    return unit
+
+
+def _display_name(user: User) -> str:
+    return (user.nickname or user.name or "친구").strip()
+
+
+# ── 스키마 ──────────────────────────────────────────────
+
+class AnswerRequest(BaseModel):
+    item_index: int = Field(..., ge=0, le=50)
+    choice_index: int = Field(..., ge=0, le=10)
+    hint_level: int = Field(0, ge=0, le=3)
+
+
+class AskRequest(BaseModel):
+    item_index: int = Field(0, ge=0, le=50)
+    question: str = Field(..., min_length=2, max_length=300)
+
+
+# ── 엔드포인트 ──────────────────────────────────────────
+
+@router.get("/current")
+def current_journey(
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_p0_access),
+) -> dict:
+    """진행 중 여정 조회 — 없으면 journey_id=None (AI 호출 없음)."""
+    existing = db.execute(
+        select(StudentGameExploreJourney)
+        .where(StudentGameExploreJourney.user_id == user.id,
+               StudentGameExploreJourney.status == "active")
+        .order_by(StudentGameExploreJourney.id.desc())
+    ).scalars().first()
+    if not existing:
+        return {"journey_id": None}
+    return get_journey(existing.id, db, user)
+
+
+@router.post("/start")
+def start_journey(
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_p0_access),
+) -> dict:
+    """여정 시작 — 진단 유닛 생성. (P0: 주제 고정, 기존 active 여정 있으면 그걸 반환)"""
+    existing = db.execute(
+        select(StudentGameExploreJourney)
+        .where(StudentGameExploreJourney.user_id == user.id,
+               StudentGameExploreJourney.status == "active")
+        .order_by(StudentGameExploreJourney.id.desc())
+    ).scalars().first()
+    if existing:
+        return get_journey(existing.id, db, user)
+
+    name = _display_name(user)
+    try:
+        data, meta = explore_ai.generate_diagnostic(name, _P0_GRADE, _P0_TOPIC)
+    except ExploreAiError as e:
+        raise HTTPException(status_code=502, detail=f"AI 생성 실패: {e}")
+
+    journey = StudentGameExploreJourney(
+        user_id=user.id, title=_P0_TOPIC, subject=_P0_SUBJECT, grade_band=_P0_GRADE,
+    )
+    db.add(journey)
+    db.flush()
+    unit = _save_unit(db, journey.id, 0, "diagnostic", data, meta)
+    db.commit()
+    return {
+        "journey_id": journey.id,
+        "level_estimate": None,
+        "current_unit": {**_unit_meta(unit), "content": _client_content(unit)},
+        "units": [_unit_meta(unit)],
+    }
+
+
+@router.get("/journey/{journey_id}")
+def get_journey(
+    journey_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_p0_access),
+) -> dict:
+    j = db.get(StudentGameExploreJourney, journey_id)
+    if j is None or j.user_id != user.id:
+        raise HTTPException(status_code=404, detail="여정을 찾을 수 없어요")
+    units = db.execute(
+        select(StudentGameExploreUnit)
+        .where(StudentGameExploreUnit.journey_id == j.id)
+        .order_by(StudentGameExploreUnit.seq)
+    ).scalars().all()
+    current = next((u for u in units if u.status == "ready"), None)
+    return {
+        "journey_id": j.id,
+        "title": j.title,
+        "level_estimate": j.level_estimate,
+        "units": [_unit_meta(u) for u in units],
+        "current_unit": (
+            {**_unit_meta(current), "content": _client_content(current)}
+            if current else None
+        ),
+        "totals": {
+            "cost_krw": round(sum(float(u.cost_krw or 0) for u in units), 2),
+            "input_tokens": sum(u.input_tokens for u in units),
+            "output_tokens": sum(u.output_tokens for u in units),
+        },
+    }
+
+
+def _get_unit_for_user(db: Session, unit_id: int, user: User) -> tuple[
+        StudentGameExploreUnit, StudentGameExploreJourney]:
+    unit = db.get(StudentGameExploreUnit, unit_id)
+    if unit is None:
+        raise HTTPException(status_code=404, detail="유닛을 찾을 수 없어요")
+    j = db.get(StudentGameExploreJourney, unit.journey_id)
+    if j is None or j.user_id != user.id:
+        raise HTTPException(status_code=404, detail="유닛을 찾을 수 없어요")
+    return unit, j
+
+
+@router.post("/units/{unit_id}/answer")
+def answer_item(
+    unit_id: int,
+    payload: AnswerRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_p0_access),
+) -> dict:
+    """문항 채점 — 서버 저장 정답과 대조. 채점 후 해설·정답 공개."""
+    unit, _ = _get_unit_for_user(db, unit_id, user)
+    items = _unit_items(unit)
+    if payload.item_index >= len(items):
+        raise HTTPException(status_code=400, detail="문항 번호가 맞지 않아요")
+    item = items[payload.item_index]
+    correct = int(item["answer_index"]) == payload.choice_index
+    db.add(StudentGameExploreResponse(
+        unit_id=unit.id, item_index=payload.item_index,
+        answer=str(payload.choice_index), is_correct=correct,
+        hint_level=payload.hint_level,
+    ))
+    db.commit()
+    return {
+        "correct": correct,
+        "answer_index": int(item["answer_index"]),
+        "explain": item.get("explain"),
+    }
+
+
+@router.get("/units/{unit_id}/hint")
+def get_hint(
+    unit_id: int,
+    item_index: int,
+    level: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_p0_access),
+) -> dict:
+    """힌트 3단계 — 사전 생성된 힌트 반환 (AI 호출 없음 = 비용 0)."""
+    unit, _ = _get_unit_for_user(db, unit_id, user)
+    items = _unit_items(unit)
+    if item_index >= len(items):
+        raise HTTPException(status_code=400, detail="문항 번호가 맞지 않아요")
+    hints = items[item_index].get("hints") or []
+    if not (1 <= level <= len(hints)):
+        raise HTTPException(status_code=400, detail="힌트 단계가 맞지 않아요")
+    return {"level": level, "hint": hints[level - 1], "max": len(hints)}
+
+
+@router.post("/units/{unit_id}/ask")
+def ask_question(
+    unit_id: int,
+    payload: AskRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_p0_access),
+) -> dict:
+    """궁금해 버튼 — Haiku 즉답 + 기록."""
+    unit, j = _get_unit_for_user(db, unit_id, user)
+    items = _unit_items(unit)
+    ctx = items[payload.item_index].get("concept") if payload.item_index < len(items) else j.title
+    try:
+        ans, meta = explore_ai.answer_question(
+            _display_name(user), j.grade_band, str(ctx or j.title), payload.question,
+        )
+    except ExploreAiError as e:
+        raise HTTPException(status_code=502, detail=f"AI 응답 실패: {e}")
+    db.add(StudentGameExploreResponse(
+        unit_id=unit.id, item_index=payload.item_index,
+        question=payload.question, question_answer=ans,
+    ))
+    # 질문 답변 비용도 유닛에 합산 (실측 누계)
+    unit.input_tokens += meta["input_tokens"]
+    unit.output_tokens += meta["output_tokens"]
+    unit.cost_krw = float(unit.cost_krw or 0) + meta["cost_krw"]
+    db.commit()
+    return {"answer": ans, "cost_krw": meta["cost_krw"]}
+
+
+@router.post("/units/{unit_id}/complete")
+def complete_unit(
+    unit_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_p0_access),
+) -> dict:
+    """유닛 완료 → (진단이면 수준 추정) 분석 + 다음 차시 생성."""
+    unit, j = _get_unit_for_user(db, unit_id, user)
+    if unit.status == "completed":
+        raise HTTPException(status_code=409, detail="이미 완료한 유닛이에요")
+
+    items = _unit_items(unit)
+    rows = db.execute(
+        select(StudentGameExploreResponse)
+        .where(StudentGameExploreResponse.unit_id == unit.id,
+               StudentGameExploreResponse.is_correct.isnot(None))
+        .order_by(StudentGameExploreResponse.id)
+    ).scalars().all()
+    # 문항별 마지막 응답 기준 요약
+    by_item: dict[int, StudentGameExploreResponse] = {}
+    for r in rows:
+        by_item[r.item_index] = r
+    summary_lines = []
+    n_correct = 0
+    for idx, item in enumerate(items):
+        r = by_item.get(idx)
+        if r is None:
+            summary_lines.append(f"{idx+1}. [{item.get('concept','')}] 미풀이")
+            continue
+        mark = "정답" if r.is_correct else "오답"
+        if r.is_correct:
+            n_correct += 1
+        hint = f", 힌트 {r.hint_level}단계" if r.hint_level else ""
+        summary_lines.append(f"{idx+1}. [{item.get('concept','')}] {mark}{hint}")
+    summary = "\n".join(summary_lines) or "풀이 기록 없음"
+    name = _display_name(user)
+
+    try:
+        if unit.kind == "diagnostic":
+            level, meta_a = explore_ai.estimate_level(name, j.grade_band, j.title, summary)
+            j.level_estimate = level
+            analysis = {
+                "summary": level.get("summary"),
+                "strengths": [],
+                "to_review": level.get("focus", []),
+                "next_direction": "수준에 맞춘 첫 차시 시작",
+            }
+            prior = None
+        else:
+            analysis, meta_a = explore_ai.analyze_unit(name, j.grade_band, j.title, summary)
+            # 난이도 조정 반영
+            if j.level_estimate and analysis.get("next_level_delta") in (-1, 0, 1):
+                lv = int(j.level_estimate.get("level", 3)) + int(analysis["next_level_delta"])
+                j.level_estimate = {**j.level_estimate, "level": max(1, min(5, lv))}
+            prior = analysis
+
+        next_data, meta_g = explore_ai.generate_unit(
+            name, j.grade_band, j.title, unit.seq + 1, j.level_estimate, prior,
+        )
+    except ExploreAiError as e:
+        raise HTTPException(status_code=502, detail=f"AI 생성 실패: {e}")
+
+    unit.status = "completed"
+    unit.analysis = {**analysis, "n_correct": n_correct, "n_items": len(items)}
+    # 분석 호출 비용은 완료된 유닛에 합산
+    unit.input_tokens += meta_a["input_tokens"]
+    unit.output_tokens += meta_a["output_tokens"]
+    unit.cost_krw = float(unit.cost_krw or 0) + meta_a["cost_krw"]
+
+    next_unit = _save_unit(db, j.id, unit.seq + 1, "lesson", next_data, meta_g)
+    db.commit()
+    return {
+        "analysis": unit.analysis,
+        "level_estimate": j.level_estimate,
+        "next_unit": {**_unit_meta(next_unit), "content": _client_content(next_unit)},
+    }
+
+
+@router.delete("/journey/{journey_id}", status_code=status.HTTP_204_NO_CONTENT)
+def reset_journey(
+    journey_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_p0_access),
+):
+    """P0 검증용 — 여정 삭제하고 처음부터 다시."""
+    from fastapi import Response
+    j = db.get(StudentGameExploreJourney, journey_id)
+    if j is None or j.user_id != user.id:
+        raise HTTPException(status_code=404, detail="여정을 찾을 수 없어요")
+    db.delete(j)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

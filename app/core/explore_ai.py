@@ -1,0 +1,296 @@
+"""지식 탐험 P0 — AI 생성 엔진.
+
+원칙 (계획서 v2.2):
+- AI는 구조화 JSON만 생성 → 화면은 우리 템플릿이 렌더 (raw HTML 생성 금지)
+- 수학 정답은 코드로 재검증 (solution_expression 안전 평가) — 불합격 문항은 버림
+- 생성=Sonnet 등급 / 채점·분석·질문답변=Haiku 등급 (비용 분담)
+- 모든 호출의 토큰·비용(원)·소요시간을 실측해 반환 → DB 기록 (P0 목표)
+"""
+from __future__ import annotations
+
+import ast
+import json
+import os
+import re
+import time
+from typing import Any, Optional
+
+from app.core.config import get_settings
+
+# ── 모델·단가 (P0 실측용 — USD/1M tokens, 환율 1,400원/$) ──
+GEN_MODEL = "claude-sonnet-5"     # 교재·문항 생성
+FAST_MODEL = "claude-haiku-4-5"   # 채점·분석·궁금해 답변
+_KRW_PER_USD = 1400.0
+_PRICES = {  # model → (input $/1M, output $/1M)
+    "claude-sonnet-5": (3.0, 15.0),
+    "claude-haiku-4-5": (1.0, 5.0),
+}
+
+
+class ExploreAiError(RuntimeError):
+    """AI 호출·파싱 실패 (호출측에서 502로 변환)."""
+
+
+def _client():
+    api_key = get_settings().anthropic_api_key or os.getenv("ANTHROPIC_API_KEY")
+    if not api_key:
+        raise ExploreAiError("ANTHROPIC_API_KEY 미설정")
+    from anthropic import Anthropic
+    return Anthropic(api_key=api_key, timeout=180.0)
+
+
+def _cost_krw(model: str, in_tok: int, out_tok: int) -> float:
+    p_in, p_out = _PRICES.get(model, (3.0, 15.0))
+    usd = in_tok / 1_000_000 * p_in + out_tok / 1_000_000 * p_out
+    return round(usd * _KRW_PER_USD, 2)
+
+
+def _extract_json(text: str) -> dict:
+    """응답 텍스트에서 JSON 오브젝트 추출 (코드펜스·앞뒤 잡담 허용)."""
+    t = text.strip()
+    m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", t, re.S)
+    if m:
+        t = m.group(1)
+    else:
+        s, e = t.find("{"), t.rfind("}")
+        if s >= 0 and e > s:
+            t = t[s:e + 1]
+    return json.loads(t)
+
+
+def _call(model: str, prompt: str, max_tokens: int = 8000) -> tuple[dict, dict]:
+    """1회 호출 → (파싱된 JSON, usage 메타). 파싱 실패 시 1회 재시도."""
+    client = _client()
+    t0 = time.monotonic()
+    in_tok = out_tok = 0
+    last_err: Exception | None = None
+    for attempt in range(2):
+        msg = client.messages.create(
+            model=model,
+            max_tokens=max_tokens,
+            messages=[{"role": "user", "content": prompt}],
+        )
+        in_tok += msg.usage.input_tokens
+        out_tok += msg.usage.output_tokens
+        text = "".join(b.text for b in msg.content if hasattr(b, "text"))
+        try:
+            data = _extract_json(text)
+            meta = {
+                "model": model,
+                "input_tokens": in_tok,
+                "output_tokens": out_tok,
+                "cost_krw": _cost_krw(model, in_tok, out_tok),
+                "gen_ms": int((time.monotonic() - t0) * 1000),
+            }
+            return data, meta
+        except (json.JSONDecodeError, ValueError) as e:
+            last_err = e
+            prompt = prompt + "\n\n[재요청] 방금 출력이 JSON 파싱에 실패했어. 설명 없이 유효한 JSON 오브젝트 하나만 출력해."
+    raise ExploreAiError(f"JSON 파싱 실패: {last_err}")
+
+
+# ── 수학 정답 코드 검증 ──────────────────────────────────
+
+_ALLOWED_AST = (
+    ast.Expression, ast.BinOp, ast.UnaryOp, ast.Constant,
+    ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow, ast.USub, ast.UAdd,
+)
+
+
+def safe_eval_arith(expr: str) -> float:
+    """순수 산술식만 평가 (+ - * / ** 괄호 숫자). 그 외 노드는 거부."""
+    tree = ast.parse(expr, mode="eval")
+    for node in ast.walk(tree):
+        if not isinstance(node, _ALLOWED_AST):
+            raise ValueError(f"허용되지 않는 식: {expr}")
+        if isinstance(node, ast.Constant) and not isinstance(node.value, (int, float)):
+            raise ValueError(f"숫자만 허용: {expr}")
+    return float(eval(compile(tree, "<expr>", "eval")))  # noqa: S307 — AST 검증 후
+
+
+def verify_items(items: list[dict]) -> list[dict]:
+    """문항 검증 — 통과한 문항만 반환.
+
+    numeric 문항: solution_expression 평가값 == answer_numeric == 정답 보기.
+    concept 문항: 구조 검증만 (answer_index 범위·보기 중복 없음) — 생성 프롬프트에서
+    Haiku 교차 검증을 요구하는 대신 P0는 명확한 개념 문항으로 한정.
+    """
+    ok: list[dict] = []
+    for it in items:
+        try:
+            choices = it["choices"]
+            ai = int(it["answer_index"])
+            if not (isinstance(choices, list) and 2 <= len(choices) <= 4):
+                continue
+            if not (0 <= ai < len(choices)):
+                continue
+            if len(set(map(str, choices))) != len(choices):
+                continue
+            if it.get("answer_numeric") is not None and it.get("solution_expression"):
+                val = safe_eval_arith(str(it["solution_expression"]))
+                target = float(it["answer_numeric"])
+                if abs(val - target) > 1e-6:
+                    continue  # AI가 만든 정답이 계산과 다름 → 문항 폐기
+                # 정답 보기도 그 값과 일치해야 함
+                try:
+                    if abs(float(str(choices[ai]).replace(",", "")) - target) > 1e-6:
+                        continue
+                except ValueError:
+                    continue  # 정답 보기가 숫자가 아니면 numeric 문항으로 부적합
+            ok.append(it)
+        except Exception:
+            continue
+    return ok
+
+
+# ── 화법 가이드 ──────────────────────────────────────────
+
+def _voice(grade_band: str, name: str) -> str:
+    if grade_band.startswith("초") and grade_band[-1:] in ("1", "2", "3"):
+        return (f"말투: {name}(이)를 다정하게 부르며, 짧은 문장과 아주 쉬운 낱말. "
+                "예: '{이름}아, 이것 봐! 정말 신기하지?'")
+    if grade_band.startswith("초"):
+        return (f"말투: {name}(이)를 친근하게 부르는 또래 눈높이의 반말. "
+                "유치하지 않게, 존중하면서 재미있게. 예: '{이름}야, 아까 그거 잘하더라. 이번 건 살짝 헷갈릴 수 있어.'")
+    return f"말투: {name}님을 존중하는 간결한 해요체."
+
+
+# ── 생성 함수들 ──────────────────────────────────────────
+
+_ITEM_SCHEMA_GUIDE = """각 문항(item) JSON 형식:
+{
+  "q": "문제 텍스트 (학생 이름을 부르며 상황형으로)",
+  "choices": ["보기1","보기2","보기3"],
+  "answer_index": 정답 보기 번호(0부터),
+  "answer_numeric": 정답이 숫자면 그 값(숫자), 아니면 null,
+  "solution_expression": answer_numeric이 있으면 그 값을 계산하는 파이썬 산술식 문자열(예: "2/3*6"), 없으면 null,
+  "concept": "이 문항이 확인하는 개념 한 줄",
+  "hints": ["힌트1(방향만)","힌트2(첫걸음)","힌트3(거의 다)"],
+  "explain": "정답 해설 2~3문장 (학생 이름 부르며)"
+}
+규칙: 정답은 반드시 유일하고 choices 안에 정확히 하나만 존재. 계산 문항은 answer_numeric+solution_expression 필수.
+보기는 그럴듯한 오답 포함 3개. 숫자 보기는 콤마 없이."""
+
+
+def generate_diagnostic(name: str, grade_band: str, topic: str) -> tuple[dict, dict]:
+    """진단 유닛 생성 — 가벼운 5문항, 쉬움→어려움."""
+    prompt = f"""너는 초등 수학 전문 교사이자 '지식 탐험'이라는 자기주도학습 교재의 저자야.
+학생: {name} ({grade_band})
+주제: {topic}
+{_voice(grade_band, name)}
+
+이 학생의 현재 수준을 파악하는 **진단 탐험**을 만들어줘. 시험처럼 무섭지 않게, 탐험 출발 전 준비운동 느낌으로.
+문항 5개: 1~2번은 선수 개념(분수·나눗셈), 3~4번은 기본, 5번은 응용. 쉬움→어려움 순서.
+
+{_ITEM_SCHEMA_GUIDE}
+
+출력(JSON만):
+{{
+  "title": "진단 탐험 제목 (짧고 설레게)",
+  "intro": "{name}에게 건네는 시작 인사 2문장 (진단이라는 말 대신 '준비 운동' 느낌)",
+  "items": [문항 5개]
+}}"""
+    data, meta = _call(GEN_MODEL, prompt)
+    data["items"] = verify_items(data.get("items", []))
+    if len(data["items"]) < 3:
+        raise ExploreAiError("진단 문항 검증 통과 수 부족")
+    return data, meta
+
+
+def estimate_level(name: str, grade_band: str, topic: str,
+                   diag_summary: str) -> tuple[dict, dict]:
+    """진단 응답 → 수준 추정 (Haiku)."""
+    prompt = f"""초등 수학 교사로서 진단 결과를 분석해.
+학생: {name} ({grade_band}) / 주제: {topic}
+진단 결과: {diag_summary}
+
+출력(JSON만):
+{{
+  "level": 1~5 정수 (1=선수개념 보강 필요, 3=학년 표준, 5=심화 가능),
+  "summary": "학생 눈높이 한 줄 요약 ({name} 이름 부르며, 긍정적으로)",
+  "focus": ["다음에 다질 개념 1", "개념 2"]
+}}"""
+    return _call(FAST_MODEL, prompt, max_tokens=800)
+
+
+def generate_unit(name: str, grade_band: str, topic: str, seq: int,
+                  level: dict | None, prior_analysis: dict | None) -> tuple[dict, dict]:
+    """수업 유닛(차시) 생성 — 설명 블록 + 검증된 문항."""
+    level_txt = json.dumps(level, ensure_ascii=False) if level else "정보 없음(표준 수준 가정)"
+    prior_txt = json.dumps(prior_analysis, ensure_ascii=False) if prior_analysis else "첫 차시"
+    prompt = f"""너는 초등 수학 전문 교사이자 '지식 탐험' 교재의 저자야.
+학생: {name} ({grade_band})
+주제: {topic} — {seq}번째 차시
+학생 수준 추정: {level_txt}
+직전 차시 분석: {prior_txt}
+{_voice(grade_band, name)}
+
+15분 분량의 차시 1개를 만들어. 구성: 설명(say) 블록과 문항(problem) 블록을 번갈아 배치.
+- say 블록: {name}의 이름을 부르며, 아는 것에서 출발해 새 개념 하나를 실생활 비유로 설명 (3~5문장)
+- problem 블록: 방금 설명한 개념 확인 문항
+- 총 say 3개 내외 + problem 4개 내외. 직전 분석의 '다질 개념'을 우선 다루기.
+
+{_ITEM_SCHEMA_GUIDE}
+
+출력(JSON만):
+{{
+  "title": "차시 제목",
+  "blocks": [
+    {{"type":"say", "text":"..."}},
+    {{"type":"problem", "item": {{문항}} }},
+    ...
+  ],
+  "closing": "차시 마무리 격려 한 문장"
+}}"""
+    data, meta = _call(GEN_MODEL, prompt, max_tokens=10000)
+    blocks = []
+    n_problems = 0
+    for b in data.get("blocks", []):
+        if b.get("type") == "problem":
+            kept = verify_items([b.get("item", {})])
+            if kept:
+                blocks.append({"type": "problem", "item": kept[0]})
+                n_problems += 1
+        elif b.get("type") == "say" and b.get("text"):
+            blocks.append({"type": "say", "text": b["text"]})
+    data["blocks"] = blocks
+    if n_problems < 2:
+        raise ExploreAiError("차시 문항 검증 통과 수 부족")
+    return data, meta
+
+
+def analyze_unit(name: str, grade_band: str, topic: str,
+                 responses_summary: str) -> tuple[dict, dict]:
+    """차시 응답 → 분석 + 다음 방향 (Haiku)."""
+    prompt = f"""초등 수학 교사로서 오늘 차시 결과를 분석해.
+학생: {name} ({grade_band}) / 주제: {topic}
+오늘 풀이 기록: {responses_summary}
+
+출력(JSON만):
+{{
+  "summary": "{name}에게 들려주는 오늘의 정리 2문장 (구체적 숫자 포함, 긍정 톤)",
+  "strengths": ["잘한 것 1", "잘한 것 2"],
+  "to_review": ["다시 다질 개념 (없으면 빈 배열)"],
+  "next_direction": "다음 차시에서 할 것 한 줄",
+  "next_level_delta": -1|0|1 (난이도 조정: 내림/유지/올림)
+}}"""
+    return _call(FAST_MODEL, prompt, max_tokens=800)
+
+
+def answer_question(name: str, grade_band: str, context: str,
+                    question: str) -> tuple[str, dict]:
+    """궁금해 버튼 — 즉답 (Haiku). 반환: (답변 텍스트, usage)."""
+    prompt = f"""초등 수학 교사로서 학생의 질문에 답해.
+학생: {name} ({grade_band})
+지금 배우는 내용: {context}
+{_voice(grade_band, name)}
+
+질문: {question}
+
+3~4문장으로, 정답을 대신 알려주지는 말고 개념을 이해하게 도와줘. 질문한 것 자체를 칭찬 한마디로 시작해.
+출력(JSON만): {{"answer": "..."}}"""
+    data, meta = _call(FAST_MODEL, prompt, max_tokens=600)
+    ans = str(data.get("answer", "")).strip()
+    if not ans:
+        raise ExploreAiError("빈 답변")
+    return ans, meta
