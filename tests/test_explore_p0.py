@@ -74,6 +74,27 @@ def test_verify_items_pass_and_reject():
                                answer_numeric=4, solution_expression="2*2")]) == []
 
 
+def test_verify_kinds():
+    # input: 계산 성립해야 통과
+    ok = verify_items([_item(kind="input", choices=None, answer_index=None,
+                             answer_numeric=4, solution_expression="2*2")])
+    assert len(ok) == 1 and ok[0]["kind"] == "input"
+    assert verify_items([_item(kind="input", choices=None, answer_index=None,
+                               answer_numeric=5, solution_expression="2*2")]) == []
+    assert verify_items([_item(kind="input", choices=None, answer_index=None,
+                               answer_numeric=None, solution_expression=None)]) == []
+    # explain: expected_points 필수
+    ok2 = verify_items([_item(kind="explain", choices=None, answer_index=None,
+                              answer_numeric=None, solution_expression=None,
+                              expected_points=["비는 두 수의 비교"])])
+    assert len(ok2) == 1 and ok2[0]["kind"] == "explain"
+    assert verify_items([_item(kind="explain", choices=None, answer_index=None,
+                               answer_numeric=None, solution_expression=None,
+                               expected_points=[])]) == []
+    # kind 없으면 choices 유무로 추론
+    assert verify_items([_item()])[0]["kind"] == "choice"
+
+
 def test_sanitize_visual():
     assert sanitize_visual({"type": "bar_split", "total": 12, "filled": 9, "caption": "c"}) \
         == {"type": "bar_split", "total": 12, "filled": 9, "caption": "c"}
@@ -115,6 +136,13 @@ _FAKE_UNIT = {
         {"type": "problem", "item": _item(concept="비",
             visual_hint={"type": "bar_split", "total": 4, "filled": 3, "caption": "c"})},
         {"type": "problem", "item": _item(concept="비율")},
+        {"type": "problem", "item": _item(kind="input", concept="계산", choices=None,
+                                          answer_index=None, answer_numeric=8,
+                                          solution_expression="32/4")},
+        {"type": "problem", "item": _item(kind="explain", concept="개념설명", choices=None,
+                                          answer_index=None, answer_numeric=None,
+                                          solution_expression=None,
+                                          expected_points=["비는 두 수를 비교"])},
     ],
 }
 _META = {"model": "claude-sonnet-5", "input_tokens": 1000, "output_tokens": 2000,
@@ -146,6 +174,8 @@ def reviewer(monkeypatch):
                         lambda *a, **k: ({"summary": "좋아", "strengths": ["집중"], "to_review": [],
                                           "next_direction": "계속", "next_level_delta": 1}, dict(_META_H)))
     monkeypatch.setattr(explore_ai, "answer_question", lambda *a, **k: ("좋은 질문이야!", dict(_META_H)))
+    monkeypatch.setattr(explore_ai, "judge_answer",
+                        lambda *a, **k: ({"verdict": "pass", "feedback": "잘 설명했어!"}, dict(_META_H)))
     yield uid
     app.dependency_overrides.clear()
     js = db.query(StudentGameExploreJourney).filter_by(user_id=uid).all()
@@ -200,8 +230,10 @@ def test_full_loop(client, reviewer):
     unit = cd["current_unit"]
     assert unit["kind"] == "lesson" and unit["seq"] == 1
     probs = [b for b in unit["content"]["blocks"] if b["type"] == "problem"]
-    assert len(probs) == 2
+    assert len(probs) == 4
     assert "answer_index" not in probs[0]["item"]   # 정답은 서버에만
+    assert probs[2]["item"]["kind"] == "input" and probs[2]["item"]["choices"] is None
+    assert probs[3]["item"]["kind"] == "explain"
 
     # 중복 컨펌 차단
     assert client.post(f"/api/explore/journey/{jid}/confirm",
@@ -222,10 +254,22 @@ def test_full_loop(client, reviewer):
                         json={"item_index": i, "choice_index": 0, "hint_level": 0})
         assert a.status_code == 200 and a.json()["correct"] is True
 
-    # 완료 → 분석 + 레벨 초기화(3)+delta(+1)=4 + 다음 차시
+    # 숫자 입력형 — 오답 후 정답값 공개
+    ain = client.post(f"/api/explore/units/{uid}/answer",
+                      json={"item_index": 2, "value": 7})
+    assert ain.status_code == 200
+    assert ain.json()["correct"] is False and ain.json()["answer_value"] == 8
+
+    # 서술형 — AI 판정 pass
+    aex = client.post(f"/api/explore/units/{uid}/answer",
+                      json={"item_index": 3, "text": "비는 두 수를 비교하는 거예요"})
+    assert aex.status_code == 200
+    assert aex.json()["verdict"] == "pass" and aex.json()["correct"] is True
+
+    # 완료 → 분석 (문항 4개 중 3개 정답: 0,1,3)
     c2 = client.post(f"/api/explore/units/{uid}/complete")
     assert c2.status_code == 200
-    assert c2.json()["analysis"]["n_correct"] == 2
+    assert c2.json()["analysis"]["n_correct"] == 3
     assert c2.json()["level_estimate"]["level"] == 4
     assert c2.json()["next_unit"]["seq"] == 2
 

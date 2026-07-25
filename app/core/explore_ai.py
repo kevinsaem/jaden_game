@@ -164,6 +164,29 @@ def verify_items(items: list[dict]) -> list[dict]:
     ok: list[dict] = []
     for it in items:
         try:
+            kind = it.get("kind") or ("choice" if it.get("choices") else "input")
+            it = {**it, "kind": kind}
+
+            if kind == "explain":
+                pts = it.get("expected_points")
+                if not (isinstance(pts, list) and 1 <= len(pts) <= 3 and all(pts)):
+                    continue
+                it["visual_hint"] = sanitize_visual(it.get("visual_hint"))
+                ok.append(it)
+                continue
+
+            if kind == "input":
+                # 숫자 입력형 — 계산 검증이 반드시 성립해야 함 (아니면 폐기)
+                if it.get("answer_numeric") is None or not it.get("solution_expression"):
+                    continue
+                val = safe_eval_arith(str(it["solution_expression"]))
+                if abs(val - float(it["answer_numeric"])) > 1e-6:
+                    continue
+                it["visual_hint"] = sanitize_visual(it.get("visual_hint"))
+                ok.append(it)
+                continue
+
+            # kind == "choice"
             choices = it["choices"]
             ai = int(it["answer_index"])
             if not (isinstance(choices, list) and 2 <= len(choices) <= 4):
@@ -210,17 +233,23 @@ def _voice(grade_band: str, name: str) -> str:
 
 # ── 생성 함수들 ──────────────────────────────────────────
 
-_ITEM_SCHEMA_GUIDE = """각 문항(item) JSON 형식:
+_ITEM_SCHEMA_GUIDE = """각 문항(item) JSON 형식 — kind는 3종류를 섞어서 (choice 위주 + input 1개 이상, explain은 차시당 최대 1개):
 {
+  "kind": "choice" | "input" | "explain",
   "q": "문제 텍스트 (학생 이름을 부르며 상황형으로)",
-  "choices": ["보기1","보기2","보기3"],
-  "answer_index": 정답 보기 번호(0부터),
-  "answer_numeric": 정답이 숫자면 그 값(숫자), 아니면 null,
-  "solution_expression": answer_numeric이 있으면 그 값을 계산하는 파이썬 산술식 문자열(예: "2/3*6"), 없으면 null,
+  "choices": kind=choice일 때만 ["보기1","보기2","보기3"], 아니면 null,
+  "answer_index": kind=choice일 때 정답 보기 번호(0부터), 아니면 null,
+  "answer_numeric": 정답이 숫자면 그 값(숫자) — kind=input이면 필수, 아니면 null 가능,
+  "solution_expression": answer_numeric이 있으면 그 값을 계산하는 파이썬 산술식 문자열(예: "2/3*6") — kind=input이면 필수,
+  "expected_points": kind=explain일 때 학생 답에 들어가야 할 핵심 포인트 1~3개 배열, 아니면 null,
   "concept": "이 문항이 확인하는 개념 한 줄",
   "hints": ["힌트1(방향만)","힌트2(첫걸음)","힌트3(거의 다)"],
   "explain": "정답 해설 2~3문장 (학생 이름 부르며)"
 }
+kind 설명:
+- choice: 객관식 (보기 3개)
+- input: 학생이 숫자를 직접 계산해 입력 (보기 없음 — 답은 정수나 소수)
+- explain: 학생이 자기 말로 설명 (예: "비와 분수는 뭐가 다를까? 네 말로 설명해봐") — AI가 읽고 피드백
 규칙:
 - 정답은 반드시 유일하고 choices 안에 정확히 하나만 존재. 보기는 그럴듯한 오답 포함 3개. 숫자 보기는 콤마 없이.
 - **계산해서 숫자가 답인 문항**: answer_numeric(숫자)과 solution_expression 필수.
@@ -382,6 +411,31 @@ def analyze_unit(name: str, grade_band: str, topic: str,
   "next_level_delta": -1|0|1 (난이도 조정: 내림/유지/올림)
 }}"""
     return _call(FAST_MODEL, prompt, max_tokens=800)
+
+
+def judge_answer(name: str, grade_band: str, question: str,
+                 expected_points: list, student_text: str) -> tuple[dict, dict]:
+    """서술형 응답 AI 판정 (Haiku) — verdict: pass|partial|miss + 피드백."""
+    pts = "\n".join(f"- {p}" for p in expected_points)
+    prompt = f"""초등 교사로서 학생의 서술 답을 판정해.
+학생: {name} ({grade_band})
+{_voice(grade_band, name)}
+문제: {question}
+정답에 들어가야 할 핵심 포인트:
+{pts}
+
+학생의 답: \"\"\"{student_text[:500]}\"\"\"
+
+판정 기준: 핵심 포인트가 대체로 담겼으면 pass, 일부만 담겼으면 partial, 빗나갔으면 miss.
+말이 서툴러도 개념을 이해했으면 pass. 답을 베낀 듯 무성의(한두 글자, 무관한 말)면 miss.
+
+출력(JSON만):
+{{"verdict": "pass"|"partial"|"miss",
+  "feedback": "{name}에게 주는 피드백 2~3문장 — 잘 짚은 것 먼저 칭찬, 빠진 포인트는 알려주되 답을 통째로 주진 말기"}}"""
+    data, meta = _call(FAST_MODEL, prompt, max_tokens=700)
+    if data.get("verdict") not in ("pass", "partial", "miss"):
+        raise ExploreAiError("판정 형식 오류")
+    return data, meta
 
 
 def answer_question(name: str, grade_band: str, context: str,

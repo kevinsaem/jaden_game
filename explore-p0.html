@@ -248,14 +248,36 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
           <template x-if="b.type==='problem'">
             <div class="problem">
               <div class="q" x-text="(b.pIdx+1) + '. ' + b.item.q"></div>
-              <div class="choices">
-                <template x-for="(c, ci) in b.item.choices" :key="ci">
-                  <button class="choice"
-                    :class="choiceClass(b.pIdx, ci)"
-                    :disabled="answered[b.pIdx] !== undefined"
-                    @click="answer(b.pIdx, ci)" x-text="c"></button>
-                </template>
-              </div>
+              <template x-if="b.item.kind==='choice'">
+                <div class="choices">
+                  <template x-for="(c, ci) in b.item.choices" :key="ci">
+                    <button class="choice"
+                      :class="choiceClass(b.pIdx, ci)"
+                      :disabled="answered[b.pIdx] !== undefined"
+                      @click="answer(b.pIdx, ci)" x-text="c"></button>
+                  </template>
+                </div>
+              </template>
+              <template x-if="b.item.kind==='input'">
+                <div class="askrow" style="margin-top:0">
+                  <input type="number" step="any" placeholder="정답 숫자를 계산해서 입력"
+                    x-model="inputVal[b.pIdx]" :disabled="answered[b.pIdx]!==undefined"
+                    @keydown.enter="answerInput(b.pIdx)">
+                  <button class="gbtn" @click="answerInput(b.pIdx)"
+                    :disabled="answered[b.pIdx]!==undefined || gradeBusy">확인</button>
+                </div>
+              </template>
+              <template x-if="b.item.kind==='explain'">
+                <div>
+                  <textarea rows="3" maxlength="600" placeholder="네 말로 설명해봐 — 틀려도 괜찮아!"
+                    x-model="textVal[b.pIdx]" :disabled="answered[b.pIdx]!==undefined"
+                    style="width:100%;border:1.5px solid var(--line-2);border-radius:10px;padding:11px 14px;
+                           font-size:14.5px;font-family:'Pretendard',sans-serif;resize:vertical;background:#FAFBFD"></textarea>
+                  <button class="gbtn" style="margin-top:8px" @click="answerText(b.pIdx)"
+                    :disabled="answered[b.pIdx]!==undefined || gradeBusy"
+                    x-text="gradeBusy ? 'AI가 읽는 중…' : '제출하기'"></button>
+                </div>
+              </template>
               <div class="p-actions">
                 <button class="gbtn" @click="hint(b.pIdx)"
                   :disabled="answered[b.pIdx]!==undefined || (hintLv[b.pIdx]||0) >= b.item.n_hints">
@@ -318,6 +340,7 @@ function exploreP0(){return{
   phase:'intro', journeyId:null, unit:null, blocks:[], unitClosing:'',
   script:'', plan:null, pickedTitle:'', planCost:0, planMs:0, journeyTitle:'',
   answered:{}, explains:{}, hints:{}, hintLv:{}, visuals:{}, askOpen:{}, askText:{}, askAns:{},
+  inputVal:{}, textVal:{}, gradeBusy:false,
   analysis:null, levelEstimate:null, nextUnit:null,
   totals:{cost_krw:0, input_tokens:0, output_tokens:0}, lastGenMs:0,
   busy:false, askBusy:false, errMsg:'', loadingMsg:'',
@@ -428,6 +451,7 @@ function exploreP0(){return{
     this.unit = u; this.lastGenMs = u.gen_ms;
     this.answered={}; this.explains={}; this.hints={}; this.hintLv={}; this.visuals={};
     this.askOpen={}; this.askText={}; this.askAns={}; this._answerKey={};
+    this.inputVal={}; this.textVal={};
     const c = u.content; let p = 0; const bs = [];
     if(u.kind==='diagnostic'){
       if(c.intro) bs.push({type:'say', text:c.intro});
@@ -488,6 +512,36 @@ function exploreP0(){return{
       this.explains[pIdx] = (r.correct ? '정답! ' : '아쉽다! ') + (r.explain||'');
       this._answerKey[pIdx] = r.answer_index;
     }catch(e){ delete this.answered[pIdx]; this.errMsg=e.message; }
+  },
+
+  async answerInput(pIdx){
+    const v = parseFloat(this.inputVal[pIdx]);
+    if(isNaN(v) || this.answered[pIdx]!==undefined || this.gradeBusy) return;
+    this.gradeBusy = true;
+    try{
+      const r = await this.api(`/api/explore/units/${this.unit.id}/answer`, {
+        method:'POST', body:{ item_index:pIdx, value:v, hint_level:this.hintLv[pIdx]||0 },
+      });
+      this.answered[pIdx] = v;
+      this.explains[pIdx] = (r.correct ? '정답! ' : `아쉽다! 정답은 ${r.answer_value}. `) + (r.explain||'');
+    }catch(e){ this.errMsg=e.message; }
+    finally{ this.gradeBusy=false; }
+  },
+
+  async answerText(pIdx){
+    const t = (this.textVal[pIdx]||'').trim();
+    if(t.length<2 || this.answered[pIdx]!==undefined || this.gradeBusy) return;
+    this.gradeBusy = true;
+    try{
+      const r = await this.api(`/api/explore/units/${this.unit.id}/answer`, {
+        method:'POST', body:{ item_index:pIdx, text:t, hint_level:this.hintLv[pIdx]||0 },
+      });
+      this.answered[pIdx] = t;
+      const tag = r.verdict==='pass' ? '통과! ' : (r.verdict==='partial' ? '거의 다 왔어! ' : '다시 생각해보자. ');
+      this.explains[pIdx] = tag + (r.feedback||'');
+      this.refreshTotals();
+    }catch(e){ this.errMsg=e.message; }
+    finally{ this.gradeBusy=false; }
   },
 
   choiceClass(pIdx, ci){

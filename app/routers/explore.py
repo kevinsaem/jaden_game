@@ -67,9 +67,11 @@ def _check_daily_cap(db: Session, user_id: int) -> None:
 
 def _strip_item(item: dict) -> dict:
     """클라이언트로 보낼 문항 — 정답·해설 제거 (채점은 서버)."""
+    kind = item.get("kind") or "choice"
     return {
+        "kind": kind,
         "q": item.get("q"),
-        "choices": item.get("choices"),
+        "choices": item.get("choices") if kind == "choice" else None,
         "concept": item.get("concept"),
         "n_hints": len(item.get("hints") or []),
     }
@@ -131,7 +133,9 @@ def _display_name(user: User) -> str:
 
 class AnswerRequest(BaseModel):
     item_index: int = Field(..., ge=0, le=50)
-    choice_index: int = Field(..., ge=0, le=10)
+    choice_index: Optional[int] = Field(None, ge=0, le=10)   # kind=choice
+    value: Optional[float] = None                            # kind=input (숫자 입력)
+    text: Optional[str] = Field(None, max_length=600)        # kind=explain (서술)
     hint_level: int = Field(0, ge=0, le=3)
 
 
@@ -287,21 +291,63 @@ def answer_item(
     user: User = Depends(_require_p0_access),
 ) -> dict:
     """문항 채점 — 서버 저장 정답과 대조. 채점 후 해설·정답 공개."""
-    unit, _ = _get_unit_for_user(db, unit_id, user)
+    unit, j = _get_unit_for_user(db, unit_id, user)
     items = _unit_items(unit)
     if payload.item_index >= len(items):
         raise HTTPException(status_code=400, detail="문항 번호가 맞지 않아요")
     item = items[payload.item_index]
-    correct = int(item["answer_index"]) == payload.choice_index
+    kind = item.get("kind") or "choice"
+
+    feedback = None
+    verdict = None
+    answer_index = None
+    answer_value = None
+
+    if kind == "choice":
+        if payload.choice_index is None:
+            raise HTTPException(status_code=400, detail="보기를 골라주세요")
+        correct = int(item["answer_index"]) == payload.choice_index
+        answer_index = int(item["answer_index"])
+        stored = str(payload.choice_index)
+    elif kind == "input":
+        if payload.value is None:
+            raise HTTPException(status_code=400, detail="숫자를 입력해주세요")
+        target = float(item["answer_numeric"])
+        correct = abs(float(payload.value) - target) <= 1e-3
+        answer_value = target
+        stored = str(payload.value)
+    else:  # explain — AI 판정
+        text = (payload.text or "").strip()
+        if len(text) < 2:
+            raise HTTPException(status_code=400, detail="답을 적어주세요")
+        try:
+            judged, meta = explore_ai.judge_answer(
+                _display_name(user), j.grade_band, str(item.get("q") or ""),
+                list(item.get("expected_points") or []), text,
+            )
+        except ExploreAiError as e:
+            raise HTTPException(status_code=502, detail=f"판정 실패: {e}")
+        verdict = judged["verdict"]
+        feedback = judged["feedback"]
+        correct = verdict == "pass"
+        stored = text
+        unit.input_tokens += meta["input_tokens"]
+        unit.output_tokens += meta["output_tokens"]
+        unit.cost_krw = float(unit.cost_krw or 0) + meta["cost_krw"]
+
     db.add(StudentGameExploreResponse(
         unit_id=unit.id, item_index=payload.item_index,
-        answer=str(payload.choice_index), is_correct=correct,
+        answer=stored, is_correct=correct,
         hint_level=payload.hint_level,
     ))
     db.commit()
     return {
         "correct": correct,
-        "answer_index": int(item["answer_index"]),
+        "kind": kind,
+        "verdict": verdict,
+        "feedback": feedback,
+        "answer_index": answer_index,
+        "answer_value": answer_value,
         "explain": item.get("explain"),
     }
 
