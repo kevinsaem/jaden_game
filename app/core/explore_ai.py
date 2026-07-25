@@ -127,6 +127,30 @@ def _choice_numeric(choice: Any) -> Optional[float]:
         return None
 
 
+def sanitize_visual(v: Any) -> Optional[dict]:
+    """visual_hint 검증 — 형식·범위 벗어나면 None (문항은 유지, 그림만 제거)."""
+    if not isinstance(v, dict):
+        return None
+    t = v.get("type")
+    cap = str(v.get("caption") or "")[:120]
+    try:
+        if t == "bar_split":
+            total, filled = int(v["total"]), int(v["filled"])
+            if 2 <= total <= 24 and 0 <= filled <= total:
+                return {"type": t, "total": total, "filled": filled, "caption": cap}
+        elif t == "groups":
+            total, per = int(v["total"]), int(v["per_group"])
+            if 2 <= total <= 36 and 1 <= per <= total and total % per == 0:
+                return {"type": t, "total": total, "per_group": per, "caption": cap}
+        elif t == "number_line":
+            mx, mark = int(v["max"]), int(v["mark"])
+            if 2 <= mx <= 100 and 0 <= mark <= mx:
+                return {"type": t, "max": mx, "mark": mark, "caption": cap}
+    except (KeyError, TypeError, ValueError):
+        return None
+    return None
+
+
 def verify_items(items: list[dict]) -> list[dict]:
     """문항 검증 — 통과한 문항만 반환.
 
@@ -153,7 +177,8 @@ def verify_items(items: list[dict]) -> list[dict]:
                     val = safe_eval_arith(str(it["solution_expression"]))
                 except (ValueError, SyntaxError, ZeroDivisionError):
                     # 식 자체가 산술식이 아님 → 계산 검증 불가, 구조 통과로 유지
-                    it = {**it, "answer_numeric": None, "solution_expression": None}
+                    it = {**it, "answer_numeric": None, "solution_expression": None,
+                          "visual_hint": sanitize_visual(it.get("visual_hint"))}
                     ok.append(it)
                     continue
                 target = float(it["answer_numeric"])
@@ -164,6 +189,7 @@ def verify_items(items: list[dict]) -> list[dict]:
                 if cv is not None and ":" not in str(choices[ai]) \
                         and abs(cv - target) > 1e-6:
                     continue
+            it = {**it, "visual_hint": sanitize_visual(it.get("visual_hint"))}
             ok.append(it)
         except Exception:
             continue
@@ -200,7 +226,13 @@ _ITEM_SCHEMA_GUIDE = """각 문항(item) JSON 형식:
 - **계산해서 숫자가 답인 문항**: answer_numeric(숫자)과 solution_expression 필수.
   solution_expression은 파이썬 산술식만 — 숫자와 + - * / ( ) 만 사용 (÷ × = 금지, 변수 금지).
   정답 보기의 숫자는 answer_numeric과 정확히 같아야 함.
-- **'2:3' 같은 비 표기나 개념·설명이 답인 문항**: answer_numeric과 solution_expression은 null."""
+- **'2:3' 같은 비 표기나 개념·설명이 답인 문항**: answer_numeric과 solution_expression은 null.
+- **visual_hint (선택)**: 그림으로 보면 이해가 확 되는 문항에는 시각 힌트 1개를 붙여 (힌트 2단계부터 그림이 함께 보여짐).
+  반드시 아래 3가지 중 하나, 숫자는 정수:
+  {{"type":"bar_split","total":12,"filled":9,"caption":"12를 4칸으로 나누면 한 칸은 3이야"}}  ← 막대를 total칸으로 나누고 filled칸 색칠
+  {{"type":"groups","total":12,"per_group":3,"caption":"12개를 3개씩 묶으면 4묶음"}}  ← 점 total개가 per_group개씩 묶임
+  {{"type":"number_line","max":12,"mark":9,"caption":"0부터 12까지에서 9의 위치"}}  ← 수직선에서 mark 위치 표시
+  그림이 어울리지 않는 문항은 visual_hint를 넣지 마."""
 
 
 def propose_plan(name: str, grade_band: str, script: str) -> tuple[dict, dict]:

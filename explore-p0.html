@@ -76,6 +76,9 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
 .gbtn svg{width:16px;height:16px;flex:none}
 .hintbox{margin-top:10px;background:rgba(190,131,41,.07);border:1px dashed rgba(190,131,41,.45);
   border-radius:10px;padding:11px 15px;font-size:14px;color:#8A6420}
+.vh{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px 8px;text-align:center}
+.vh svg{max-width:100%;height:auto}
+.vh-cap{font-size:12.5px;color:var(--ink-low);margin-top:4px}
 .explain{margin-top:10px;background:rgba(47,169,154,.07);border:1px solid rgba(47,169,154,.3);
   border-radius:10px;padding:12px 15px;font-size:14px;color:var(--cyan-deep)}
 .askrow{display:flex;gap:8px;margin-top:10px}
@@ -262,7 +265,13 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
                 <button class="gbtn" @click="askOpen[b.pIdx] = !askOpen[b.pIdx]">
                   <svg><use href="#ic-ask"/></svg>궁금해요</button>
               </div>
-              <div class="hintbox" x-show="hints[b.pIdx]" x-cloak x-text="hints[b.pIdx]"></div>
+              <div class="hintbox" x-show="hints[b.pIdx]" x-cloak>
+                <div x-text="hints[b.pIdx]"></div>
+                <div class="vh" x-show="visuals[b.pIdx]" x-cloak>
+                  <div x-html="visuals[b.pIdx] ? svgVisual(visuals[b.pIdx]) : ''"></div>
+                  <div class="vh-cap" x-text="visuals[b.pIdx]?.caption || ''"></div>
+                </div>
+              </div>
               <div x-show="askOpen[b.pIdx]" x-cloak>
                 <div class="askrow">
                   <input type="text" maxlength="300" placeholder="궁금한 걸 물어보세요"
@@ -308,7 +317,7 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
 function exploreP0(){return{
   phase:'intro', journeyId:null, unit:null, blocks:[], unitClosing:'',
   script:'', plan:null, pickedTitle:'', planCost:0, planMs:0, journeyTitle:'',
-  answered:{}, explains:{}, hints:{}, hintLv:{}, askOpen:{}, askText:{}, askAns:{},
+  answered:{}, explains:{}, hints:{}, hintLv:{}, visuals:{}, askOpen:{}, askText:{}, askAns:{},
   analysis:null, levelEstimate:null, nextUnit:null,
   totals:{cost_krw:0, input_tokens:0, output_tokens:0}, lastGenMs:0,
   busy:false, askBusy:false, errMsg:'', loadingMsg:'',
@@ -319,6 +328,59 @@ function exploreP0(){return{
   get allAnswered(){ return this.problemCount>0 && this.answeredCount >= this.problemCount; },
 
   fmt(n){ return (n||0).toLocaleString(); },
+
+  // 시각 힌트 렌더러 — 서버 검증된 숫자만 사용 (SMIL 애니메이션)
+  svgVisual(v){
+    const C='#2FA99A', G='#BE8329', L='#D4DBE5';
+    if(v.type==='bar_split'){
+      const total=v.total, filled=v.filled, W=280, H=44, cw=(W-2)/total;
+      let cells='';
+      for(let i=0;i<total;i++){
+        const x=1+i*cw, isF=i<filled;
+        cells += `<rect x="${x.toFixed(1)}" y="6" width="${(cw-2).toFixed(1)}" height="30" rx="4"
+          fill="${isF?C:'#EEF1F6'}" stroke="${L}" stroke-width="1" opacity="${isF?0:1}">`
+          + (isF?`<animate attributeName="opacity" from="0" to="1" dur="0.35s" begin="${(0.15+i*0.12).toFixed(2)}s" fill="freeze"/>`:'')
+          + `</rect>`;
+      }
+      return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`
+        + `<rect x="0" y="5" width="${W}" height="32" rx="5" fill="none" stroke="${L}"/>` + cells + `</svg>`;
+    }
+    if(v.type==='groups'){
+      const per=v.per_group, n=v.total, rows=Math.ceil(n/per);
+      const r=8, gap=22, W=Math.min(300, per*gap+40), H=rows*gap+14;
+      let dots='';
+      for(let i=0;i<n;i++){
+        const row=Math.floor(i/per), col=i%per;
+        const cx=20+col*gap, cy=14+row*gap, delay=(0.15+row*0.35+col*0.06).toFixed(2);
+        dots += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${C}" opacity="0">`
+          + `<animate attributeName="opacity" from="0" to="1" dur="0.3s" begin="${delay}s" fill="freeze"/></circle>`;
+      }
+      let boxes='';
+      for(let g=0; g<rows; g++){
+        boxes += `<rect x="8" y="${3+g*gap}" width="${per*gap+2}" height="${gap-2}" rx="9"
+          fill="none" stroke="${G}" stroke-dasharray="4 3" opacity="0">`
+          + `<animate attributeName="opacity" from="0" to="0.9" dur="0.3s" begin="${(0.3+g*0.35).toFixed(2)}s" fill="freeze"/></rect>`;
+      }
+      return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${boxes}${dots}</svg>`;
+    }
+    if(v.type==='number_line'){
+      const mx=v.max, mark=v.mark, W=290, pad=16, len=W-pad*2;
+      const step = mx<=12 ? 1 : Math.ceil(mx/10);
+      let ticks='';
+      for(let t=0;t<=mx;t+=step){
+        const x=pad+len*t/mx;
+        ticks += `<line x1="${x.toFixed(1)}" y1="22" x2="${x.toFixed(1)}" y2="30" stroke="${L}" stroke-width="1.5"/>`
+          + `<text x="${x.toFixed(1)}" y="44" font-size="10" fill="#828C9C" text-anchor="middle" font-family="monospace">${t}</text>`;
+      }
+      const tx=pad+len*mark/mx;
+      return `<svg viewBox="0 0 ${W} 52" width="${W}" height="52">`
+        + `<line x1="${pad}" y1="26" x2="${W-pad}" y2="26" stroke="${L}" stroke-width="2"/>` + ticks
+        + `<circle cy="26" r="7" fill="${G}" cx="${pad}">`
+        + `<animate attributeName="cx" from="${pad}" to="${tx.toFixed(1)}" dur="0.9s" begin="0.2s" fill="freeze" calcMode="spline" keySplines="0.3 0 0.2 1"/></circle>`
+        + `</svg>`;
+    }
+    return '';
+  },
   startTimer(){ this.elapsed=0; this._timer=setInterval(()=>this.elapsed++, 1000); },
   stopTimer(){ if(this._timer){ clearInterval(this._timer); this._timer=null; } },
 
@@ -364,7 +426,7 @@ function exploreP0(){return{
 
   setUnit(u){
     this.unit = u; this.lastGenMs = u.gen_ms;
-    this.answered={}; this.explains={}; this.hints={}; this.hintLv={};
+    this.answered={}; this.explains={}; this.hints={}; this.hintLv={}; this.visuals={};
     this.askOpen={}; this.askText={}; this.askAns={}; this._answerKey={};
     const c = u.content; let p = 0; const bs = [];
     if(u.kind==='diagnostic'){
@@ -443,6 +505,7 @@ function exploreP0(){return{
       const r = await this.api(`/api/explore/units/${this.unit.id}/hint?item_index=${pIdx}&level=${next}`);
       this.hintLv[pIdx] = next;
       this.hints[pIdx] = `힌트 ${r.level}: ${r.hint}`;
+      if(r.visual) this.visuals[pIdx] = r.visual;
     }catch(e){ this.errMsg=e.message; }
   },
 

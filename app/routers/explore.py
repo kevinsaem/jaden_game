@@ -322,7 +322,10 @@ def get_hint(
     hints = items[item_index].get("hints") or []
     if not (1 <= level <= len(hints)):
         raise HTTPException(status_code=400, detail="힌트 단계가 맞지 않아요")
-    return {"level": level, "hint": hints[level - 1], "max": len(hints)}
+    # 시각 힌트(그림·애니메이션)는 2단계부터 함께 제공
+    visual = items[item_index].get("visual_hint") if level >= 2 else None
+    return {"level": level, "hint": hints[level - 1], "max": len(hints),
+            "visual": visual}
 
 
 @router.post("/units/{unit_id}/ask")

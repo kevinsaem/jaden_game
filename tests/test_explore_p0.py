@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from app.core import explore_ai
 from app.core.db import SessionLocal
 from app.core.dependencies import get_current_user
-from app.core.explore_ai import safe_eval_arith, verify_items, _extract_json
+from app.core.explore_ai import safe_eval_arith, sanitize_visual, verify_items, _extract_json
 from app.main import app
 from app.models.explore import (
     StudentGameExploreJourney,
@@ -74,6 +74,22 @@ def test_verify_items_pass_and_reject():
                                answer_numeric=4, solution_expression="2*2")]) == []
 
 
+def test_sanitize_visual():
+    assert sanitize_visual({"type": "bar_split", "total": 12, "filled": 9, "caption": "c"}) \
+        == {"type": "bar_split", "total": 12, "filled": 9, "caption": "c"}
+    assert sanitize_visual({"type": "groups", "total": 12, "per_group": 3, "caption": ""})["per_group"] == 3
+    assert sanitize_visual({"type": "groups", "total": 12, "per_group": 5}) is None   # 나누어떨어지지 않음
+    assert sanitize_visual({"type": "number_line", "max": 12, "mark": 9})["mark"] == 9
+    assert sanitize_visual({"type": "number_line", "max": 12, "mark": 99}) is None
+    assert sanitize_visual({"type": "evil", "x": 1}) is None
+    assert sanitize_visual("문자열") is None
+    # verify_items 가 잘못된 visual만 떼고 문항은 유지
+    kept = verify_items([_item(visual_hint={"type": "bar_split", "total": 999, "filled": 1})])
+    assert len(kept) == 1 and kept[0]["visual_hint"] is None
+    kept2 = verify_items([_item(visual_hint={"type": "bar_split", "total": 4, "filled": 3})])
+    assert kept2[0]["visual_hint"]["total"] == 4
+
+
 def test_extract_json_variants():
     assert _extract_json('{"a":1}') == {"a": 1}
     assert _extract_json('설명\n```json\n{"a":1}\n```\n끝') == {"a": 1}
@@ -96,7 +112,8 @@ _FAKE_UNIT = {
     "title": "1차시", "closing": "잘했어!",
     "blocks": [
         {"type": "say", "text": "설명이야"},
-        {"type": "problem", "item": _item(concept="비")},
+        {"type": "problem", "item": _item(concept="비",
+            visual_hint={"type": "bar_split", "total": 4, "filled": 3, "caption": "c"})},
         {"type": "problem", "item": _item(concept="비율")},
     ],
 }
@@ -194,6 +211,9 @@ def test_full_loop(client, reviewer):
     uid = unit["id"]
     h = client.get(f"/api/explore/units/{uid}/hint?item_index=0&level=1")
     assert h.status_code == 200 and h.json()["hint"] == "h1"
+    assert h.json()["visual"] is None                     # 1단계엔 그림 없음
+    h2 = client.get(f"/api/explore/units/{uid}/hint?item_index=0&level=2")
+    assert h2.json()["visual"]["type"] == "bar_split"     # 2단계부터 시각 힌트
     q = client.post(f"/api/explore/units/{uid}/ask",
                     json={"item_index": 0, "question": "비가 뭐예요?"})
     assert q.status_code == 200
