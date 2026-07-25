@@ -99,6 +99,7 @@ _ALLOWED_AST = (
 
 def safe_eval_arith(expr: str) -> float:
     """순수 산술식만 평가 (+ - * / ** 괄호 숫자). 그 외 노드는 거부."""
+    expr = expr.strip().replace("÷", "/").replace("×", "*").replace("^", "**")
     tree = ast.parse(expr, mode="eval")
     for node in ast.walk(tree):
         if not isinstance(node, _ALLOWED_AST):
@@ -108,12 +109,33 @@ def safe_eval_arith(expr: str) -> float:
     return float(eval(compile(tree, "<expr>", "eval")))  # noqa: S307 — AST 검증 후
 
 
+_NUM_RE = re.compile(r"-?\d+(?:\.\d+)?(?:\s*/\s*\d+(?:\.\d+)?)?")
+
+
+def _choice_numeric(choice: Any) -> Optional[float]:
+    """보기에서 숫자 값 추출 — '12', '12개', '0.75', '3/4' 지원. 없으면 None."""
+    m = _NUM_RE.search(str(choice).replace(",", ""))
+    if not m:
+        return None
+    tok = m.group(0).replace(" ", "")
+    try:
+        if "/" in tok:
+            a, b = tok.split("/", 1)
+            return float(a) / float(b)
+        return float(tok)
+    except (ValueError, ZeroDivisionError):
+        return None
+
+
 def verify_items(items: list[dict]) -> list[dict]:
     """문항 검증 — 통과한 문항만 반환.
 
-    numeric 문항: solution_expression 평가값 == answer_numeric == 정답 보기.
-    concept 문항: 구조 검증만 (answer_index 범위·보기 중복 없음) — 생성 프롬프트에서
-    Haiku 교차 검증을 요구하는 대신 P0는 명확한 개념 문항으로 한정.
+    구조 검증(모든 문항): 보기 2~4개, answer_index 범위, 보기 중복 없음.
+    계산 검증(numeric 문항): solution_expression 평가값 == answer_numeric.
+      - 계산이 안 맞으면 **폐기** (AI 자기모순 = 오답 가르칠 위험).
+      - 식이 파싱 불가면 numeric 주장만 버리고 구조 통과 문항으로 유지.
+      - 정답 보기에서 숫자를 뽑을 수 있으면 그 값도 일치해야 함
+        ('2:3' 같은 비 표기는 숫자 추출값이 다르므로 보기 대조는 건너뜀).
     """
     ok: list[dict] = []
     for it in items:
@@ -127,16 +149,21 @@ def verify_items(items: list[dict]) -> list[dict]:
             if len(set(map(str, choices))) != len(choices):
                 continue
             if it.get("answer_numeric") is not None and it.get("solution_expression"):
-                val = safe_eval_arith(str(it["solution_expression"]))
+                try:
+                    val = safe_eval_arith(str(it["solution_expression"]))
+                except (ValueError, SyntaxError, ZeroDivisionError):
+                    # 식 자체가 산술식이 아님 → 계산 검증 불가, 구조 통과로 유지
+                    it = {**it, "answer_numeric": None, "solution_expression": None}
+                    ok.append(it)
+                    continue
                 target = float(it["answer_numeric"])
                 if abs(val - target) > 1e-6:
-                    continue  # AI가 만든 정답이 계산과 다름 → 문항 폐기
-                # 정답 보기도 그 값과 일치해야 함
-                try:
-                    if abs(float(str(choices[ai]).replace(",", "")) - target) > 1e-6:
-                        continue
-                except ValueError:
-                    continue  # 정답 보기가 숫자가 아니면 numeric 문항으로 부적합
+                    continue  # AI 정답이 계산과 다름 → 문항 폐기 (오답 방지 핵심)
+                cv = _choice_numeric(choices[ai])
+                # 보기가 순수 숫자형일 때만 대조 ('2:3' 등 표기형은 건너뜀)
+                if cv is not None and ":" not in str(choices[ai]) \
+                        and abs(cv - target) > 1e-6:
+                    continue
             ok.append(it)
         except Exception:
             continue
@@ -168,8 +195,12 @@ _ITEM_SCHEMA_GUIDE = """각 문항(item) JSON 형식:
   "hints": ["힌트1(방향만)","힌트2(첫걸음)","힌트3(거의 다)"],
   "explain": "정답 해설 2~3문장 (학생 이름 부르며)"
 }
-규칙: 정답은 반드시 유일하고 choices 안에 정확히 하나만 존재. 계산 문항은 answer_numeric+solution_expression 필수.
-보기는 그럴듯한 오답 포함 3개. 숫자 보기는 콤마 없이."""
+규칙:
+- 정답은 반드시 유일하고 choices 안에 정확히 하나만 존재. 보기는 그럴듯한 오답 포함 3개. 숫자 보기는 콤마 없이.
+- **계산해서 숫자가 답인 문항**: answer_numeric(숫자)과 solution_expression 필수.
+  solution_expression은 파이썬 산술식만 — 숫자와 + - * / ( ) 만 사용 (÷ × = 금지, 변수 금지).
+  정답 보기의 숫자는 answer_numeric과 정확히 같아야 함.
+- **'2:3' 같은 비 표기나 개념·설명이 답인 문항**: answer_numeric과 solution_expression은 null."""
 
 
 def generate_diagnostic(name: str, grade_band: str, topic: str) -> tuple[dict, dict]:

@@ -58,6 +58,20 @@ def test_verify_items_pass_and_reject():
     # 개념 문항(숫자 검증 없음)은 구조만 통과
     assert len(verify_items([_item(answer_numeric=None, solution_expression=None,
                                    choices=["가", "나", "다"])])) == 1
+    # ÷·× 기호는 정규화 후 평가
+    assert len(verify_items([_item(choices=["3", "2", "6"], answer_index=0,
+                                   answer_numeric=3, solution_expression="6÷2×1")])) == 1
+    # 식이 산술식이 아니면 numeric 주장만 버리고 구조 통과 유지
+    kept = verify_items([_item(solution_expression="x+2")])
+    assert len(kept) == 1 and kept[0]["solution_expression"] is None
+    # '2:3' 비 표기 보기는 보기 숫자 대조 건너뜀
+    assert len(verify_items([_item(choices=["2:3", "3:2", "1:3"], answer_index=0,
+                                   answer_numeric=None, solution_expression=None)])) == 1
+    # '12개' 같은 단위 붙은 보기도 숫자 추출 대조
+    assert len(verify_items([_item(choices=["4개", "2개", "3개"], answer_index=0,
+                                   answer_numeric=4, solution_expression="2*2")])) == 1
+    assert verify_items([_item(choices=["5개", "2개", "3개"], answer_index=0,
+                               answer_numeric=4, solution_expression="2*2")]) == []
 
 
 def test_extract_json_variants():
