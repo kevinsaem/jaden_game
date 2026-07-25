@@ -51,7 +51,7 @@
       <button class="pm-btn primary block go" type="submit" id="submit">시작하기</button>
     </form>
 
-    <p class="hint">처음이신가요? <a href="#" id="signup">회원가입</a></p>
+    <p class="hint">처음이신가요? <a href="signup.html" id="signup">회원가입</a></p>
   </div>
 
   <script src="app.js"></script>
@@ -99,10 +99,7 @@
       }
     });
 
-    $('#signup').addEventListener('click', (e) => {
-      e.preventDefault();
-      pmToast('회원가입 화면은 곧 준비할게요');
-    });
+    // 회원가입 → signup.html (링크 이동)
   </script>
 </body>
 </html>

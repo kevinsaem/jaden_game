@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>회원가입 · 케빈샘 AI 코딩학원</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.19/index.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+  <style>
+    .join-wrap { min-height: 100vh; display: flex; flex-direction: column;
+      padding: calc(var(--pm-s6) + 8px) var(--pm-content-x) calc(var(--pm-s8) + 20px);
+      max-width: 460px; margin: 0 auto; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800;
+      letter-spacing: .02em; color: var(--pm-cyan-deep); }
+    .brand .mk { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg,#14A19A,var(--pm-cyan));
+      display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 14px; }
+    .join-wrap h1 { font-size: 25px; font-weight: 800; letter-spacing: -.02em; margin: 18px 0 6px; }
+    .join-wrap .sub { margin: 0 0 22px; color: var(--pm-ink-low); font-size: 14px; font-weight: 500; }
+
+    /* 단계 표시 */
+    .steps { display: flex; gap: 6px; margin-bottom: 18px; }
+    .steps i { flex: 1; height: 4px; border-radius: 2px; background: var(--pm-bg-2); }
+    .steps i.on { background: var(--pm-cyan); }
+
+    /* STEP 1 · 캠퍼스 */
+    .campus-list { display: flex; flex-direction: column; gap: 9px; }
+    .campus { text-align: left; border: 1.5px solid var(--pm-line); background: var(--pm-surface, #fff);
+      border-radius: 13px; padding: 15px 17px; font-size: 15.5px; font-weight: 700; color: var(--pm-ink-hi);
+      font-family: inherit; display: flex; justify-content: space-between; align-items: center; }
+    .campus:active { border-color: var(--pm-cyan); }
+    .campus .go { color: var(--pm-ink-dim); font-size: 18px; }
+    .campus-empty { color: var(--pm-ink-low); font-size: 13.5px; font-weight: 500; padding: 14px 4px; }
+
+    /* STEP 2 · 정보 */
+    .chosen { display: flex; align-items: center; justify-content: space-between;
+      background: var(--pm-cyan-soft, #E5FAF7); border-radius: 11px; padding: 11px 15px; margin-bottom: 14px; }
+    .chosen .nm { font-size: 14px; font-weight: 800; color: var(--pm-cyan-deep); }
+    .chosen button { background: none; border: none; font-size: 12px; font-weight: 700;
+      color: var(--pm-ink-low); text-decoration: underline; text-underline-offset: 3px; font-family: inherit; }
+    .fields { display: flex; flex-direction: column; gap: 10px; }
+    .opt { font-weight: 500; color: var(--pm-ink-dim); font-size: 11px; margin-left: 4px; }
+    select.sel { width: 100%; border: none; background: transparent; font-size: 16px; font-weight: 600;
+      color: var(--pm-ink-hi); font-family: inherit; padding: 2px 0 0; outline: none; appearance: none; }
+    .err { color: var(--pm-danger); font-size: 13px; font-weight: 600; margin: 12px 2px 0; min-height: 17px; }
+    .go { margin-top: 10px; }
+    .hint { text-align: center; margin-top: 18px; font-size: 12.5px; color: var(--pm-ink-low); font-weight: 500; }
+    .hint a { color: var(--pm-cyan-deep); font-weight: 700; }
+    .waitnote { margin-top: 14px; background: var(--pm-bg-2); border-radius: 11px; padding: 11px 14px;
+      font-size: 12px; color: var(--pm-ink-low); font-weight: 500; line-height: 1.6; }
+  </style>
+</head>
+<body class="no-tabs">
+  <div class="join-wrap">
+    <div class="brand"><span class="mk">K</span> 케빈샘 AI 코딩학원</div>
+    <h1>처음 만나서 반가워요</h1>
+    <p class="sub" id="subline">먼저 다니는 캠퍼스를 골라주세요.</p>
+    <div class="steps"><i class="on"></i><i id="step2bar"></i></div>
+
+    <!-- STEP 1 · 캠퍼스 선택 -->
+    <div id="stepCampus">
+      <div class="campus-list" id="campusList">
+        <div class="campus-empty">캠퍼스를 불러오는 중…</div>
+      </div>
+    </div>
+
+    <!-- STEP 2 · 정보 입력 -->
+    <div id="stepInfo" hidden>
+      <div class="chosen">
+        <span class="nm" id="chosenName">—</span>
+        <button type="button" id="btnBack">캠퍼스 다시 고르기</button>
+      </div>
+      <form id="form" novalidate>
+        <div class="fields">
+          <label class="pm-field">
+            <span class="lbl">이름</span>
+            <input id="name" type="text" maxlength="50" autocomplete="name" placeholder="실명을 입력해요" required />
+          </label>
+          <label class="pm-field">
+            <span class="lbl">별명 <span class="opt">선택 · 사이트에서 불릴 이름</span></span>
+            <input id="nickname" type="text" maxlength="20" autocomplete="off" placeholder="예) 코딩왕" />
+          </label>
+          <label class="pm-field">
+            <span class="lbl">휴대폰 번호</span>
+            <input id="phone" type="tel" inputmode="numeric" maxlength="13" autocomplete="tel" placeholder="010-0000-0000" required />
+          </label>
+          <label class="pm-field mono">
+            <span class="lbl">비밀번호 4자리</span>
+            <input id="pin" type="password" inputmode="numeric" autocomplete="new-password"
+                   maxlength="4" placeholder="****" required />
+          </label>
+          <label class="pm-field">
+            <span class="lbl">학년</span>
+            <select id="grade" class="sel" required>
+              <option value="">학년을 골라요</option>
+              <option>초1</option><option>초2</option><option>초3</option>
+              <option>초4</option><option>초5</option><option>초6</option>
+              <option>중1</option><option>중2</option><option>중3</option>
+              <option>고1</option><option>고2</option><option>고3</option>
+              <option>성인</option>
+            </select>
+          </label>
+          <label class="pm-field">
+            <span class="lbl">학부모 휴대폰 <span class="opt">선택</span></span>
+            <input id="parent_phone" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" />
+          </label>
+          <label class="pm-field">
+            <span class="lbl">학교 <span class="opt">선택</span></span>
+            <input id="school" type="text" maxlength="100" placeholder="예) ○○초등학교" />
+          </label>
+        </div>
+        <p class="err" id="err"></p>
+        <button class="pm-btn primary block go" type="submit" id="submit">가입하고 시작하기</button>
+      </form>
+      <div class="waitnote">가입하면 바로 둘러볼 수 있어요. 수업 관련 기능은 학원 확인 후에 전부 열려요.</div>
+    </div>
+
+    <p class="hint">이미 계정이 있나요? <a href="login.html">로그인</a></p>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const err = $('#err');
+    let centerId = null;
+
+    // 이미 로그인돼 있으면 홈으로
+    fetch('/api/auth/me', { credentials: 'same-origin' })
+      .then(r => { if (r.ok) location.replace('lobby.html'); })
+      .catch(() => {});
+
+    // ── STEP 1 · 캠퍼스 목록 ──
+    async function loadCenters() {
+      const box = $('#campusList');
+      try {
+        const r = await fetch('/api/auth/centers', { credentials: 'same-origin' });
+        const list = r.ok ? await r.json() : [];
+        if (!list.length) {
+          box.innerHTML = '<div class="campus-empty">지금은 가입할 수 있는 캠퍼스가 없어요. 학원에 문의해주세요.</div>';
+          return;
+        }
+        box.innerHTML = list.map(c =>
+          `<button type="button" class="campus" data-id="${c.id}"><span>${String(c.name).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}</span><span class="go">›</span></button>`
+        ).join('');
+        box.querySelectorAll('.campus').forEach(b => b.addEventListener('click', () => {
+          centerId = parseInt(b.dataset.id, 10);
+          $('#chosenName').textContent = b.textContent.replace('›', '').trim();
+          $('#stepCampus').hidden = true;
+          $('#stepInfo').hidden = false;
+          $('#step2bar').classList.add('on');
+          $('#subline').textContent = '기본 정보를 입력하면 바로 시작할 수 있어요.';
+          $('#name').focus();
+        }));
+      } catch (e) {
+        box.innerHTML = '<div class="campus-empty">연결에 문제가 있어요. 새로고침 해주세요.</div>';
+      }
+    }
+    loadCenters();
+
+    $('#btnBack').addEventListener('click', () => {
+      $('#stepInfo').hidden = true;
+      $('#stepCampus').hidden = false;
+      $('#step2bar').classList.remove('on');
+      $('#subline').textContent = '먼저 다니는 캠퍼스를 골라주세요.';
+      centerId = null;
+    });
+
+    // ── 입력 보정 ──
+    $('#pin').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/[^0-9]/g, '').slice(0, 4);
+    });
+    function hyphenize(el) {
+      el.addEventListener('input', (e) => {
+        const d = e.target.value.replace(/[^0-9]/g, '').slice(0, 11);
+        let out = d;
+        if (d.length > 7) out = `${d.slice(0,3)}-${d.slice(3,7)}-${d.slice(7)}`;
+        else if (d.length > 3) out = `${d.slice(0,3)}-${d.slice(3)}`;
+        e.target.value = out;
+      });
+    }
+    hyphenize($('#phone'));
+    hyphenize($('#parent_phone'));
+
+    // ── 가입 ──
+    $('#form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      err.textContent = '';
+      const name = $('#name').value.trim();
+      const phone = $('#phone').value.trim();
+      const pin = $('#pin').value.trim();
+      const grade = $('#grade').value;
+      if (!centerId) { err.textContent = '캠퍼스를 다시 골라주세요.'; return; }
+      if (name.length < 2) { err.textContent = '이름을 입력해요.'; return; }
+      if (!/^010-\d{4}-\d{4}$/.test(phone)) { err.textContent = '휴대폰 번호를 확인해요 (010-0000-0000).'; return; }
+      if (!/^\d{4}$/.test(pin)) { err.textContent = '비밀번호 4자리를 입력해요.'; return; }
+      if (!grade) { err.textContent = '학년을 골라요.'; return; }
+
+      const body = {
+        name, phone, pin, grade,
+        center_id: centerId,
+        nickname: $('#nickname').value.trim() || null,
+        parent_phone: $('#parent_phone').value.trim() || null,
+        school_name: $('#school').value.trim() || null,
+      };
+      const btn = $('#submit');
+      btn.disabled = true; btn.style.opacity = '.5'; btn.textContent = '가입하는 중…';
+      try {
+        const r = await fetch('/api/auth/signup', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok) {
+          try { localStorage.setItem('kv_seen', '1'); } catch (e2) {}
+          pmToast('가입 완료! 반가워요 🙌');
+          setTimeout(() => location.replace('lobby.html'), 600);
+          return;
+        }
+        err.textContent = (d && (d.detail || d.error)) || '가입에 실패했어요. 입력을 확인해주세요.';
+      } catch (e2) {
+        err.textContent = '연결에 문제가 있어요. 잠시 후 다시 시도해요.';
+      } finally {
+        btn.disabled = false; btn.style.opacity = '1'; btn.textContent = '가입하고 시작하기';
+      }
+    });
+  </script>
+</body>
+</html>
