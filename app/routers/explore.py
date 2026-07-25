@@ -1,7 +1,7 @@
-"""지식 탐험 P0 라우터 — 사장님 검증용 (reviewer 권한 한정, 학생 미공개).
+"""나만의 미션 (지식 탐험 P0) 라우터 — 미공개 URL, 로그인 사용자.
 
-루프: POST /start → (진단 풀이) → POST /units/{id}/complete → 수준 추정 + 1차시 생성
-      → (차시 풀이) → complete → 분석 + 다음 차시 생성 → 반복
+루프: POST /plan (스크립트→AI 계획 제안) → POST /journey/{id}/confirm (컨펌→1차시 생성)
+      → (차시 풀이) → POST /units/{id}/complete → 분석 + 다음 차시 생성 → 반복
 
 정답은 서버에만 저장 — 클라이언트 응답에서는 answer_* 필드 제거, 채점은 서버가.
 모든 생성 호출의 토큰·비용·시간을 unit 행에 실측 기록 (P0 목표).
@@ -36,10 +36,33 @@ _P0_GRADE = "초6"
 
 
 def _require_p0_access(user: User = Depends(get_current_user)) -> User:
-    """P0는 리뷰어(멘토·관리자)만 — 학생 미공개 + AI 비용 보호."""
-    if not user.is_reviewer:
-        raise HTTPException(status_code=403, detail="P0 프로토타입은 검증 계정만 접근할 수 있어요")
+    """P0: 로그인한 사용자 누구나 (미공개 URL) — 비용은 일일 생성 한도로 보호."""
     return user
+
+
+_DAILY_GEN_CAP = 12   # 사용자당 하루 AI 생성(계획+차시) 최대 횟수 — P0 안전핀
+
+
+def _check_daily_cap(db: Session, user_id: int) -> None:
+    from sqlalchemy import func as _f
+    from datetime import date as _date
+    n_units = db.execute(
+        select(_f.count(StudentGameExploreUnit.id))
+        .join(StudentGameExploreJourney,
+              StudentGameExploreJourney.id == StudentGameExploreUnit.journey_id)
+        .where(StudentGameExploreJourney.user_id == user_id,
+               _f.date(StudentGameExploreUnit.created_at) == _date.today())
+    ).scalar_one() or 0
+    n_plans = db.execute(
+        select(_f.count(StudentGameExploreJourney.id))
+        .where(StudentGameExploreJourney.user_id == user_id,
+               _f.date(StudentGameExploreJourney.created_at) == _date.today())
+    ).scalar_one() or 0
+    if n_units + n_plans >= _DAILY_GEN_CAP:
+        raise HTTPException(
+            status_code=429,
+            detail="오늘은 여기까지! 내일 다시 만들 수 있어요 (P0 일일 한도)",
+        )
 
 
 def _strip_item(item: dict) -> dict:
@@ -128,7 +151,7 @@ def current_journey(
     existing = db.execute(
         select(StudentGameExploreJourney)
         .where(StudentGameExploreJourney.user_id == user.id,
-               StudentGameExploreJourney.status == "active")
+               StudentGameExploreJourney.status.in_(("active", "draft")))
         .order_by(StudentGameExploreJourney.id.desc())
     ).scalars().first()
     if not existing:
@@ -136,40 +159,79 @@ def current_journey(
     return get_journey(existing.id, db, user)
 
 
-@router.post("/start")
-def start_journey(
+class PlanRequest(BaseModel):
+    script: str = Field(..., min_length=5, max_length=1200)
+
+
+@router.post("/plan")
+def make_plan(
+    payload: PlanRequest,
     db: Session = Depends(get_db),
     user: User = Depends(_require_p0_access),
 ) -> dict:
-    """여정 시작 — 진단 유닛 생성. (P0: 주제 고정, 기존 active 여정 있으면 그걸 반환)"""
-    existing = db.execute(
+    """스크립트 → AI 미션 계획 제안 (컨펌 전). 기존 draft는 새 계획으로 교체."""
+    _check_daily_cap(db, user.id)
+    name = _display_name(user)
+    grade = (user.grade or "초6").strip() or "초6"
+    try:
+        plan, meta = explore_ai.propose_plan(name, grade, payload.script.strip())
+    except ExploreAiError as e:
+        raise HTTPException(status_code=502, detail=f"{e}")
+
+    # 기존 draft 정리 (컨펌 없이 다시 계획한 경우)
+    for d in db.execute(
         select(StudentGameExploreJourney)
         .where(StudentGameExploreJourney.user_id == user.id,
-               StudentGameExploreJourney.status == "active")
-        .order_by(StudentGameExploreJourney.id.desc())
-    ).scalars().first()
-    if existing:
-        return get_journey(existing.id, db, user)
+               StudentGameExploreJourney.status == "draft")
+    ).scalars().all():
+        db.delete(d)
+
+    journey = StudentGameExploreJourney(
+        user_id=user.id,
+        title=str(plan["title_suggestions"][0])[:120],
+        subject="custom", grade_band=grade, status="draft",
+        plan={**plan, "_meta": meta}, source_script=payload.script.strip(),
+    )
+    db.add(journey)
+    db.commit()
+    return {"journey_id": journey.id, "plan": plan, "plan_cost_krw": meta["cost_krw"],
+            "plan_gen_ms": meta["gen_ms"]}
+
+
+class ConfirmRequest(BaseModel):
+    title: str = Field(..., min_length=2, max_length=120)
+
+
+@router.post("/journey/{journey_id}/confirm")
+def confirm_plan(
+    journey_id: int,
+    payload: ConfirmRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_p0_access),
+) -> dict:
+    """계획 컨펌 → 여정 활성화 + 1차시 생성."""
+    j = db.get(StudentGameExploreJourney, journey_id)
+    if j is None or j.user_id != user.id:
+        raise HTTPException(status_code=404, detail="여정을 찾을 수 없어요")
+    if j.status != "draft":
+        raise HTTPException(status_code=409, detail="이미 시작된 미션이에요")
+    _check_daily_cap(db, user.id)
 
     name = _display_name(user)
     try:
-        data, meta = explore_ai.generate_diagnostic(name, _P0_GRADE, _P0_TOPIC)
+        data, meta = explore_ai.generate_unit(
+            name, j.grade_band, payload.title.strip(), 1,
+            j.level_estimate, None,
+            plan=j.plan, script=j.source_script,
+        )
     except ExploreAiError as e:
         raise HTTPException(status_code=502, detail=f"AI 생성 실패: {e}")
 
-    journey = StudentGameExploreJourney(
-        user_id=user.id, title=_P0_TOPIC, subject=_P0_SUBJECT, grade_band=_P0_GRADE,
-    )
-    db.add(journey)
-    db.flush()
-    unit = _save_unit(db, journey.id, 0, "diagnostic", data, meta)
+    j.title = payload.title.strip()
+    j.status = "active"
+    unit = _save_unit(db, j.id, 1, "lesson", data, meta)
     db.commit()
-    return {
-        "journey_id": journey.id,
-        "level_estimate": None,
-        "current_unit": {**_unit_meta(unit), "content": _client_content(unit)},
-        "units": [_unit_meta(unit)],
-    }
+    return get_journey(j.id, db, user)
 
 
 @router.get("/journey/{journey_id}")
@@ -190,6 +252,8 @@ def get_journey(
     return {
         "journey_id": j.id,
         "title": j.title,
+        "status": j.status,
+        "plan": (j.plan if j.status == "draft" else None),
         "level_estimate": j.level_estimate,
         "units": [_unit_meta(u) for u in units],
         "current_unit": (
@@ -300,6 +364,7 @@ def complete_unit(
     unit, j = _get_unit_for_user(db, unit_id, user)
     if unit.status == "completed":
         raise HTTPException(status_code=409, detail="이미 완료한 유닛이에요")
+    _check_daily_cap(db, user.id)
 
     items = _unit_items(unit)
     rows = db.execute(
@@ -340,14 +405,18 @@ def complete_unit(
             prior = None
         else:
             analysis, meta_a = explore_ai.analyze_unit(name, j.grade_band, j.title, summary)
-            # 난이도 조정 반영
-            if j.level_estimate and analysis.get("next_level_delta") in (-1, 0, 1):
-                lv = int(j.level_estimate.get("level", 3)) + int(analysis["next_level_delta"])
-                j.level_estimate = {**j.level_estimate, "level": max(1, min(5, lv))}
+            # 난이도 조정 반영 (첫 차시면 표준 레벨 3에서 시작)
+            base = j.level_estimate or {"level": 3, "summary": "", "focus": []}
+            if analysis.get("next_level_delta") in (-1, 0, 1):
+                lv = int(base.get("level", 3)) + int(analysis["next_level_delta"])
+                base = {**base, "level": max(1, min(5, lv)),
+                        "focus": analysis.get("to_review", [])}
+            j.level_estimate = base
             prior = analysis
 
         next_data, meta_g = explore_ai.generate_unit(
             name, j.grade_band, j.title, unit.seq + 1, j.level_estimate, prior,
+            plan=j.plan, script=j.source_script,
         )
     except ExploreAiError as e:
         raise HTTPException(status_code=502, detail=f"AI 생성 실패: {e}")

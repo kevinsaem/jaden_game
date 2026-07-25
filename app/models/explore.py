@@ -36,6 +36,12 @@ class StudentGameExploreJourney(Base):
     level_estimate: Mapped[Optional[dict[str, Any]]] = mapped_column(
         JSONB, nullable=True, comment="진단 결과 수준 추정 {level, summary, focus[]}",
     )
+    plan: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSONB, nullable=True, comment="AI 미션 계획 제안 (제목 후보·형식·차시 구성)",
+    )
+    source_script: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True, comment="수강생이 입력한 원문",
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False,
     )

@@ -86,6 +86,12 @@ _FAKE_DIAG = {
     "title": "준비 운동", "intro": "가보자!",
     "items": [_item(concept=f"개념{i}") for i in range(5)],
 }
+_FAKE_PLAN = {
+    "refuse": False, "comment": "좋은 주제야!",
+    "title_suggestions": ["비율 마스터 작전", "비와 비율 정복", "비율 탐험대"],
+    "format": "설명+문제+실생활 미션", "n_sessions": 4,
+    "sessions": [{"seq": i + 1, "title": f"{i+1}차시", "goal": "목표"} for i in range(4)],
+}
 _FAKE_UNIT = {
     "title": "1차시", "closing": "잘했어!",
     "blocks": [
@@ -103,7 +109,7 @@ _META_H = {"model": "claude-haiku-4-5", "input_tokens": 300, "output_tokens": 20
 class _FakeReviewer:
     def __init__(self, uid, name):
         self.id = uid; self.name = name; self.nickname = None
-        self.is_reviewer = True
+        self.is_reviewer = True; self.grade = "초6"
 
 
 @pytest.fixture()
@@ -115,6 +121,7 @@ def reviewer(monkeypatch):
     fake = _FakeReviewer(uid, "테스트_탐험검증자")
     app.dependency_overrides[get_current_user] = lambda: fake
     monkeypatch.setattr(explore_ai, "generate_diagnostic", lambda *a, **k: (dict(_FAKE_DIAG), dict(_META)))
+    monkeypatch.setattr(explore_ai, "propose_plan", lambda *a, **k: (dict(_FAKE_PLAN), dict(_META)))
     monkeypatch.setattr(explore_ai, "generate_unit", lambda *a, **k: (dict(_FAKE_UNIT), dict(_META)))
     monkeypatch.setattr(explore_ai, "estimate_level",
                         lambda *a, **k: ({"level": 3, "summary": "표준", "focus": ["비율"]}, dict(_META_H)))
@@ -140,11 +147,14 @@ def client():
     return TestClient(app)
 
 
-def test_student_blocked(client, reviewer):
-    class _Student:
-        id = 1; name = "학생"; nickname = None; is_reviewer = False
-    app.dependency_overrides[get_current_user] = lambda: _Student()
-    assert client.post("/api/explore/start").status_code == 403
+def test_daily_cap(client, reviewer, monkeypatch):
+    from app.routers import explore as explore_router
+    monkeypatch.setattr(explore_router, "_DAILY_GEN_CAP", 1)
+    assert client.post("/api/explore/plan",
+                       json={"script": "비와 비율 복습하고 싶어요"}).status_code == 200
+    # 두 번째 생성은 한도 초과
+    r = client.post("/api/explore/plan", json={"script": "또 하고 싶어요"})
+    assert r.status_code == 429
 
 
 def test_full_loop(client, reviewer):
@@ -152,59 +162,57 @@ def test_full_loop(client, reviewer):
     r0 = client.get("/api/explore/current")
     assert r0.status_code == 200 and r0.json()["journey_id"] is None
 
-    # 시작 → 진단 유닛
-    r = client.post("/api/explore/start")
+    # 스크립트 → 계획 제안 (draft)
+    r = client.post("/api/explore/plan", json={"script": "비와 비율이 헷갈려요. 복습하고 싶어요"})
     assert r.status_code == 200
     d = r.json()
-    uid = d["current_unit"]["id"]
-    assert d["current_unit"]["kind"] == "diagnostic"
-    items = d["current_unit"]["content"]["items"]
-    assert len(items) == 5
-    assert "answer_index" not in items[0]      # 정답은 클라이언트에 없음
-    assert "explain" not in items[0]
-    assert items[0]["n_hints"] == 3
+    jid = d["journey_id"]
+    assert len(d["plan"]["title_suggestions"]) == 3
 
-    # 힌트 (AI 호출 없음)
-    h = client.get(f"/api/explore/units/{uid}/hint?item_index=0&level=1")
-    assert h.status_code == 200 and h.json()["hint"] == "h1"
+    # /current 는 draft 상태 + 계획 반환
+    cur = client.get("/api/explore/current").json()
+    assert cur["journey_id"] == jid and cur["status"] == "draft"
+    assert cur["plan"]["n_sessions"] == 4
 
-    # 궁금해
-    q = client.post(f"/api/explore/units/{uid}/ask",
-                    json={"item_index": 0, "question": "비가 뭐예요?"})
-    assert q.status_code == 200 and "질문" in q.json()["answer"]
-
-    # 5문항 풀이 (정답 index 0)
-    for i in range(5):
-        a = client.post(f"/api/explore/units/{uid}/answer",
-                        json={"item_index": i, "choice_index": 0, "hint_level": 1 if i == 0 else 0})
-        assert a.status_code == 200
-        assert a.json()["correct"] is True
-        assert a.json()["answer_index"] == 0
-
-    # 완료 → 수준 추정 + 1차시 생성
-    c = client.post(f"/api/explore/units/{uid}/complete")
+    # 컨펌 → 1차시 생성
+    c = client.post(f"/api/explore/journey/{jid}/confirm",
+                    json={"title": "비율 마스터 작전"})
     assert c.status_code == 200
     cd = c.json()
-    assert cd["level_estimate"]["level"] == 3
-    assert cd["analysis"]["n_correct"] == 5
-    nu = cd["next_unit"]
-    assert nu["kind"] == "lesson" and nu["seq"] == 1
-    probs = [b for b in nu["content"]["blocks"] if b["type"] == "problem"]
-    assert len(probs) == 2 and "answer_index" not in probs[0]["item"]
+    assert cd["status"] == "active" and cd["title"] == "비율 마스터 작전"
+    unit = cd["current_unit"]
+    assert unit["kind"] == "lesson" and unit["seq"] == 1
+    probs = [b for b in unit["content"]["blocks"] if b["type"] == "problem"]
+    assert len(probs) == 2
+    assert "answer_index" not in probs[0]["item"]   # 정답은 서버에만
 
-    # 중복 완료 차단
-    assert client.post(f"/api/explore/units/{uid}/complete").status_code == 409
+    # 중복 컨펌 차단
+    assert client.post(f"/api/explore/journey/{jid}/confirm",
+                       json={"title": "x다시"}).status_code == 409
 
-    # 차시 풀이 → 완료 → 분석 + 난이도 상승 + 다음 차시
+    # 힌트(비용 0)·궁금해·풀이
+    uid = unit["id"]
+    h = client.get(f"/api/explore/units/{uid}/hint?item_index=0&level=1")
+    assert h.status_code == 200 and h.json()["hint"] == "h1"
+    q = client.post(f"/api/explore/units/{uid}/ask",
+                    json={"item_index": 0, "question": "비가 뭐예요?"})
+    assert q.status_code == 200
     for i in range(2):
-        client.post(f"/api/explore/units/{nu['id']}/answer",
-                    json={"item_index": i, "choice_index": 0, "hint_level": 0})
-    c2 = client.post(f"/api/explore/units/{nu['id']}/complete")
+        a = client.post(f"/api/explore/units/{uid}/answer",
+                        json={"item_index": i, "choice_index": 0, "hint_level": 0})
+        assert a.status_code == 200 and a.json()["correct"] is True
+
+    # 완료 → 분석 + 레벨 초기화(3)+delta(+1)=4 + 다음 차시
+    c2 = client.post(f"/api/explore/units/{uid}/complete")
     assert c2.status_code == 200
-    assert c2.json()["level_estimate"]["level"] == 4      # delta +1 반영
+    assert c2.json()["analysis"]["n_correct"] == 2
+    assert c2.json()["level_estimate"]["level"] == 4
     assert c2.json()["next_unit"]["seq"] == 2
 
-    # 여정 조회 — 비용 합산 확인
-    j = client.get(f"/api/explore/journey/{client.post('/api/explore/start').json()['journey_id']}")
-    assert j.status_code == 200
-    assert j.json()["totals"]["cost_krw"] > 0
+    # 여정 조회 — 비용 합산
+    j = client.get(f"/api/explore/journey/{jid}").json()
+    assert j["totals"]["cost_krw"] > 0
+
+    # 새 계획을 다시 만들면 기존 draft만 교체 (active는 유지)
+    r2 = client.post("/api/explore/plan", json={"script": "이번엔 우주가 궁금해요"})
+    assert r2.status_code == 200

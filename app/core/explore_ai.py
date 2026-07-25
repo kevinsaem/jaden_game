@@ -203,6 +203,42 @@ _ITEM_SCHEMA_GUIDE = """각 문항(item) JSON 형식:
 - **'2:3' 같은 비 표기나 개념·설명이 답인 문항**: answer_numeric과 solution_expression은 null."""
 
 
+def propose_plan(name: str, grade_band: str, script: str) -> tuple[dict, dict]:
+    """수강생 스크립트 → 미션 계획 제안 (제목 후보·형식·차시 구성). 컨펌 전 단계."""
+    prompt = f"""너는 '나만의 미션'이라는 자기주도학습 서비스의 커리큘럼 설계자야.
+학생: {name} ({grade_band})
+{_voice(grade_band, name)}
+
+학생이 배우고 싶은 것을 자기 말로 적었어:
+\"\"\"{script[:1200]}\"\"\"
+
+이 글을 분석해서 미션 계획을 제안해줘. 학생이 이 계획을 보고 "좋아, 만들어줘"라고 컨펌하면 1차시 교재가 만들어져.
+- 제목 후보 3개: 학생이 고를 수 있게, 설레는 이름으로
+- 차시 수: 내용 분량에 맞게 3~8차시 (한 차시 = 15분)
+- 학교 교과 복습이면 1차시에 가벼운 준비운동(진단) 포함을 명시
+- 부적절하거나 학습이 아닌 주제(게임 치트, 폭력 등)면 refuse:true
+
+출력(JSON만):
+{{
+  "refuse": false,
+  "refuse_reason": null,
+  "comment": "{name}의 글을 읽고 건네는 반응 1~2문장 (설레게, 이름 부르며)",
+  "title_suggestions": ["제목1","제목2","제목3"],
+  "format": "이 미션이 어떤 방식으로 진행되는지 한 문장 (예: 설명+문제+실생활 미션)",
+  "n_sessions": 차시 수(정수),
+  "sessions": [
+    {{"seq":1, "title":"차시 제목", "goal":"이 차시에서 배우는 것 한 줄"}},
+    ...
+  ]
+}}"""
+    data, meta = _call(GEN_MODEL, prompt, max_tokens=2500)
+    if data.get("refuse"):
+        raise ExploreAiError(str(data.get("refuse_reason") or "이 주제로는 미션을 만들 수 없어요"))
+    if not data.get("title_suggestions") or not data.get("sessions"):
+        raise ExploreAiError("계획 형식 불완전")
+    return data, meta
+
+
 def generate_diagnostic(name: str, grade_band: str, topic: str) -> tuple[dict, dict]:
     """진단 유닛 생성 — 가벼운 5문항, 쉬움→어려움."""
     prompt = f"""너는 초등 수학 전문 교사이자 '지식 탐험'이라는 자기주도학습 교재의 저자야.
@@ -245,13 +281,21 @@ def estimate_level(name: str, grade_band: str, topic: str,
 
 
 def generate_unit(name: str, grade_band: str, topic: str, seq: int,
-                  level: dict | None, prior_analysis: dict | None) -> tuple[dict, dict]:
-    """수업 유닛(차시) 생성 — 설명 블록 + 검증된 문항."""
+                  level: dict | None, prior_analysis: dict | None,
+                  plan: dict | None = None, script: str | None = None) -> tuple[dict, dict]:
+    """수업 유닛(차시) 생성 — 설명 블록 + 검증된 문항. plan이 있으면 그 차시 계획을 따름."""
     level_txt = json.dumps(level, ensure_ascii=False) if level else "정보 없음(표준 수준 가정)"
     prior_txt = json.dumps(prior_analysis, ensure_ascii=False) if prior_analysis else "첫 차시"
-    prompt = f"""너는 초등 수학 전문 교사이자 '지식 탐험' 교재의 저자야.
+    plan_txt = ""
+    if plan:
+        sess = next((s for s in plan.get("sessions", []) if int(s.get("seq", 0)) == seq), None)
+        plan_txt = (f"\n미션 전체 계획: {json.dumps(plan.get('sessions', []), ensure_ascii=False)}"
+                    f"\n이번 차시 계획: {json.dumps(sess, ensure_ascii=False) if sess else '계획의 흐름에 맞게'}")
+    if script:
+        plan_txt += f"\n학생이 처음 적은 요청 원문: \"{script[:600]}\""
+    prompt = f"""너는 '나만의 미션' 교재의 저자이자 이 주제 전문 교사야.
 학생: {name} ({grade_band})
-주제: {topic} — {seq}번째 차시
+주제: {topic} — {seq}번째 차시{plan_txt}
 학생 수준 추정: {level_txt}
 직전 차시 분석: {prior_txt}
 {_voice(grade_band, name)}

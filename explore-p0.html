@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>지식 탐험 · P0 프로토타입</title>
+<title>나만의 미션 · P0 프로토타입</title>
 <link rel="icon" type="image/png" href="/assets/favicon/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -149,8 +149,8 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
 <div class="wrap">
 
   <div class="page-title">
-    <div class="eyebrow">지식 탐험 · KNOWLEDGE EXPEDITION</div>
-    <h1>비와 비율 복습</h1>
+    <div class="eyebrow">지식 탐험 · MY MISSION</div>
+    <h1 x-text="journeyTitle || '나만의 미션'"></h1>
   </div>
 
   <!-- 비용 실측 HUD -->
@@ -165,14 +165,58 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
 
   <div class="err" x-show="errMsg" x-cloak x-text="errMsg"></div>
 
-  <!-- 시작 화면 -->
+  <!-- 시작 화면 — 배우고 싶은 것 입력 -->
   <template x-if="phase==='intro'">
-    <div class="panel" style="text-align:center;padding:46px 26px">
-      <h2 style="font-size:24px">내 수준에 맞는 나만의 교재가 만들어집니다</h2>
-      <p style="color:var(--ink-low);font-size:14.5px;max-width:36em;margin:0 auto 24px">
-        가벼운 준비 운동(진단)으로 수준을 파악하고, AI가 그 자리에서 맞춤 차시를 생성합니다.
-        생성에 30초~1분이 걸리며, 모든 AI 비용·속도가 화면 위 HUD에 실측으로 표시됩니다.</p>
-      <button class="bigbtn" style="max-width:340px;margin:0 auto" @click="start()">탐험 시작하기</button>
+    <div class="panel" style="padding:34px 30px">
+      <h2 style="font-size:23px;text-align:center">무엇을 배우고 싶나요?</h2>
+      <p style="color:var(--ink-low);font-size:14.5px;text-align:center;max-width:38em;margin:6px auto 18px">
+        배우고 싶은 것을 자유롭게 적으면 AI가 읽고 미션 계획(제목·차시 구성)을 제안해요.
+        계획을 확인하고 시작을 누르면 1차시 교재가 만들어집니다.</p>
+      <textarea x-model="script" maxlength="1200" rows="5"
+        style="width:100%;border:1.5px solid var(--line-2);border-radius:12px;padding:14px 16px;
+               font-size:15px;font-family:'Pretendard',sans-serif;resize:vertical;background:#FAFBFD;color:var(--ink-hi)"
+        placeholder="예) 6학년 1학기 수학에서 비와 비율이 헷갈려요. 복습하고 싶어요.
+예) 파이썬으로 간단한 게임 만드는 법이 궁금해요.
+예) 우주는 왜 캄캄한지 알고 싶어요."></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+        <span style="font-family:var(--mono);font-size:11px;color:var(--ink-dim)" x-text="script.length + '/1200'"></span>
+      </div>
+      <button class="bigbtn" style="max-width:360px;margin:14px auto 0" :disabled="script.trim().length<5 || busy"
+        @click="makePlan()">미션 계획 만들기</button>
+    </div>
+  </template>
+
+  <!-- 계획 제안 — 컨펌 대기 -->
+  <template x-if="phase==='plan' && plan">
+    <div>
+      <div class="say"><span class="who">AI 설계자</span><span x-text="plan.comment"></span></div>
+      <div class="panel">
+        <h2 style="font-size:18px">미션 제목을 골라주세요</h2>
+        <div class="choices" style="margin-bottom:16px">
+          <template x-for="(t,ti) in plan.title_suggestions" :key="ti">
+            <button class="choice" :class="pickedTitle===t ? 'right' : ''" @click="pickedTitle=t" x-text="t"></button>
+          </template>
+        </div>
+        <h2 style="font-size:18px">이렇게 만들어져요</h2>
+        <p style="font-size:14.5px;color:var(--ink);margin-bottom:8px">
+          <b x-text="`총 ${plan.n_sessions}차시`"></b> · <span x-text="plan.format"></span></p>
+        <div style="display:flex;flex-direction:column;gap:7px">
+          <template x-for="ss in plan.sessions" :key="ss.seq">
+            <div style="display:flex;gap:12px;align-items:baseline;border:1px solid var(--line);border-radius:10px;padding:10px 14px">
+              <span style="font-family:var(--mono);font-size:12px;color:var(--cyan-deep);flex:none" x-text="ss.seq + '차시'"></span>
+              <div><b style="font-size:14.5px;color:var(--ink-hi)" x-text="ss.title"></b>
+                <div style="font-size:13px;color:var(--ink-low)" x-text="ss.goal"></div></div>
+            </div>
+          </template>
+        </div>
+        <div class="meta-line" style="margin-top:10px" x-text="`계획 생성 ₩${(planCost||0).toFixed(1)} · ${((planMs||0)/1000).toFixed(1)}s`"></div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="gbtn" style="padding:14px 20px;font-size:14px" @click="retryPlan()">
+          <svg><use href="#ic-retry"/></svg>다시 쓰기</button>
+        <button class="bigbtn" style="flex:1" :disabled="!pickedTitle || busy" @click="confirmPlan()">
+          이 계획으로 시작하기 — 1차시 만들기</button>
+      </div>
     </div>
   </template>
 
@@ -263,6 +307,7 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
 <script>
 function exploreP0(){return{
   phase:'intro', journeyId:null, unit:null, blocks:[], unitClosing:'',
+  script:'', plan:null, pickedTitle:'', planCost:0, planMs:0, journeyTitle:'',
   answered:{}, explains:{}, hints:{}, hintLv:{}, askOpen:{}, askText:{}, askAns:{},
   analysis:null, levelEstimate:null, nextUnit:null,
   totals:{cost_krw:0, input_tokens:0, output_tokens:0}, lastGenMs:0,
@@ -308,7 +353,12 @@ function exploreP0(){return{
   load(d){
     this.journeyId = d.journey_id;
     this.levelEstimate = d.level_estimate;
+    if(d.title && d.status !== 'draft') this.journeyTitle = d.title;
     if(d.totals) this.totals = d.totals;
+    if(d.status === 'draft' && d.plan){
+      this.plan = d.plan; this.pickedTitle = d.plan.title_suggestions?.[0] || '';
+      this.phase = 'plan'; return;
+    }
     if(d.current_unit){ this.setUnit(d.current_unit); }
   },
 
@@ -333,15 +383,37 @@ function exploreP0(){return{
     window.scrollTo(0,0);
   },
 
-  async start(){
-    this.phase='loading'; this.loadingMsg='진단 탐험을 만드는 중…'; this.errMsg='';
+  async makePlan(){
+    if(this.busy || this.script.trim().length<5) return;
+    this.busy=true; this.phase='loading'; this.loadingMsg='글을 읽고 미션 계획을 짜는 중…'; this.errMsg='';
     this.startTimer();
     try{
-      const d = await this.api('/api/explore/start', {method:'POST'});
+      const d = await this.api('/api/explore/plan', {method:'POST', body:{script:this.script.trim()}});
+      this.journeyId = d.journey_id;
+      this.plan = d.plan;
+      this.pickedTitle = d.plan.title_suggestions?.[0] || '';
+      this.planCost = d.plan_cost_krw || 0;
+      this.planMs = d.plan_gen_ms || 0;
+      this.phase = 'plan';
+      window.scrollTo(0,0);
+    }catch(e){ this.errMsg = e.message; this.phase='intro'; }
+    finally{ this.busy=false; this.stopTimer(); }
+  },
+
+  retryPlan(){ this.phase='intro'; this.plan=null; },
+
+  async confirmPlan(){
+    if(this.busy || !this.pickedTitle) return;
+    this.busy=true; this.phase='loading'; this.loadingMsg='1차시 교재를 만드는 중…'; this.errMsg='';
+    this.startTimer();
+    try{
+      const d = await this.api(`/api/explore/journey/${this.journeyId}/confirm`,
+        {method:'POST', body:{title:this.pickedTitle}});
+      this.plan = null;
       this.load(d);
       this.refreshTotals();
-    }catch(e){ this.errMsg = e.message; this.phase='intro'; }
-    finally{ this.stopTimer(); }
+    }catch(e){ this.errMsg = e.message; this.phase='plan'; }
+    finally{ this.busy=false; this.stopTimer(); }
   },
 
   async answer(pIdx, ci){
