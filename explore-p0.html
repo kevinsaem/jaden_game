@@ -267,7 +267,16 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
       <template x-for="(b, bi) in blocks" :key="bi">
         <div>
           <template x-if="b.type==='say'">
-            <div class="say"><span class="who">교재</span><span x-text="b.text"></span></div>
+            <div class="say">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">
+                <span class="who" style="margin:0">교재</span>
+                <button class="gbtn" style="padding:4px 9px;flex:none" title="교재 듣기"
+                  @click="speak(b.text, 'say'+bi)" :class="speakingKey===('say'+bi) ? 'on' : ''">
+                  <svg><use href="#ic-speaker"/></svg>
+                  <span x-text="speakingKey===('say'+bi) ? '멈춤' : '듣기'"></span></button>
+              </div>
+              <span x-text="b.text"></span>
+            </div>
           </template>
           <template x-if="b.type==='problem'">
             <div class="problem">
@@ -342,7 +351,16 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
           </template>
         </div>
       </template>
-      <div class="say" x-show="unitClosing" x-cloak><span class="who">교재</span><span x-text="unitClosing"></span></div>
+      <div class="say" x-show="unitClosing" x-cloak>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">
+          <span class="who" style="margin:0">교재</span>
+          <button class="gbtn" style="padding:4px 9px;flex:none" title="교재 듣기"
+            @click="speak(unitClosing, 'closing')" :class="speakingKey==='closing' ? 'on' : ''">
+            <svg><use href="#ic-speaker"/></svg>
+            <span x-text="speakingKey==='closing' ? '멈춤' : '듣기'"></span></button>
+        </div>
+        <span x-text="unitClosing"></span>
+      </div>
       <button class="bigbtn" :disabled="!allAnswered || busy" @click="complete()"
         x-text="busy ? '분석 + 다음 차시 생성 중…' : (allAnswered ? '차시 완료 — 분석 받기' : `문제를 모두 풀면 완료할 수 있어요 (${answeredCount}/${problemCount})`)"></button>
     </div>
