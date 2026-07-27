@@ -56,7 +56,8 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
 .meta-line{font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin-top:6px}
 
 .say{background:#F2F7F6;border-left:3px solid var(--cyan);border-radius:10px;padding:14px 18px;
-  margin-bottom:14px;font-size:15.5px;line-height:1.8;color:var(--ink);white-space:pre-wrap}
+  margin-bottom:14px;font-size:15.5px;line-height:1.8;color:var(--ink)}
+.say .body{white-space:pre-wrap}
 .say .who{display:block;font-family:'Teko',sans-serif;font-size:13px;letter-spacing:.3em;color:var(--cyan-deep);margin-bottom:4px}
 
 .problem{background:var(--surface);border:1px solid var(--line-2);border-radius:12px;padding:18px 20px;margin-bottom:14px}
@@ -275,7 +276,7 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
                   <svg><use href="#ic-speaker"/></svg>
                   <span x-text="speakingKey===('say'+bi) ? '멈춤' : '듣기'"></span></button>
               </div>
-              <span x-text="b.text"></span>
+              <span class="body" x-text="b.text"></span>
             </div>
           </template>
           <template x-if="b.type==='problem'">
@@ -359,7 +360,7 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
             <svg><use href="#ic-speaker"/></svg>
             <span x-text="speakingKey==='closing' ? '멈춤' : '듣기'"></span></button>
         </div>
-        <span x-text="unitClosing"></span>
+        <span class="body" x-text="unitClosing"></span>
       </div>
       <button class="bigbtn" :disabled="!allAnswered || busy" @click="complete()"
         x-text="busy ? '분석 + 다음 차시 생성 중…' : (allAnswered ? '차시 완료 — 분석 받기' : `문제를 모두 풀면 완료할 수 있어요 (${answeredCount}/${problemCount})`)"></button>
