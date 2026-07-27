@@ -74,6 +74,11 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
 .gbtn:hover:not(:disabled){border-color:var(--cyan);color:var(--cyan-deep)}
 .gbtn:disabled{opacity:.4;cursor:not-allowed}
 .gbtn svg{width:16px;height:16px;flex:none}
+.gbtn.on{background:var(--cyan);border-color:var(--cyan);color:#fff}
+.gbtn.on .wv{animation:pulse .9s ease-in-out infinite}
+.gbtn.micon{background:var(--red);border-color:var(--red);color:#fff}
+.gbtn.micon svg{animation:pulse .9s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
 .hintbox{margin-top:10px;background:rgba(190,131,41,.07);border:1px dashed rgba(190,131,41,.45);
   border-radius:10px;padding:11px 15px;font-size:14px;color:#8A6420}
 .vh{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px 8px;text-align:center}
@@ -135,6 +140,16 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
     <path fill="currentColor" fill-opacity=".26" d="M12 4a8 8 0 1 0 8 8h-2a6 6 0 1 1-6-6z"/>
     <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
       d="M20 5v4h-4M20 9a8 8 0 1 0 .8 3"/></symbol>
+  <symbol id="ic-speaker" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-opacity=".26" d="M4 9h4l5-4v14l-5-4H4z"/>
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+      d="M4 9h4l5-4v14l-5-4H4z"/>
+    <path class="wv" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+      d="M16.4 8.6a4 4 0 0 1 0 6.8M18.9 6a7 7 0 0 1 0 12"/></symbol>
+  <symbol id="ic-mic" viewBox="0 0 24 24">
+    <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" fill-opacity=".26"/>
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+      d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></symbol>
 </defs></svg>
 
 <header class="g-top">
@@ -288,6 +303,10 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
                 </div>
               </template>
               <div class="p-actions">
+                <button class="gbtn" @click="speak(b.item.q, 'q'+b.pIdx)"
+                  :class="speakingKey===('q'+b.pIdx) ? 'on' : ''">
+                  <svg><use href="#ic-speaker"/></svg>
+                  <span x-text="speakingKey===('q'+b.pIdx) ? '멈춤' : '듣기'"></span></button>
                 <button class="gbtn" @click="hint(b.pIdx)"
                   :disabled="answered[b.pIdx]!==undefined || (hintLv[b.pIdx]||0) >= b.item.n_hints">
                   <svg><use href="#ic-hint"/></svg>
@@ -297,7 +316,12 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
                   <svg><use href="#ic-ask"/></svg>궁금해요</button>
               </div>
               <div class="hintbox" x-show="hints[b.pIdx]" x-cloak>
-                <div x-text="hints[b.pIdx]"></div>
+                <div style="display:flex;align-items:flex-start;gap:8px">
+                  <div style="flex:1" x-text="hints[b.pIdx]"></div>
+                  <button class="gbtn" style="padding:5px 9px;flex:none" title="힌트 듣기"
+                    @click="speak(hints[b.pIdx], 'h'+b.pIdx)" :class="speakingKey===('h'+b.pIdx) ? 'on' : ''">
+                    <svg><use href="#ic-speaker"/></svg></button>
+                </div>
                 <div class="vh" x-show="visuals[b.pIdx]" x-cloak>
                   <div x-html="visuals[b.pIdx] ? svgVisual(visuals[b.pIdx]) : ''"></div>
                   <div class="vh-cap" x-text="visuals[b.pIdx]?.caption || ''"></div>
@@ -305,8 +329,10 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
               </div>
               <div x-show="askOpen[b.pIdx]" x-cloak>
                 <div class="askrow">
-                  <input type="text" maxlength="300" placeholder="궁금한 걸 물어보세요"
+                  <input type="text" maxlength="300" placeholder="궁금한 걸 말하거나 적어보세요"
                     x-model="askText[b.pIdx]" @keydown.enter="ask(b.pIdx)">
+                  <button class="gbtn" @click="micAsk(b.pIdx)" title="말로 물어보기"
+                    :class="micKey===('ask'+b.pIdx) ? 'micon' : ''"><svg><use href="#ic-mic"/></svg></button>
                   <button class="gbtn" @click="ask(b.pIdx)" :disabled="askBusy">묻기</button>
                 </div>
                 <div class="askans" x-show="askAns[b.pIdx]" x-cloak x-text="askAns[b.pIdx]"></div>
@@ -357,12 +383,72 @@ function exploreP0(){return{
   totals:{cost_krw:0, input_tokens:0, output_tokens:0}, lastGenMs:0,
   busy:false, askBusy:false, errMsg:'', loadingMsg:'',
   elapsed:0, _timer:null,
+  speakingKey:'', micKey:'', _voice:null, _rec:null,
 
   get problemCount(){ return this.blocks.filter(b=>b.type==='problem').length; },
   get answeredCount(){ return Object.keys(this.answered).length; },
   get allAnswered(){ return this.problemCount>0 && this.answeredCount >= this.problemCount; },
 
   fmt(n){ return (n||0).toLocaleString(); },
+
+  // ── 음성 읽어주기(TTS) — 브라우저 내장, 비용 0 ──────────
+  initVoice(){
+    if(!('speechSynthesis' in window)) return;
+    const pick = () => {
+      const vs = window.speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith('ko'));
+      // 사장님 선택: Google 한국어 우선 → 없으면 애플(유나) → 아무 한국어 음성
+      this._voice = vs.find(v => /google/i.test(v.name))
+                 || vs.find(v => /yuna|유나/i.test(v.name)) || vs[0] || null;
+    };
+    pick();
+    window.speechSynthesis.onvoiceschanged = pick;
+  },
+  // 수학 기호 → 읽어주기용 한국어 (2:3→"2 대 3", 3/4→"4분의 3" 등)
+  toSpoken(t){
+    let s = ' ' + (t || '') + ' ';
+    s = s.replace(/(\d+)\s*:\s*(\d+)/g, '$1 대 $2');
+    s = s.replace(/(\d+)\s*\/\s*(\d+)/g, '$2분의 $1');
+    s = s.replace(/[×✕✖]/g, ' 곱하기 ').replace(/[÷]/g, ' 나누기 ');
+    s = s.replace(/(\d)\s*\*\s*(\d)/g, '$1 곱하기 $2');
+    s = s.replace(/\s\+\s/g, ' 더하기 ').replace(/\s-\s/g, ' 빼기 ').replace(/\s=\s/g, ' 는 ');
+    s = s.replace(/%/g, ' 퍼센트');
+    s = s.replace(/\bcm\b/g, '센티미터').replace(/\bkm\b/g, '킬로미터')
+         .replace(/\bkg\b/g, '킬로그램').replace(/\bmm\b/g, '밀리미터');
+    return s.replace(/\s+/g, ' ').trim();
+  },
+  speak(text, key){
+    if(!('speechSynthesis' in window) || !text){ this.errMsg = '이 브라우저는 음성 읽기를 지원하지 않아요.'; return; }
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    if(this.speakingKey === key){ this.speakingKey = ''; return; }   // 같은 버튼 → 멈춤
+    const u = new SpeechSynthesisUtterance(this.toSpoken(text));
+    u.lang = 'ko-KR'; if(this._voice) u.voice = this._voice; u.rate = 0.95; u.pitch = 1;
+    u.onend = () => { if(this.speakingKey === key) this.speakingKey = ''; };
+    u.onerror = () => { if(this.speakingKey === key) this.speakingKey = ''; };
+    this.speakingKey = key; synth.speak(u);
+  },
+  // ── 궁금해요 마이크(STT) — 말하면 질문칸에 받아쓰기 ──────
+  micAsk(pIdx){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SR){ this.errMsg = '이 브라우저는 음성 입력을 지원하지 않아요 (사파리·크롬 사용).'; return; }
+    if(this.micKey === 'ask'+pIdx){ this._rec && this._rec.stop(); return; }   // 다시 누르면 멈춤
+    if('speechSynthesis' in window) window.speechSynthesis.cancel();            // 읽어주기 멈춰 간섭 방지
+    const rec = new SR(); this._rec = rec;
+    rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    const base = (this.askText[pIdx] || '').trim(); const prefix = base ? base + ' ' : '';
+    rec.onstart = () => { this.micKey = 'ask'+pIdx; };
+    rec.onresult = (e) => {
+      let t = ''; for(let i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript;
+      this.askText[pIdx] = prefix + t;
+    };
+    rec.onerror = (e) => {
+      this.micKey = '';
+      if(e.error === 'not-allowed' || e.error === 'service-not-allowed') this.errMsg = '마이크 권한을 허용해주세요.';
+      else if(e.error === 'no-speech') this.errMsg = '소리가 안 들렸어요. 다시 눌러 말해보세요.';
+    };
+    rec.onend = () => { this.micKey = ''; };
+    try{ rec.start(); }catch(_){}
+  },
 
   // 시각 힌트 렌더러 — 서버 검증된 숫자만 사용 (SMIL 애니메이션)
   svgVisual(v){
@@ -436,6 +522,7 @@ function exploreP0(){return{
   },
 
   async boot(){
+    this.initVoice();
     // 허브(/missions.html)에서 특정 미션을 열고 들어옴 (?journey=id).
     // 파라미터가 없으면 '새 미션 만들기' — 기존 미션을 자동으로 이어받지 않는다.
     const jid = new URLSearchParams(location.search).get('journey');
