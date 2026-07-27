@@ -127,6 +127,10 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
       d="M4 5h16v11H9l-5 4V5z"/>
     <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
       d="M10.2 9.2a1.9 1.9 0 1 1 2.6 1.8c-.6.3-.8.7-.8 1.2M12 14.6v.2"/></symbol>
+  <symbol id="ic-back" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-opacity=".26" d="M11 5 4 12l7 7z"/>
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+      d="M11 5 4 12l7 7M4 12h16"/></symbol>
   <symbol id="ic-retry" viewBox="0 0 24 24">
     <path fill="currentColor" fill-opacity=".26" d="M12 4a8 8 0 1 0 8 8h-2a6 6 0 1 1-6-6z"/>
     <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
@@ -144,9 +148,14 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
       <a href="/plaza.html">메이커 광장</a>
       <a href="/lab.html">나의 연구실</a>
       <a href="/market.html">마켓</a>
+      <a href="/missions.html" class="on">나만의 미션</a>
     </nav>
   </div>
-  <div class="right"><span class="p0badge">P0 프로토타입 · 검증용</span></div>
+  <div class="right">
+    <a href="/missions.html" class="gbtn" style="text-decoration:none">
+      <svg><use href="#ic-back"/></svg>목록</a>
+    <span class="p0badge">P0 프로토타입 · 검증용</span>
+  </div>
 </header>
 
 <div class="wrap">
@@ -317,7 +326,7 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
   <template x-if="phase==='analysis'">
     <div>
       <div class="panel analysis">
-        <h2>오늘의 탐험 결과</h2>
+        <h2 x-text="isDone ? '미션 완주!' : '오늘의 탐험 결과'"></h2>
         <div class="row"><span class="k">정답</span>
           <b style="font-family:var(--mono);font-size:22px;color:var(--ink-hi)"
              x-text="`${analysis.n_correct} / ${analysis.n_items}`"></b></div>
@@ -329,7 +338,10 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
         <div class="row" x-show="levelEstimate"><span class="k">수준 추정</span>
           <span x-text="levelEstimate ? `레벨 ${levelEstimate.level}/5 — ${levelEstimate.summary||''}` : ''"></span></div>
       </div>
-      <button class="bigbtn gold" @click="showNext()">다음 차시 시작 →</button>
+      <div class="say" x-show="isDone" x-cloak style="text-align:center">
+        <span class="who">완주</span>계획한 차시를 모두 끝냈어요! 완주 보관함에 저장됐어요. 🎉</div>
+      <button class="bigbtn gold" x-show="!isDone" @click="showNext()">다음 차시 시작 →</button>
+      <a href="/missions.html" class="bigbtn gold" x-show="isDone" x-cloak style="display:block;text-decoration:none">미션 목록으로 →</a>
     </div>
   </template>
 
@@ -341,7 +353,7 @@ function exploreP0(){return{
   script:'', plan:null, pickedTitle:'', planCost:0, planMs:0, journeyTitle:'',
   answered:{}, explains:{}, hints:{}, hintLv:{}, visuals:{}, askOpen:{}, askText:{}, askAns:{},
   inputVal:{}, textVal:{}, gradeBusy:false,
-  analysis:null, levelEstimate:null, nextUnit:null,
+  analysis:null, levelEstimate:null, nextUnit:null, isDone:false,
   totals:{cost_krw:0, input_tokens:0, output_tokens:0}, lastGenMs:0,
   busy:false, askBusy:false, errMsg:'', loadingMsg:'',
   elapsed:0, _timer:null,
@@ -424,14 +436,21 @@ function exploreP0(){return{
   },
 
   async boot(){
+    // 허브(/missions.html)에서 특정 미션을 열고 들어옴 (?journey=id).
+    // 파라미터가 없으면 '새 미션 만들기' — 기존 미션을 자동으로 이어받지 않는다.
+    const jid = new URLSearchParams(location.search).get('journey');
+    if(!jid){ this.phase='intro'; return; }
     try{
-      const d = await this.api('/api/explore/current');
+      const d = await this.api(`/api/explore/journey/${jid}`);
       if(d && d.journey_id){
+        if(d.status==='done'){ location.href='/missions.html'; return; }
         this.load(d);
-        if(!d.current_unit){ this.phase='intro'; }
+        if(!d.current_unit && d.status!=='draft'){ this.phase='intro'; }
       }
     }catch(e){
       if(e.status===403){ this.errMsg='이 화면은 검증 계정(멘토·관리자)만 접근할 수 있어요.'; }
+      else if(e.status===404){ location.href='/missions.html'; }
+      else { this.errMsg = e.message; this.phase='intro'; }
     }
   },
 
@@ -588,6 +607,7 @@ function exploreP0(){return{
       this.analysis = r.analysis;
       this.levelEstimate = r.level_estimate;
       this.nextUnit = r.next_unit;
+      this.isDone = !!r.done;
       this.phase = 'analysis';
       this.refreshTotals();
       window.scrollTo(0,0);
@@ -606,11 +626,11 @@ function exploreP0(){return{
   },
 
   async resetAll(){
-    if(!this.journeyId){ this.phase='intro'; return; }
-    if(!confirm('여정을 지우고 처음부터 다시 할까요? (P0 검증용)')) return;
+    if(!this.journeyId){ location.href='/missions.html'; return; }
+    if(!confirm('이 미션을 지우고 목록으로 돌아갈까요? (P0 검증용)')) return;
     try{
       await this.api(`/api/explore/journey/${this.journeyId}`, {method:'DELETE'});
-      location.reload();
+      location.href='/missions.html';
     }catch(e){ this.errMsg=e.message; }
   },
 }}

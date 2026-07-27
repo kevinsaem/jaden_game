@@ -41,9 +41,30 @@ def _require_p0_access(user: User = Depends(get_current_user)) -> User:
 
 
 _DAILY_GEN_CAP = 12   # 사용자당 하루 AI 생성(계획+차시) 최대 횟수 — P0 안전핀
+_ACTIVE_LIMIT = 3     # 동시 진행(active) 미션 최대 개수 — P0 임시 제한
 
 
-def _check_daily_cap(db: Session, user_id: int) -> None:
+def _count_active(db: Session, user_id: int) -> int:
+    """진행 중(active) 미션 수 — 3개 제한 판정용. draft·paused·done 제외."""
+    from sqlalchemy import func as _f
+    return db.execute(
+        select(_f.count(StudentGameExploreJourney.id))
+        .where(StudentGameExploreJourney.user_id == user_id,
+               StudentGameExploreJourney.status == "active")
+    ).scalar_one() or 0
+
+
+def _require_active_slot(db: Session, user_id: int) -> None:
+    if _count_active(db, user_id) >= _ACTIVE_LIMIT:
+        raise HTTPException(
+            status_code=409,
+            detail=f"진행 중인 미션이 {_ACTIVE_LIMIT}개예요. 하나를 완주하거나 "
+                   "보류·정리한 뒤 새 미션을 시작할 수 있어요.",
+        )
+
+
+def _daily_used(db: Session, user_id: int) -> int:
+    """오늘 사용한 AI 생성 횟수 (계획 + 차시)."""
     from sqlalchemy import func as _f
     from datetime import date as _date
     n_units = db.execute(
@@ -58,7 +79,11 @@ def _check_daily_cap(db: Session, user_id: int) -> None:
         .where(StudentGameExploreJourney.user_id == user_id,
                _f.date(StudentGameExploreJourney.created_at) == _date.today())
     ).scalar_one() or 0
-    if n_units + n_plans >= _DAILY_GEN_CAP:
+    return n_units + n_plans
+
+
+def _check_daily_cap(db: Session, user_id: int) -> None:
+    if _daily_used(db, user_id) >= _DAILY_GEN_CAP:
         raise HTTPException(
             status_code=429,
             detail="오늘은 여기까지! 내일 다시 만들 수 있어요 (P0 일일 한도)",
@@ -163,6 +188,80 @@ def current_journey(
     return get_journey(existing.id, db, user)
 
 
+@router.get("/journeys")
+def list_journeys(
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_p0_access),
+) -> dict:
+    """미션 관리 허브용 — 내 미션 전체 + 진행률 + 일일 한도 + 나의 기록 (AI 호출 없음)."""
+    from sqlalchemy import func as _f
+    journeys = db.execute(
+        select(StudentGameExploreJourney)
+        .where(StudentGameExploreJourney.user_id == user.id)
+        .order_by(StudentGameExploreJourney.id.desc())
+    ).scalars().all()
+
+    jids = [j.id for j in journeys]
+    units = []
+    if jids:
+        units = db.execute(
+            select(StudentGameExploreUnit)
+            .where(StudentGameExploreUnit.journey_id.in_(jids))
+        ).scalars().all()
+    by_j: dict[int, list[StudentGameExploreUnit]] = {}
+    for u in units:
+        by_j.setdefault(u.journey_id, []).append(u)
+
+    items_solved = 0
+    uids = [u.id for u in units]
+    if uids:
+        items_solved = db.execute(
+            select(_f.count(StudentGameExploreResponse.id))
+            .where(StudentGameExploreResponse.unit_id.in_(uids),
+                   StudentGameExploreResponse.is_correct.isnot(None))
+        ).scalar_one() or 0
+
+    cards = []
+    units_completed_total = 0
+    for j in journeys:
+        us = sorted(by_j.get(j.id, []), key=lambda u: u.seq)
+        n_completed = sum(1 for u in us if u.status == "completed")
+        units_completed_total += n_completed
+        current = next((u for u in us if u.status == "ready"), None)
+        n_planned = (j.plan or {}).get("n_sessions") if j.plan else None
+        titles = (j.plan or {}).get("title_suggestions") if j.status == "draft" and j.plan else None
+        cards.append({
+            "id": j.id,
+            "title": j.title,
+            "status": j.status,
+            "grade_band": j.grade_band,
+            "n_units": len(us),
+            "n_completed": n_completed,
+            "n_planned": n_planned if isinstance(n_planned, int) else None,
+            "current_seq": current.seq if current else None,
+            "cost_krw": round(sum(float(u.cost_krw or 0) for u in us), 2),
+            "created_at": j.created_at.isoformat() if j.created_at else None,
+            "title_suggestions": titles,
+        })
+
+    active = sum(1 for j in journeys if j.status == "active")
+    paused = sum(1 for j in journeys if j.status == "paused")
+    done = sum(1 for j in journeys if j.status == "done")
+    return {
+        "journeys": cards,
+        "active_count": active,
+        "active_limit": _ACTIVE_LIMIT,
+        "daily": {"used": _daily_used(db, user.id), "cap": _DAILY_GEN_CAP},
+        "stats": {
+            "active": active,
+            "paused": paused,
+            "done": done,
+            "units_completed": units_completed_total,
+            "items_solved": int(items_solved),
+        },
+    }
+
+
 class PlanRequest(BaseModel):
     script: str = Field(..., min_length=5, max_length=1200)
 
@@ -174,6 +273,7 @@ def make_plan(
     user: User = Depends(_require_p0_access),
 ) -> dict:
     """스크립트 → AI 미션 계획 제안 (컨펌 전). 기존 draft는 새 계획으로 교체."""
+    _require_active_slot(db, user.id)   # 3개 꽉 차면 AI 호출 전에 차단 (비용 절약)
     _check_daily_cap(db, user.id)
     name = _display_name(user)
     grade = (user.grade or "초6").strip() or "초6"
@@ -219,6 +319,7 @@ def confirm_plan(
         raise HTTPException(status_code=404, detail="여정을 찾을 수 없어요")
     if j.status != "draft":
         raise HTTPException(status_code=409, detail="이미 시작된 미션이에요")
+    _require_active_slot(db, user.id)   # 컨펌 시점 재확인 (동시 진행 3개 제한)
     _check_daily_cap(db, user.id)
 
     name = _display_name(user)
@@ -409,11 +510,17 @@ def complete_unit(
     db: Session = Depends(get_db),
     user: User = Depends(_require_p0_access),
 ) -> dict:
-    """유닛 완료 → (진단이면 수준 추정) 분석 + 다음 차시 생성."""
+    """유닛 완료 → (진단이면 수준 추정) 분석 + 다음 차시 생성. 계획 마지막 차시면 완주."""
     unit, j = _get_unit_for_user(db, unit_id, user)
     if unit.status == "completed":
         raise HTTPException(status_code=409, detail="이미 완료한 유닛이에요")
-    _check_daily_cap(db, user.id)
+
+    # 계획한 마지막 차시면 완주 처리 (다음 차시 생성 안 함)
+    n_planned = (j.plan or {}).get("n_sessions") if j.plan else None
+    is_last = (unit.kind != "diagnostic"
+               and isinstance(n_planned, int) and unit.seq >= n_planned)
+    if not is_last:
+        _check_daily_cap(db, user.id)   # 다음 차시 생성이 있을 때만 일일 한도 체크
 
     items = _unit_items(unit)
     rows = db.execute(
@@ -463,10 +570,12 @@ def complete_unit(
             j.level_estimate = base
             prior = analysis
 
-        next_data, meta_g = explore_ai.generate_unit(
-            name, j.grade_band, j.title, unit.seq + 1, j.level_estimate, prior,
-            plan=j.plan, script=j.source_script,
-        )
+        next_data = meta_g = None
+        if not is_last:
+            next_data, meta_g = explore_ai.generate_unit(
+                name, j.grade_band, j.title, unit.seq + 1, j.level_estimate, prior,
+                plan=j.plan, script=j.source_script,
+            )
     except ExploreAiError as e:
         raise HTTPException(status_code=502, detail=f"AI 생성 실패: {e}")
 
@@ -477,13 +586,59 @@ def complete_unit(
     unit.output_tokens += meta_a["output_tokens"]
     unit.cost_krw = float(unit.cost_krw or 0) + meta_a["cost_krw"]
 
+    if is_last:
+        j.status = "done"   # 계획한 차시 전부 완료 → 완주 보관함으로
+        db.commit()
+        return {
+            "analysis": unit.analysis,
+            "level_estimate": j.level_estimate,
+            "done": True,
+            "next_unit": None,
+        }
+
     next_unit = _save_unit(db, j.id, unit.seq + 1, "lesson", next_data, meta_g)
     db.commit()
     return {
         "analysis": unit.analysis,
         "level_estimate": j.level_estimate,
+        "done": False,
         "next_unit": {**_unit_meta(next_unit), "content": _client_content(next_unit)},
     }
+
+
+@router.post("/journey/{journey_id}/pause")
+def pause_journey(
+    journey_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_p0_access),
+) -> dict:
+    """미션 보류 — 진행 중(active) 슬롯을 비워 다른 미션을 시작할 수 있게."""
+    j = db.get(StudentGameExploreJourney, journey_id)
+    if j is None or j.user_id != user.id:
+        raise HTTPException(status_code=404, detail="미션을 찾을 수 없어요")
+    if j.status != "active":
+        raise HTTPException(status_code=409, detail="진행 중인 미션만 보류할 수 있어요")
+    j.status = "paused"
+    db.commit()
+    return {"status": "paused"}
+
+
+@router.post("/journey/{journey_id}/resume")
+def resume_journey(
+    journey_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_p0_access),
+) -> dict:
+    """보류한 미션 다시 진행 — 동시 진행 3개 제한 재확인."""
+    j = db.get(StudentGameExploreJourney, journey_id)
+    if j is None or j.user_id != user.id:
+        raise HTTPException(status_code=404, detail="미션을 찾을 수 없어요")
+    if j.status != "paused":
+        raise HTTPException(status_code=409, detail="보류 중인 미션만 다시 시작할 수 있어요")
+    _require_active_slot(db, user.id)
+    j.status = "active"
+    db.commit()
+    return {"status": "active"}
 
 
 @router.delete("/journey/{journey_id}", status_code=status.HTTP_204_NO_CONTENT)

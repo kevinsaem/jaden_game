@@ -90,6 +90,13 @@ P0(1주) 프로토타입: 수학 한 단원 루프 실측 → P1(2~3주) MVP: �
 - 위젯 3종: bar_split(막대 나누기, 칸이 차오름) / groups(점 묶음, 묶음 상자가 순서대로) / number_line(수직선, 점이 이동)
 - 확장 후보(P1): 원(피자) 분수, 비율 저울, 격자 넓이, 시계, 그래프
 
+## 나만의 미션 관리 허브 (2026-07-27 배포, 사장님 초안 3건 컨펌)
+- 컨펌: ① `/missions.html` 신설 + 상단메뉴(gnb) "나만의 미션" 추가, 첫 화면=미션 관리 ② 동시 진행 3개 제한 ③ 초안 구성 그대로
+- 허브 구성: 새 미션 만들기(진행 슬롯 n/3, 꽉 차면 비활성) · 진행 중 카드(차시 지도 ✓▶·이어서/보류/정리) · 완주 보관함 · 나의 기록 4종(진행중·완주·학습차시·푼문제, 실데이터) · 오늘의 한도(used/12)
+- 백엔드(explore.py): GET /journeys(허브 데이터) · 3개 제한 _require_active_slot(plan·confirm·resume) · POST /journey/{id}/pause·resume · complete가 계획 마지막 차시면 status=done(완주 보관함). **DB 스키마 변경 0**(기존 status 컬럼·plan JSONB 재사용)
+- 진입 방식 변경: explore-p0.html은 허브에서 `?journey=id`로 진입(자동 이어받기 제거), 완주 화면 추가. gnb 8개 페이지에 메뉴 추가
+- 검증: 테스트 42/42(신규 4: 목록·3제한·보류재개·완주) · prod 라우트·API 검증 · 마이그레이션 불필요
+
 ## 상호작용 패턴 3종 (2026-07-25 배포)
 - kind=choice(객관식) / input(숫자 직접 입력 — 계산 코드검증 필수) / explain(서술형 — expected_points 기반 Haiku 판정 pass/partial/miss + 개인 피드백)
 - 생성 규칙: 차시당 input 1개 이상, explain 최대 1개 혼합

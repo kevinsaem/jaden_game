@@ -148,9 +148,16 @@ def lobby() -> FileResponse:
     return FileResponse(str(ROOT_DIR / "lobby.html"))
 
 
+@app.get("/missions.html")
+def missions_page() -> FileResponse:
+    """나만의 미션 — 관리 허브 (지식 탐험). 로그인 사용자."""
+    return FileResponse(str(ROOT_DIR / "missions.html"),
+                        headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/explore-p0.html")
 def explore_p0_page() -> FileResponse:
-    """지식 탐험 P0 검증 화면 (미공개 — 링크 없음, reviewer 전용 API)."""
+    """지식 탐험 P0 학습 실행 화면 (미공개 — 허브에서 진입, 로그인 사용자)."""
     return FileResponse(str(ROOT_DIR / "explore-p0.html"),
                         headers={"Cache-Control": "no-cache"})
 

@@ -280,3 +280,57 @@ def test_full_loop(client, reviewer):
     # 새 계획을 다시 만들면 기존 draft만 교체 (active는 유지)
     r2 = client.post("/api/explore/plan", json={"script": "이번엔 우주가 궁금해요"})
     assert r2.status_code == 200
+
+
+# ── 관리 허브 (missions.html) API ───────────────────────
+
+def _start_mission(client, script, title):
+    jid = client.post("/api/explore/plan", json={"script": script}).json()["journey_id"]
+    client.post(f"/api/explore/journey/{jid}/confirm", json={"title": title})
+    return jid
+
+
+def test_journeys_list_and_stats(client, reviewer):
+    jid = _start_mission(client, "비와 비율 복습하고 싶어요", "비율 작전")
+    lst = client.get("/api/explore/journeys").json()
+    assert lst["active_count"] == 1 and lst["active_limit"] == 3
+    assert lst["daily"]["cap"] == 12 and lst["daily"]["used"] >= 2
+    assert lst["stats"]["active"] == 1
+    card = next(c for c in lst["journeys"] if c["id"] == jid)
+    assert card["status"] == "active" and card["n_planned"] == 4
+    assert card["n_completed"] == 0 and card["current_seq"] == 1
+
+
+def test_active_limit_three(client, reviewer):
+    ids = [_start_mission(client, f"주제 {i} 배우고 싶어요", f"미션{i}") for i in range(3)]
+    # 4번째는 진행 중 슬롯이 없어 AI 호출 전에 차단
+    assert client.post("/api/explore/plan", json={"script": "네 번째 주제요"}).status_code == 409
+    # 하나 보류하면 슬롯이 생김
+    assert client.post(f"/api/explore/journey/{ids[0]}/pause").status_code == 200
+    assert client.post("/api/explore/plan", json={"script": "이제 되나요"}).status_code == 200
+
+
+def test_pause_resume(client, reviewer):
+    jid = _start_mission(client, "주제 배우기", "미션")
+    assert client.post(f"/api/explore/journey/{jid}/pause").json()["status"] == "paused"
+    assert client.post(f"/api/explore/journey/{jid}/pause").status_code == 409  # 중복 보류
+    assert client.get("/api/explore/journeys").json()["active_count"] == 0
+    assert client.post(f"/api/explore/journey/{jid}/resume").json()["status"] == "active"
+    assert client.post(f"/api/explore/journey/{jid}/resume").status_code == 409  # 이미 진행 중
+
+
+def test_last_session_marks_done(client, reviewer, monkeypatch):
+    one = {**_FAKE_PLAN, "n_sessions": 1,
+           "sessions": [{"seq": 1, "title": "1차시", "goal": "목표"}]}
+    monkeypatch.setattr(explore_ai, "propose_plan", lambda *a, **k: (dict(one), dict(_META)))
+    jid = _start_mission(client, "짧게 배우고 싶어요", "짧은 미션")
+    uid = client.get(f"/api/explore/journey/{jid}").json()["current_unit"]["id"]
+    for i in range(2):
+        client.post(f"/api/explore/units/{uid}/answer", json={"item_index": i, "choice_index": 0})
+    client.post(f"/api/explore/units/{uid}/answer", json={"item_index": 2, "value": 8})
+    client.post(f"/api/explore/units/{uid}/answer", json={"item_index": 3, "text": "비는 두 수를 비교"})
+    done = client.post(f"/api/explore/units/{uid}/complete").json()
+    assert done["done"] is True and done["next_unit"] is None
+    lst = client.get("/api/explore/journeys").json()
+    assert lst["stats"]["done"] == 1 and lst["active_count"] == 0
+    assert next(c for c in lst["journeys"] if c["id"] == jid)["status"] == "done"
