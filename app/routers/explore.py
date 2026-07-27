@@ -524,12 +524,10 @@ def complete_unit(
     if unit.status == "completed":
         raise HTTPException(status_code=409, detail="이미 완료한 유닛이에요")
 
-    # 계획한 마지막 차시면 완주 처리 (다음 차시 생성 안 함)
+    # 계획한 마지막 차시면 완주 처리 (다음 차시는 prepare-next에서 생성)
     n_planned = (j.plan or {}).get("n_sessions") if j.plan else None
     is_last = (unit.kind != "diagnostic"
                and isinstance(n_planned, int) and unit.seq >= n_planned)
-    if not is_last:
-        _check_daily_cap(db, user.id)   # 다음 차시 생성이 있을 때만 일일 한도 체크
 
     items = _unit_items(unit)
     rows = db.execute(
@@ -567,7 +565,6 @@ def complete_unit(
                 "to_review": level.get("focus", []),
                 "next_direction": "수준에 맞춘 첫 차시 시작",
             }
-            prior = None
         else:
             analysis, meta_a = explore_ai.analyze_unit(name, j.grade_band, j.title, summary)
             # 난이도 조정 반영 (첫 차시면 표준 레벨 3에서 시작)
@@ -577,16 +574,8 @@ def complete_unit(
                 base = {**base, "level": max(1, min(5, lv)),
                         "focus": analysis.get("to_review", [])}
             j.level_estimate = base
-            prior = analysis
-
-        next_data = meta_g = None
-        if not is_last:
-            next_data, meta_g = explore_ai.generate_unit(
-                name, j.grade_band, j.title, unit.seq + 1, j.level_estimate, prior,
-                plan=j.plan, script=j.source_script,
-            )
     except ExploreAiError as e:
-        raise HTTPException(status_code=502, detail=f"AI 생성 실패: {e}")
+        raise HTTPException(status_code=502, detail=f"분석 실패: {e}")
 
     unit.status = "completed"
     unit.analysis = {**analysis, "n_correct": n_correct, "n_items": len(items)}
@@ -594,25 +583,61 @@ def complete_unit(
     unit.input_tokens += meta_a["input_tokens"]
     unit.output_tokens += meta_a["output_tokens"]
     unit.cost_krw = float(unit.cost_krw or 0) + meta_a["cost_krw"]
-
     if is_last:
         j.status = "done"   # 계획한 차시 전부 완료 → 완주 보관함으로
-        db.commit()
-        return {
-            "analysis": unit.analysis,
-            "level_estimate": j.level_estimate,
-            "done": True,
-            "next_unit": None,
-        }
-
-    next_unit = _save_unit(db, j.id, unit.seq + 1, "lesson", next_data, meta_g)
     db.commit()
+    # 다음 차시 생성은 여기서 하지 않는다 — 분석은 즉시 보여주고(빠름),
+    # 프론트가 /prepare-next 를 백그라운드로 호출해 다음 차시를 미리 만든다(대기 제거).
     return {
         "analysis": unit.analysis,
         "level_estimate": j.level_estimate,
-        "done": False,
-        "next_unit": {**_unit_meta(next_unit), "content": _client_content(next_unit)},
+        "done": is_last,
     }
+
+
+@router.post("/journey/{journey_id}/prepare-next")
+def prepare_next_unit(
+    journey_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_p0_access),
+) -> dict:
+    """다음 차시 선생성 — 학생이 분석을 읽는 동안 프론트가 백그라운드로 호출해 대기를 없앤다.
+
+    이미 준비된(ready) 차시가 있으면 그대로 반환(멱등 — 중복 호출·재접속 안전).
+    완주한 미션은 생성하지 않는다.
+    """
+    j = db.get(StudentGameExploreJourney, journey_id)
+    if j is None or j.user_id != user.id:
+        raise HTTPException(status_code=404, detail="미션을 찾을 수 없어요")
+    if j.status == "done":
+        return {"ready": False, "done": True, "next_unit": None}
+
+    units = db.execute(
+        select(StudentGameExploreUnit)
+        .where(StudentGameExploreUnit.journey_id == j.id)
+        .order_by(StudentGameExploreUnit.seq)
+    ).scalars().all()
+    ready = next((u for u in units if u.status == "ready"), None)
+    if ready:   # 이미 준비됨 → 그대로 반환
+        return {"ready": True, "next_unit": {**_unit_meta(ready), "content": _client_content(ready)}}
+
+    completed = [u for u in units if u.status == "completed"]
+    if not completed:
+        raise HTTPException(status_code=409, detail="완료된 차시가 없어요")
+    last = max(completed, key=lambda u: u.seq)
+    _check_daily_cap(db, user.id)
+
+    name = _display_name(user)
+    try:
+        next_data, meta = explore_ai.generate_unit(
+            name, j.grade_band, j.title, last.seq + 1, j.level_estimate, last.analysis,
+            plan=j.plan, script=j.source_script,
+        )
+    except ExploreAiError as e:
+        raise HTTPException(status_code=502, detail=f"AI 생성 실패: {e}")
+    next_unit = _save_unit(db, j.id, last.seq + 1, "lesson", next_data, meta)
+    db.commit()
+    return {"ready": True, "next_unit": {**_unit_meta(next_unit), "content": _client_content(next_unit)}}
 
 
 @router.post("/journey/{journey_id}/pause")

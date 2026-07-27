@@ -277,12 +277,21 @@ def test_full_loop(client, reviewer):
     assert aex.status_code == 200
     assert aex.json()["verdict"] == "pass" and aex.json()["correct"] is True
 
-    # 완료 → 분석 (문항 4개 중 3개 정답: 0,1,3)
+    # 완료 → 분석만 즉시 반환 (다음 차시 생성은 선생성으로 분리)
     c2 = client.post(f"/api/explore/units/{uid}/complete")
     assert c2.status_code == 200
     assert c2.json()["analysis"]["n_correct"] == 3
     assert c2.json()["level_estimate"]["level"] == 4
-    assert c2.json()["next_unit"]["seq"] == 2
+    assert c2.json()["done"] is False
+    assert "next_unit" not in c2.json()   # 완료 응답엔 다음 차시 없음
+
+    # 선생성 — 다음 차시 미리 생성
+    pn = client.post(f"/api/explore/journey/{jid}/prepare-next")
+    assert pn.status_code == 200 and pn.json()["next_unit"]["seq"] == 2
+    # 멱등 — 다시 호출해도 같은 차시(중복 생성 X)
+    pn2 = client.post(f"/api/explore/journey/{jid}/prepare-next")
+    assert pn2.json()["next_unit"]["seq"] == 2
+    assert pn2.json()["next_unit"]["id"] == pn.json()["next_unit"]["id"]
 
     # 여정 조회 — 비용 합산
     j = client.get(f"/api/explore/journey/{jid}").json()
@@ -355,7 +364,10 @@ def test_last_session_marks_done(client, reviewer, monkeypatch):
     client.post(f"/api/explore/units/{uid}/answer", json={"item_index": 2, "value": 8})
     client.post(f"/api/explore/units/{uid}/answer", json={"item_index": 3, "text": "비는 두 수를 비교"})
     done = client.post(f"/api/explore/units/{uid}/complete").json()
-    assert done["done"] is True and done["next_unit"] is None
+    assert done["done"] is True
+    # 완주한 미션은 선생성해도 다음 차시를 만들지 않음
+    pn = client.post(f"/api/explore/journey/{jid}/prepare-next").json()
+    assert pn["done"] is True and pn["next_unit"] is None
     lst = client.get("/api/explore/journeys").json()
     assert lst["stats"]["done"] == 1 and lst["active_count"] == 0
     assert next(c for c in lst["journeys"] if c["id"] == jid)["status"] == "done"

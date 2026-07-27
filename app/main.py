@@ -176,6 +176,13 @@ def answer_voice_demo_page() -> FileResponse:
                         headers={"Cache-Control": "no-cache"})
 
 
+@app.get("/mini-game-demo.html")
+def mini_game_demo_page() -> FileResponse:
+    """차시 준비 중 미니게임(암산 스피드) 시안 — 미공개, 사장님 검토용."""
+    return FileResponse(str(ROOT_DIR / "mini-game-demo.html"),
+                        headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/mission-dogfight.html")
 def mission_dogfight() -> FileResponse:
     """MISSION DOGFIGHT — 1인칭 비행 슈팅 (Plan B). 어려움 피드백 → mission-pick.html이 메인."""
