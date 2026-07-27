@@ -761,6 +761,7 @@ function exploreP0(){return{
     this.phase='loading'; this.loadingMsg='다음 차시를 준비하고 있어요'; this.startTimer();
     try{
       if(this._nextPromise) await this._nextPromise;
+      if(!this.nextUnit){ this.prepareNext(); await this._nextPromise; }   // 선생성 실패 시 1회 재시도
       if(this.nextUnit){ this.setUnit(this.nextUnit); this.nextUnit=null; }
       else{ this.errMsg = this._nextErr || '다음 차시를 준비하지 못했어요. 다시 시도해주세요.'; this.phase='analysis'; }
     } finally { this.stopTimer(); }
