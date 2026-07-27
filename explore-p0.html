@@ -493,7 +493,9 @@ function exploreP0(){return{
     this.busy=true; this.phase='loading'; this.loadingMsg='글을 읽고 미션 계획을 짜는 중…'; this.errMsg='';
     this.startTimer();
     try{
-      const d = await this.api('/api/explore/plan', {method:'POST', body:{script:this.script.trim()}});
+      // journeyId가 있으면(=다시 쓰기·계획 이어보기) 그 계획만 교체, 없으면 새 미션 생성
+      const d = await this.api('/api/explore/plan',
+        {method:'POST', body:{script:this.script.trim(), journey_id:this.journeyId}});
       this.journeyId = d.journey_id;
       this.plan = d.plan;
       this.pickedTitle = d.plan.title_suggestions?.[0] || '';

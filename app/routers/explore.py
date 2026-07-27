@@ -264,6 +264,7 @@ def list_journeys(
 
 class PlanRequest(BaseModel):
     script: str = Field(..., min_length=5, max_length=1200)
+    journey_id: Optional[int] = None   # 있으면 그 draft를 새 계획으로 교체 ("다시 쓰기")
 
 
 @router.post("/plan")
@@ -272,9 +273,22 @@ def make_plan(
     db: Session = Depends(get_db),
     user: User = Depends(_require_p0_access),
 ) -> dict:
-    """스크립트 → AI 미션 계획 제안 (컨펌 전). 기존 draft는 새 계획으로 교체."""
-    _require_active_slot(db, user.id)   # 3개 꽉 차면 AI 호출 전에 차단 (비용 절약)
+    """스크립트 → AI 미션 계획 제안 (컨펌 전).
+
+    journey_id가 오면 그 draft '한 개'만 새 계획으로 덮어쓴다("다시 쓰기").
+    안 오면 새 draft를 만든다. 다른 미션(다른 draft·active·완주)은 절대 건드리지 않는다.
+    """
+    # "다시 쓰기" 대상 draft를 먼저 찾는다 (있으면 새 미션이 아니므로 슬롯 체크 생략)
+    target: Optional[StudentGameExploreJourney] = None
+    if payload.journey_id is not None:
+        cand = db.get(StudentGameExploreJourney, payload.journey_id)
+        if cand is not None and cand.user_id == user.id and cand.status == "draft":
+            target = cand
+
+    if target is None:
+        _require_active_slot(db, user.id)   # 새 미션일 때만 3개 제한 (AI 호출 전 차단)
     _check_daily_cap(db, user.id)
+
     name = _display_name(user)
     grade = (user.grade or "초6").strip() or "초6"
     try:
@@ -282,23 +296,17 @@ def make_plan(
     except ExploreAiError as e:
         raise HTTPException(status_code=502, detail=f"{e}")
 
-    # 기존 draft 정리 (컨펌 없이 다시 계획한 경우)
-    for d in db.execute(
-        select(StudentGameExploreJourney)
-        .where(StudentGameExploreJourney.user_id == user.id,
-               StudentGameExploreJourney.status == "draft")
-    ).scalars().all():
-        db.delete(d)
-
-    journey = StudentGameExploreJourney(
-        user_id=user.id,
-        title=str(plan["title_suggestions"][0])[:120],
-        subject="custom", grade_band=grade, status="draft",
-        plan={**plan, "_meta": meta}, source_script=payload.script.strip(),
-    )
-    db.add(journey)
+    if target is None:
+        target = StudentGameExploreJourney(
+            user_id=user.id, subject="custom", grade_band=grade, status="draft",
+        )
+        db.add(target)
+    target.title = str(plan["title_suggestions"][0])[:120]
+    target.grade_band = grade
+    target.plan = {**plan, "_meta": meta}
+    target.source_script = payload.script.strip()
     db.commit()
-    return {"journey_id": journey.id, "plan": plan, "plan_cost_krw": meta["cost_krw"],
+    return {"journey_id": target.id, "plan": plan, "plan_cost_krw": meta["cost_krw"],
             "plan_gen_ms": meta["gen_ms"]}
 
 

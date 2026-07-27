@@ -301,6 +301,20 @@ def test_journeys_list_and_stats(client, reviewer):
     assert card["n_completed"] == 0 and card["current_seq"] == 1
 
 
+def test_new_plan_keeps_previous_draft(client, reviewer):
+    # 버그 재발 방지: 계획을 새로 만들어도 이전 미션(draft)이 사라지면 안 된다
+    a = client.post("/api/explore/plan", json={"script": "수학 배우고 싶어요"}).json()["journey_id"]
+    b = client.post("/api/explore/plan", json={"script": "영어 배우고 싶어요"}).json()["journey_id"]
+    assert a != b
+    ids = {c["id"] for c in client.get("/api/explore/journeys").json()["journeys"]}
+    assert a in ids and b in ids   # 둘 다 살아있어야 함 (예전엔 A가 삭제됐음)
+    # "다시 쓰기": journey_id로 B만 교체 — 새 미션이 안 생기고 개수 그대로
+    b2 = client.post("/api/explore/plan",
+                     json={"script": "영어 회화로 바꿔줘", "journey_id": b}).json()["journey_id"]
+    assert b2 == b
+    assert {c["id"] for c in client.get("/api/explore/journeys").json()["journeys"]} == ids
+
+
 def test_active_limit_three(client, reviewer):
     ids = [_start_mission(client, f"주제 {i} 배우고 싶어요", f"미션{i}") for i in range(3)]
     # 4번째는 진행 중 슬롯이 없어 AI 호출 전에 차단
