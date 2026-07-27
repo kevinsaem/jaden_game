@@ -344,6 +344,26 @@ def test_active_limit_three(client, reviewer):
     assert client.post("/api/explore/plan", json={"script": "이제 되나요"}).status_code == 200
 
 
+def test_time_tracking(client, reviewer):
+    jid = _start_mission(client, "시간 측정 확인해보고 싶어요", "시간 미션")
+    uid = client.get(f"/api/explore/journey/{jid}").json()["current_unit"]["id"]
+    # 문항 활동 시간(elapsed_ms) 담아 답
+    client.post(f"/api/explore/units/{uid}/answer",
+                json={"item_index": 0, "choice_index": 0, "elapsed_ms": 4500})
+    # 차시 전체 활동 시간(active_ms) 담아 완료
+    client.post(f"/api/explore/units/{uid}/complete", json={"active_ms": 123456})
+    db = SessionLocal()
+    try:
+        u = db.query(StudentGameExploreUnit).filter_by(id=uid).one()
+        assert u.active_ms == 123456
+        r0 = (db.query(StudentGameExploreResponse)
+              .filter_by(unit_id=uid, item_index=0)
+              .order_by(StudentGameExploreResponse.id.desc()).first())
+        assert r0.elapsed_ms == 4500
+    finally:
+        db.close()
+
+
 def test_pause_resume(client, reviewer):
     jid = _start_mission(client, "주제 배우기", "미션")
     assert client.post(f"/api/explore/journey/{jid}/pause").json()["status"] == "paused"

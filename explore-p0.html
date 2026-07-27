@@ -303,7 +303,7 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
                 <div class="askrow" style="margin-top:0">
                   <input type="number" step="any" placeholder="정답 숫자를 계산해서 입력"
                     x-model="inputVal[b.pIdx]" :disabled="answered[b.pIdx]!==undefined"
-                    @keydown.enter="answerInput(b.pIdx)">
+                    @focus="touch(b.pIdx)" @keydown.enter="answerInput(b.pIdx)">
                   <button class="gbtn" @click="answerInput(b.pIdx)"
                     :disabled="answered[b.pIdx]!==undefined || gradeBusy">확인</button>
                 </div>
@@ -311,7 +311,7 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
               <template x-if="b.item.kind==='explain'">
                 <div>
                   <textarea rows="3" maxlength="600" placeholder="네 말로 설명해봐 — 틀려도 괜찮아!"
-                    x-model="textVal[b.pIdx]" :disabled="answered[b.pIdx]!==undefined"
+                    x-model="textVal[b.pIdx]" :disabled="answered[b.pIdx]!==undefined" @focus="touch(b.pIdx)"
                     style="width:100%;border:1.5px solid var(--line-2);border-radius:10px;padding:11px 14px;
                            font-size:14.5px;font-family:'Pretendard',sans-serif;resize:vertical;background:#FAFBFD"></textarea>
                   <button class="gbtn" style="margin-top:8px" @click="answerText(b.pIdx)"
@@ -320,7 +320,7 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
                 </div>
               </template>
               <div class="p-actions">
-                <button class="gbtn" @click="speak(b.item.q, 'q'+b.pIdx)"
+                <button class="gbtn" @click="touch(b.pIdx); speak(b.item.q, 'q'+b.pIdx)"
                   :class="speakingKey===('q'+b.pIdx) ? 'on' : ''">
                   <svg><use href="#ic-speaker"/></svg>
                   <span x-text="speakingKey===('q'+b.pIdx) ? '멈춤' : '듣기'"></span></button>
@@ -329,7 +329,7 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
                   <svg><use href="#ic-hint"/></svg>
                   <span x-text="`힌트 ${Math.min((hintLv[b.pIdx]||0)+1, b.item.n_hints)}/${b.item.n_hints}`"></span>
                 </button>
-                <button class="gbtn" @click="askOpen[b.pIdx] = !askOpen[b.pIdx]">
+                <button class="gbtn" @click="touch(b.pIdx); askOpen[b.pIdx] = !askOpen[b.pIdx]">
                   <svg><use href="#ic-ask"/></svg>궁금해요</button>
               </div>
               <div class="hintbox" x-show="hints[b.pIdx]" x-cloak>
@@ -415,12 +415,26 @@ function exploreP0(){return{
   busy:false, askBusy:false, errMsg:'', loadingMsg:'',
   elapsed:0, _timer:null,
   speakingKey:'', micKey:'', _voice:null, _rec:null,
+  unitClock:null, firstTouch:{},
 
   get problemCount(){ return this.blocks.filter(b=>b.type==='problem').length; },
   get answeredCount(){ return Object.keys(this.answered).length; },
   get allAnswered(){ return this.problemCount>0 && this.answeredCount >= this.problemCount; },
 
   fmt(n){ return (n||0).toLocaleString(); },
+
+  // ── 학습 소요 시간 측정 (활동 시간만 — 자리 비우면 멈춤) ──
+  _mkClock(){ return { acc:0, seg: document.hidden ? null : performance.now() }; },
+  _clockMs(c){ let ms = c ? c.acc : 0; if(c && c.seg!=null && !document.hidden) ms += performance.now()-c.seg; return Math.round(ms); },
+  _clockHide(c){ if(c && c.seg!=null){ c.acc += performance.now()-c.seg; c.seg=null; } },
+  _clockShow(c){ if(c && c.seg==null) c.seg = performance.now(); },
+  touch(pIdx){ if(this.unitClock && this.firstTouch[pIdx]===undefined) this.firstTouch[pIdx] = this._clockMs(this.unitClock); },
+  _elapsed(pIdx){
+    if(!this.unitClock) return null;
+    const now = this._clockMs(this.unitClock);
+    const start = this.firstTouch[pIdx] !== undefined ? this.firstTouch[pIdx] : now;
+    return Math.max(0, now - start);
+  },
 
   // ── 음성 읽어주기(TTS) — 브라우저 내장, 비용 0 ──────────
   initVoice(){
@@ -460,6 +474,7 @@ function exploreP0(){return{
   },
   // ── 궁금해요 마이크(STT) — 말하면 질문칸에 받아쓰기 ──────
   micAsk(pIdx){
+    this.touch(pIdx);
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if(!SR){ this.errMsg = '이 브라우저는 음성 입력을 지원하지 않아요 (사파리·크롬 사용).'; return; }
     if(this.micKey === 'ask'+pIdx){ this._rec && this._rec.stop(); return; }   // 다시 누르면 멈춤
@@ -554,6 +569,11 @@ function exploreP0(){return{
 
   async boot(){
     this.initVoice();
+    // 자리 비움(탭 숨김) 동안 학습 시간 측정 일시정지
+    document.addEventListener('visibilitychange', () => {
+      if(!this.unitClock) return;
+      if(document.hidden) this._clockHide(this.unitClock); else this._clockShow(this.unitClock);
+    });
     // 허브(/missions.html)에서 특정 미션을 열고 들어옴 (?journey=id).
     // 파라미터가 없으면 '새 미션 만들기' — 기존 미션을 자동으로 이어받지 않는다.
     const jid = new URLSearchParams(location.search).get('journey');
@@ -600,6 +620,7 @@ function exploreP0(){return{
     this.answered={}; this.explains={}; this.hints={}; this.hintLv={}; this.visuals={};
     this.askOpen={}; this.askText={}; this.askAns={}; this._answerKey={};
     this.inputVal={}; this.textVal={};
+    this.unitClock = this._mkClock(); this.firstTouch = {};   // 차시 시간 측정 시작
     const c = u.content; let p = 0; const bs = [];
     if(u.kind==='diagnostic'){
       if(c.intro) bs.push({type:'say', text:c.intro});
@@ -654,10 +675,11 @@ function exploreP0(){return{
 
   async answer(pIdx, ci){
     if(this.answered[pIdx]!==undefined) return;
+    this.touch(pIdx);
     this.answered[pIdx] = ci;
     try{
       const r = await this.api(`/api/explore/units/${this.unit.id}/answer`, {
-        method:'POST', body:{ item_index:pIdx, choice_index:ci, hint_level:this.hintLv[pIdx]||0 },
+        method:'POST', body:{ item_index:pIdx, choice_index:ci, hint_level:this.hintLv[pIdx]||0, elapsed_ms:this._elapsed(pIdx) },
       });
       this.explains[pIdx] = (r.correct ? '정답! ' : '아쉽다! ') + (r.explain||'');
       this._answerKey[pIdx] = r.answer_index;
@@ -670,7 +692,7 @@ function exploreP0(){return{
     this.gradeBusy = true;
     try{
       const r = await this.api(`/api/explore/units/${this.unit.id}/answer`, {
-        method:'POST', body:{ item_index:pIdx, value:v, hint_level:this.hintLv[pIdx]||0 },
+        method:'POST', body:{ item_index:pIdx, value:v, hint_level:this.hintLv[pIdx]||0, elapsed_ms:this._elapsed(pIdx) },
       });
       this.answered[pIdx] = v;
       this.explains[pIdx] = (r.correct ? '정답! ' : `아쉽다! 정답은 ${r.answer_value}. `) + (r.explain||'');
@@ -684,7 +706,7 @@ function exploreP0(){return{
     this.gradeBusy = true;
     try{
       const r = await this.api(`/api/explore/units/${this.unit.id}/answer`, {
-        method:'POST', body:{ item_index:pIdx, text:t, hint_level:this.hintLv[pIdx]||0 },
+        method:'POST', body:{ item_index:pIdx, text:t, hint_level:this.hintLv[pIdx]||0, elapsed_ms:this._elapsed(pIdx) },
       });
       this.answered[pIdx] = t;
       const tag = r.verdict==='pass' ? '통과! ' : (r.verdict==='partial' ? '거의 다 왔어! ' : '다시 생각해보자. ');
@@ -704,6 +726,7 @@ function exploreP0(){return{
   },
 
   async hint(pIdx){
+    this.touch(pIdx);
     const next = (this.hintLv[pIdx]||0) + 1;
     try{
       const r = await this.api(`/api/explore/units/${this.unit.id}/hint?item_index=${pIdx}&level=${next}`);
@@ -734,7 +757,8 @@ function exploreP0(){return{
     this.loadingMsg = this.unit.kind==='diagnostic' ? '수준을 파악하는 중…' : '오늘 결과를 분석하는 중…';
     this.startTimer();
     try{
-      const r = await this.api(`/api/explore/units/${this.unit.id}/complete`, {method:'POST'});
+      const r = await this.api(`/api/explore/units/${this.unit.id}/complete`,
+        {method:'POST', body:{ active_ms:this._clockMs(this.unitClock) }});
       this.analysis = r.analysis;
       this.levelEstimate = r.level_estimate;
       this.isDone = !!r.done;

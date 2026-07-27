@@ -89,6 +89,7 @@
 | `cost_krw` | numeric(10,2) | **이 차시 생성·채점·질문에 든 원가(원) 실측 누계** |
 | `gen_ms` | int | 생성 소요 시간(ms) |
 | `status` | varchar(20) | `ready`(풀이 대기) / `completed`(완료) |
+| `active_ms` | int | **차시 전체 활동 시간(ms)** — 학생이 실제 집중한 시간(자리 비운 시간 제외). 0이면 미측정 |
 | `analysis` | jsonb null | 완료 시 분석 결과 (3-4절 구조) |
 | `created_at` | timestamptz | 생성 시각 |
 
@@ -102,6 +103,7 @@
 | `answer` | text null | 학생 답 (보기 번호 or 입력값 or 서술 텍스트) |
 | `is_correct` | bool null | 정답 여부. **null이면 이 행은 "궁금해 질문" 기록** |
 | `hint_level` | int | 사용한 최대 힌트 단계 (0~3) |
+| `elapsed_ms` | int null | **그 문항 활동 시간(ms)** — 처음 손댄 순간부터 답 제출까지, 자리 비운 시간 제외. null이면 미측정 |
 | `question` | text null | "궁금해요"로 물어본 질문 |
 | `question_answer` | text null | AI가 준 답 |
 | `created_at` | timestamptz | |
@@ -221,6 +223,11 @@ users (공유) ─1:N─ student_game_explore_journey ─1:N─ student_game_exp
 - **막힘**: 한 차시 정답률 < 50%, 또는 힌트 3단계까지 쓰고도 오답
 - **방치**: `paused` 상태 장기(제안 14일)
 - **비용 급증**: 학생 하루 원가가 임계(제안값 협의) 초과
+- **시간 기반(신규)**: `elapsed_ms`/`active_ms` 활용
+  - **한 문항에 너무 오래**(예: `elapsed_ms` > 3분) → 막힘 신호
+  - **너무 짧게**(예: `elapsed_ms` < 3초인데 오답) → 찍기·집중 부족 의심
+  - **차시 전체 시간**(`active_ms`) → 집중도·피로·난이도 적정성. 계획 15분 대비 지나치게 길거나 짧으면 주목
+  - ⚠️ 값은 **활동 시간**(자리 비운 시간 제외)이므로 순수 학습 몰입 시간에 가깝다. 0/null은 미측정(구버전 데이터)
 
 ### 5-4. 비용 모니터링 (P0 실측 목적)
 - 센터 전체 / 학생별 / 일자별 원가·토큰 누계. `cost_krw`는 **이미 실측 저장**돼 있어 SUM만 하면 됨.
@@ -398,6 +405,40 @@ JOIN student_game_explore_journey j ON j.id = u.journey_id
 JOIN users us ON us.id = j.user_id
 WHERE us.center_id = :cid
 GROUP BY 1 ORDER BY 1 DESC;
+```
+
+**(I) 학습 소요 시간 — 문항별·차시별 (활동 시간)**
+```sql
+-- 문항별 소요 시간 (초) + 정오답 + 힌트: 오래 걸린 문항 = 막힌 지점
+SELECT u.seq, r.item_index,
+       round(r.elapsed_ms / 1000.0, 1) AS sec,
+       r.is_correct, r.hint_level
+FROM student_game_explore_response r
+JOIN student_game_explore_unit u ON u.id = r.unit_id
+WHERE u.journey_id = :journey_id
+  AND r.is_correct IS NOT NULL
+ORDER BY u.seq, r.item_index;
+
+-- 차시별 총 학습 시간(분) — 계획 15분 대비 확인
+SELECT u.seq, u.title,
+       round(u.active_ms / 60000.0, 1) AS minutes,
+       (u.analysis->>'n_correct')::int AS n_correct,
+       (u.analysis->>'n_items')::int   AS n_items
+FROM student_game_explore_unit u
+WHERE u.journey_id = :journey_id AND u.status = 'completed'
+ORDER BY u.seq;
+
+-- 학생별 평균 문항 시간 (센터 전체) — 너무 길면 어려움, 너무 짧으면 찍기
+SELECT us.id, us.name,
+       round(avg(r.elapsed_ms) / 1000.0, 1) AS avg_sec_per_item,
+       count(*) AS items
+FROM student_game_explore_response r
+JOIN student_game_explore_unit u ON u.id = r.unit_id
+JOIN student_game_explore_journey j ON j.id = u.journey_id
+JOIN users us ON us.id = j.user_id
+WHERE us.center_id = :cid AND r.elapsed_ms IS NOT NULL
+GROUP BY us.id, us.name
+ORDER BY avg_sec_per_item DESC;
 ```
 
 **(H) 관리 액션 — 보류 처리 (센터 소속 검증 포함)**

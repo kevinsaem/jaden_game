@@ -162,6 +162,11 @@ class AnswerRequest(BaseModel):
     value: Optional[float] = None                            # kind=input (숫자 입력)
     text: Optional[str] = Field(None, max_length=600)        # kind=explain (서술)
     hint_level: int = Field(0, ge=0, le=3)
+    elapsed_ms: Optional[int] = Field(None, ge=0, le=3_600_000)   # 그 문항 활동 시간(ms)
+
+
+class CompleteRequest(BaseModel):
+    active_ms: int = Field(0, ge=0, le=7_200_000)            # 차시 전체 활동 시간(ms)
 
 
 class AskRequest(BaseModel):
@@ -448,7 +453,7 @@ def answer_item(
     db.add(StudentGameExploreResponse(
         unit_id=unit.id, item_index=payload.item_index,
         answer=stored, is_correct=correct,
-        hint_level=payload.hint_level,
+        hint_level=payload.hint_level, elapsed_ms=payload.elapsed_ms,
     ))
     db.commit()
     return {
@@ -516,13 +521,16 @@ def ask_question(
 @router.post("/units/{unit_id}/complete")
 def complete_unit(
     unit_id: int,
+    payload: CompleteRequest = CompleteRequest(),
     db: Session = Depends(get_db),
     user: User = Depends(_require_p0_access),
 ) -> dict:
-    """유닛 완료 → (진단이면 수준 추정) 분석 + 다음 차시 생성. 계획 마지막 차시면 완주."""
+    """유닛 완료 → (진단이면 수준 추정) 분석. 계획 마지막 차시면 완주. 활동 시간 기록."""
     unit, j = _get_unit_for_user(db, unit_id, user)
     if unit.status == "completed":
         raise HTTPException(status_code=409, detail="이미 완료한 유닛이에요")
+    if payload.active_ms:
+        unit.active_ms = payload.active_ms
 
     # 계획한 마지막 차시면 완주 처리 (다음 차시는 prepare-next에서 생성)
     n_planned = (j.plan or {}).get("n_sessions") if j.plan else None

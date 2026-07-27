@@ -70,6 +70,10 @@ class StudentGameExploreUnit(Base):
         String(20), nullable=False, server_default="ready",
         comment="ready | completed",
     )
+    active_ms: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0",
+        comment="차시 전체 활동 시간(ms) — 자리 비운 시간 제외",
+    )
     analysis: Mapped[Optional[dict[str, Any]]] = mapped_column(
         JSONB, nullable=True, comment="완료 시 분석 결과",
     )
@@ -94,6 +98,7 @@ class StudentGameExploreResponse(Base):
     answer: Mapped[Optional[str]] = mapped_column(Text, nullable=True, comment="학생 답 (보기 index or 값)")
     is_correct: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
     hint_level: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0", comment="사용한 최대 힌트 단계 0~3")
+    elapsed_ms: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, comment="그 문항 활동 시간(ms) — 자리 비운 시간 제외")
     question: Mapped[Optional[str]] = mapped_column(Text, nullable=True, comment="궁금해 질문")
     question_answer: Mapped[Optional[str]] = mapped_column(Text, nullable=True, comment="AI의 답")
     created_at: Mapped[datetime] = mapped_column(
