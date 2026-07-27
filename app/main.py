@@ -162,6 +162,13 @@ def explore_p0_page() -> FileResponse:
                         headers={"Cache-Control": "no-cache"})
 
 
+@app.get("/voice-demo.html")
+def voice_demo_page() -> FileResponse:
+    """음성 읽어주기(TTS) + 궁금해요 마이크(STT) 시안 — 미공개, 사장님 검토용."""
+    return FileResponse(str(ROOT_DIR / "voice-demo.html"),
+                        headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/mission-dogfight.html")
 def mission_dogfight() -> FileResponse:
     """MISSION DOGFIGHT — 1인칭 비행 슈팅 (Plan B). 어려움 피드백 → mission-pick.html이 메인."""
