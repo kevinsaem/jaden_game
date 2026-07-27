@@ -169,6 +169,13 @@ def voice_demo_page() -> FileResponse:
                         headers={"Cache-Control": "no-cache"})
 
 
+@app.get("/answer-voice-demo.html")
+def answer_voice_demo_page() -> FileResponse:
+    """주관식 음성 답변 + AI 평가(수학 답 코드확인) 시안 — 미공개, 사장님 검토용."""
+    return FileResponse(str(ROOT_DIR / "answer-voice-demo.html"),
+                        headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/mission-dogfight.html")
 def mission_dogfight() -> FileResponse:
     """MISSION DOGFIGHT — 1인칭 비행 슈팅 (Plan B). 어려움 피드백 → mission-pick.html이 메인."""
