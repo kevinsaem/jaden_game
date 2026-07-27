@@ -77,6 +77,8 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
 .choice.wrong{border-color:var(--red);background:rgba(192,87,74,.06);color:var(--red)}
 .choice:disabled{cursor:default}
 .p-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.ans-zone{margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}
+.ans-label{font-family:'Teko',sans-serif;font-size:13px;letter-spacing:.28em;color:var(--cyan-deep);margin-bottom:9px}
 .gbtn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink-low);
   border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Pretendard',sans-serif;transition:.13s}
 .gbtn:hover:not(:disabled){border-color:var(--cyan);color:var(--cyan-deep)}
@@ -289,36 +291,6 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
           <template x-if="b.type==='problem'">
             <div class="problem">
               <div class="q" x-text="(b.pIdx+1) + '. ' + b.item.q"></div>
-              <template x-if="b.item.kind==='choice'">
-                <div class="choices">
-                  <template x-for="(c, ci) in b.item.choices" :key="ci">
-                    <button class="choice"
-                      :class="choiceClass(b.pIdx, ci)"
-                      :disabled="answered[b.pIdx] !== undefined"
-                      @click="answer(b.pIdx, ci)" x-text="c"></button>
-                  </template>
-                </div>
-              </template>
-              <template x-if="b.item.kind==='input'">
-                <div class="askrow" style="margin-top:0">
-                  <input type="number" step="any" placeholder="정답 숫자를 계산해서 입력"
-                    x-model="inputVal[b.pIdx]" :disabled="answered[b.pIdx]!==undefined"
-                    @focus="touch(b.pIdx)" @keydown.enter="answerInput(b.pIdx)">
-                  <button class="gbtn" @click="answerInput(b.pIdx)"
-                    :disabled="answered[b.pIdx]!==undefined || gradeBusy">확인</button>
-                </div>
-              </template>
-              <template x-if="b.item.kind==='explain'">
-                <div>
-                  <textarea rows="3" maxlength="600" placeholder="네 말로 설명해봐 — 틀려도 괜찮아!"
-                    x-model="textVal[b.pIdx]" :disabled="answered[b.pIdx]!==undefined" @focus="touch(b.pIdx)"
-                    style="width:100%;border:1.5px solid var(--line-2);border-radius:10px;padding:11px 14px;
-                           font-size:14.5px;font-family:'Pretendard',sans-serif;resize:vertical;background:#FAFBFD"></textarea>
-                  <button class="gbtn" style="margin-top:8px" @click="answerText(b.pIdx)"
-                    :disabled="answered[b.pIdx]!==undefined || gradeBusy"
-                    x-text="gradeBusy ? 'AI가 읽는 중…' : '제출하기'"></button>
-                </div>
-              </template>
               <div class="p-actions">
                 <button class="gbtn" @click="touch(b.pIdx); speak(b.item.q, 'q'+b.pIdx)"
                   :class="speakingKey===('q'+b.pIdx) ? 'on' : ''">
@@ -353,6 +325,40 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
                   <button class="gbtn" @click="ask(b.pIdx)" :disabled="askBusy">묻기</button>
                 </div>
                 <div class="askans" x-show="askAns[b.pIdx]" x-cloak x-text="askAns[b.pIdx]"></div>
+              </div>
+              <!-- 답안 제출 — 문제·힌트·질문 다음, 맨 아래 (2026-07-27 사장님 순서) -->
+              <div class="ans-zone">
+                <div class="ans-label">내 답</div>
+                <template x-if="b.item.kind==='choice'">
+                  <div class="choices">
+                    <template x-for="(c, ci) in b.item.choices" :key="ci">
+                      <button class="choice"
+                        :class="choiceClass(b.pIdx, ci)"
+                        :disabled="answered[b.pIdx] !== undefined"
+                        @click="answer(b.pIdx, ci)" x-text="c"></button>
+                    </template>
+                  </div>
+                </template>
+                <template x-if="b.item.kind==='input'">
+                  <div class="askrow" style="margin-top:0">
+                    <input type="number" step="any" placeholder="정답 숫자를 계산해서 입력"
+                      x-model="inputVal[b.pIdx]" :disabled="answered[b.pIdx]!==undefined"
+                      @focus="touch(b.pIdx)" @keydown.enter="answerInput(b.pIdx)">
+                    <button class="gbtn" @click="answerInput(b.pIdx)"
+                      :disabled="answered[b.pIdx]!==undefined || gradeBusy">확인</button>
+                  </div>
+                </template>
+                <template x-if="b.item.kind==='explain'">
+                  <div>
+                    <textarea rows="3" maxlength="600" placeholder="네 말로 설명해봐 — 틀려도 괜찮아!"
+                      x-model="textVal[b.pIdx]" :disabled="answered[b.pIdx]!==undefined" @focus="touch(b.pIdx)"
+                      style="width:100%;border:1.5px solid var(--line-2);border-radius:10px;padding:11px 14px;
+                             font-size:14.5px;font-family:'Pretendard',sans-serif;resize:vertical;background:#FAFBFD"></textarea>
+                    <button class="gbtn" style="margin-top:8px" @click="answerText(b.pIdx)"
+                      :disabled="answered[b.pIdx]!==undefined || gradeBusy"
+                      x-text="gradeBusy ? 'AI가 읽는 중…' : '제출하기'"></button>
+                  </div>
+                </template>
               </div>
               <div class="explain" x-show="explains[b.pIdx]" x-cloak x-text="explains[b.pIdx]"></div>
             </div>
