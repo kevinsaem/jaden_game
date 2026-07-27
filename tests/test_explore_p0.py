@@ -117,6 +117,16 @@ def test_extract_json_variants():
     assert _extract_json('앞말 {"a":{"b":2}} 뒷말') == {"a": {"b": 2}}
 
 
+def test_age_tier_mapping():
+    from app.core.explore_ai import age_tier
+    assert age_tier("초1") == "T1" and age_tier("초2") == "T1"
+    assert age_tier("초3") == "T2" and age_tier("초4") == "T2"
+    assert age_tier("초5") == "T3" and age_tier("초6") == "T3"
+    assert age_tier("중1") == "T4" and age_tier("중3") == "T4"
+    assert age_tier("고1") == "T5" and age_tier("고3") == "T5"
+    assert age_tier("") == "T3" and age_tier(None) == "T3"   # 정보 없으면 기본
+
+
 # ── 루프 API 테스트 (AI 모킹) ───────────────────────────
 
 _FAKE_DIAG = {
@@ -227,6 +237,7 @@ def test_full_loop(client, reviewer):
     assert c.status_code == 200
     cd = c.json()
     assert cd["status"] == "active" and cd["title"] == "비율 마스터 작전"
+    assert cd["grade_band"] == "초6"   # 연령 단계 판정용 노출 (T3)
     unit = cd["current_unit"]
     assert unit["kind"] == "lesson" and unit["seq"] == 1
     probs = [b for b in unit["content"]["blocks"] if b["type"] == "problem"]

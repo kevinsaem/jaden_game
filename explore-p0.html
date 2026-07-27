@@ -19,7 +19,14 @@
   --cyan:#2FA99A; --cyan-soft:#5FC7B8; --cyan-deep:#268C7F;
   --gold:#BE8329; --red:#C0574A;
   --mono:'JetBrains Mono',monospace;
+  /* 연령 5단계 글씨 크기 (기본 T3 초5~6) */
+  --fs-say:16.5px; --fs-q:17px; --fs-choice:15px;
 }
+[data-tier="T1"]{--fs-say:20px;--fs-q:21px;--fs-choice:18px}
+[data-tier="T2"]{--fs-say:18px;--fs-q:19px;--fs-choice:16.5px}
+[data-tier="T3"]{--fs-say:16.5px;--fs-q:17px;--fs-choice:15px}
+[data-tier="T4"]{--fs-say:16px;--fs-q:16.5px;--fs-choice:15px}
+[data-tier="T5"]{--fs-say:15.5px;--fs-q:16px;--fs-choice:14.5px}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard',system-ui,sans-serif;line-height:1.65;min-height:100vh}
 a{color:inherit;text-decoration:none}
 
@@ -56,15 +63,15 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
 .meta-line{font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin-top:6px}
 
 .say{background:#F2F7F6;border-left:3px solid var(--cyan);border-radius:10px;padding:14px 18px;
-  margin-bottom:14px;font-size:15.5px;line-height:1.8;color:var(--ink)}
+  margin-bottom:14px;font-size:var(--fs-say);line-height:1.8;color:var(--ink)}
 .say .body{white-space:pre-wrap}
 .say .who{display:block;font-family:'Teko',sans-serif;font-size:13px;letter-spacing:.3em;color:var(--cyan-deep);margin-bottom:4px}
 
 .problem{background:var(--surface);border:1px solid var(--line-2);border-radius:12px;padding:18px 20px;margin-bottom:14px}
-.problem .q{font-size:16px;font-weight:700;color:var(--ink-hi);line-height:1.7;margin-bottom:13px}
+.problem .q{font-size:var(--fs-q);font-weight:700;color:var(--ink-hi);line-height:1.7;margin-bottom:13px}
 .choices{display:flex;flex-direction:column;gap:8px}
 .choice{text-align:left;border:1.5px solid var(--line-2);background:#FAFBFD;color:var(--ink);
-  border-radius:10px;padding:12px 16px;font-size:15px;cursor:pointer;font-family:'Pretendard',sans-serif;transition:border-color .12s}
+  border-radius:10px;padding:12px 16px;font-size:var(--fs-choice);cursor:pointer;font-family:'Pretendard',sans-serif;transition:border-color .12s}
 .choice:hover:not(:disabled){border-color:var(--cyan)}
 .choice.right{border-color:var(--cyan);background:rgba(47,169,154,.08);color:var(--cyan-deep);font-weight:700}
 .choice.wrong{border-color:var(--red);background:rgba(192,87,74,.06);color:var(--red)}
@@ -560,8 +567,19 @@ function exploreP0(){return{
     }
   },
 
+  // 학년 → 연령 5단계(T1~T5). 화면 글씨 크기가 data-tier로 자동 조정됨.
+  tierOf(g){
+    g = (g || '').trim();
+    if(g.startsWith('초')){ const d = g.slice(-1);
+      if(d==='1'||d==='2') return 'T1'; if(d==='3'||d==='4') return 'T2'; return 'T3'; }
+    if(g.startsWith('중')) return 'T4';
+    if(g.startsWith('고')) return 'T5';
+    return 'T3';
+  },
+
   load(d){
     this.journeyId = d.journey_id;
+    if(d.grade_band) document.documentElement.setAttribute('data-tier', this.tierOf(d.grade_band));
     this.levelEstimate = d.level_estimate;
     if(d.title && d.status !== 'draft') this.journeyTitle = d.title;
     if(d.totals) this.totals = d.totals;

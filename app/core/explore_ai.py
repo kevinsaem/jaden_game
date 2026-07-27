@@ -219,16 +219,73 @@ def verify_items(items: list[dict]) -> list[dict]:
     return ok
 
 
-# ── 화법 가이드 ──────────────────────────────────────────
+# ── 연령 5단계 화법·구성 (docs/SPEC_age_tiers.md 확정본) ──────
 
-def _voice(grade_band: str, name: str) -> str:
-    if grade_band.startswith("초") and grade_band[-1:] in ("1", "2", "3"):
-        return (f"말투: {name}(이)를 다정하게 부르며, 짧은 문장과 아주 쉬운 낱말. "
-                "예: '{이름}아, 이것 봐! 정말 신기하지?'")
-    if grade_band.startswith("초"):
-        return (f"말투: {name}(이)를 친근하게 부르는 또래 눈높이의 반말. "
-                "유치하지 않게, 존중하면서 재미있게. 예: '{이름}야, 아까 그거 잘하더라. 이번 건 살짝 헷갈릴 수 있어.'")
-    return f"말투: {name}님을 존중하는 간결한 해요체."
+_TIER = {
+    "T1": {  # 초1~2
+        "voice": "다정한 반말로 아주 짧게. {name}(이)를 자주 부르며 한 번에 한 가지만. "
+                 "예: '{name}아, 이것 봐! 참 쉽지?'",
+        "lang": "한 문장 12자 안팎. 아주 쉬운 낱말만 (어려운 한자어 금지 — '비교'는 '견주어 보기'처럼 풀어서).",
+        "examples": "사탕·장난감·동물·색깔·스티커",
+        "say": 2, "prob": "2~3",
+    },
+    "T2": {  # 초3~4
+        "voice": "친근한 반말로 짧게. {name}(이)를 부르며 격려. 예: '{name}아, 이건 게임처럼 재밌어!'",
+        "lang": "한 문장 18자 안팎. 일상어 위주.",
+        "examples": "학교·친구·게임·용돈·간식 나누기",
+        "say": 3, "prob": "3",
+    },
+    "T3": {  # 초5~6 (기본)
+        "voice": "또래 눈높이의 친근한 반말. 유치하지 않게, 살짝 도전 의식을 자극. "
+                 "예: '{name}야, 하나만 잡으면 나머지는 술술 풀려.'",
+        "lang": "표준 문장. 개념어는 쓰되 바로 쉬운 말로 풀어 설명.",
+        "examples": "스포츠·유튜브·게임 아이템·비율·속도",
+        "say": 3, "prob": "4",
+    },
+    "T4": {  # 중1~3
+        "voice": "{name}님을 존중하는 해요체. 원리→응용 흐름으로 논리적으로.",
+        "lang": "개념어를 정확히 사용. 문장이 조금 길어도 됨.",
+        "examples": "통계·확률 감각·실생활 수학·과학·경제 기초",
+        "say": 3, "prob": "4",
+    },
+    "T5": {  # 고1~3
+        "voice": "{name}님을 존중하는 간결한 해요체. 군더더기 없이 핵심부터.",
+        "lang": "학술어 사용 가능. 핵심을 빠르게.",
+        "examples": "함수·확률·수열·실전·시험 연결",
+        "say": 3, "prob": "4~5",
+    },
+}
+
+
+def age_tier(grade_band: str) -> str:
+    """학년 문자열(초1~고3) → 5단계(T1~T5). 정보 없으면 T3(초5~6) 기본."""
+    g = (grade_band or "").strip()
+    if g.startswith("초"):
+        d = g[-1:]
+        if d in ("1", "2"):
+            return "T1"
+        if d in ("3", "4"):
+            return "T2"
+        return "T3"
+    if g.startswith("중"):
+        return "T4"
+    if g.startswith("고"):
+        return "T5"
+    return "T3"
+
+
+def _persona(grade_band: str, name: str) -> str:
+    """생성 프롬프트에 넣을 연령 맞춤 화법·어휘·예시 블록."""
+    t = _TIER[age_tier(grade_band)]
+    return (f"말투: {t['voice'].replace('{name}', name)}\n"
+            f"문장·어휘: {t['lang']}\n"
+            f"예시 소재: {t['examples']}를(을) 활용해.")
+
+
+def _problem_spec(grade_band: str) -> str:
+    """단계별 차시 구성(설명·문항 수)."""
+    t = _TIER[age_tier(grade_band)]
+    return f"총 say(설명) {t['say']}개 내외 + problem(문항) {t['prob']}개."
 
 
 # ── 생성 함수들 ──────────────────────────────────────────
@@ -268,7 +325,7 @@ def propose_plan(name: str, grade_band: str, script: str) -> tuple[dict, dict]:
     """수강생 스크립트 → 미션 계획 제안 (제목 후보·형식·차시 구성). 컨펌 전 단계."""
     prompt = f"""너는 '나만의 미션'이라는 자기주도학습 서비스의 커리큘럼 설계자야.
 학생: {name} ({grade_band})
-{_voice(grade_band, name)}
+{_persona(grade_band, name)}
 
 학생이 배우고 싶은 것을 자기 말로 적었어:
 \"\"\"{script[:1200]}\"\"\"
@@ -305,7 +362,7 @@ def generate_diagnostic(name: str, grade_band: str, topic: str) -> tuple[dict, d
     prompt = f"""너는 초등 수학 전문 교사이자 '지식 탐험'이라는 자기주도학습 교재의 저자야.
 학생: {name} ({grade_band})
 주제: {topic}
-{_voice(grade_band, name)}
+{_persona(grade_band, name)}
 
 이 학생의 현재 수준을 파악하는 **진단 탐험**을 만들어줘. 시험처럼 무섭지 않게, 탐험 출발 전 준비운동 느낌으로.
 문항 5개: 1~2번은 선수 개념(분수·나눗셈), 3~4번은 기본, 5번은 응용. 쉬움→어려움 순서.
@@ -359,12 +416,12 @@ def generate_unit(name: str, grade_band: str, topic: str, seq: int,
 주제: {topic} — {seq}번째 차시{plan_txt}
 학생 수준 추정: {level_txt}
 직전 차시 분석: {prior_txt}
-{_voice(grade_band, name)}
+{_persona(grade_band, name)}
 
 15분 분량의 차시 1개를 만들어. 구성: 설명(say) 블록과 문항(problem) 블록을 번갈아 배치.
 - say 블록: {name}의 이름을 부르며, 아는 것에서 출발해 새 개념 하나를 실생활 비유로 설명 (3~5문장)
 - problem 블록: 방금 설명한 개념 확인 문항
-- 총 say 3개 내외 + problem 4개 내외. 직전 분석의 '다질 개념'을 우선 다루기.
+- {_problem_spec(grade_band)} 직전 분석의 '다질 개념'을 우선 다루기.
 
 {_ITEM_SCHEMA_GUIDE}
 
@@ -419,7 +476,7 @@ def judge_answer(name: str, grade_band: str, question: str,
     pts = "\n".join(f"- {p}" for p in expected_points)
     prompt = f"""초등 교사로서 학생의 서술 답을 판정해.
 학생: {name} ({grade_band})
-{_voice(grade_band, name)}
+{_persona(grade_band, name)}
 문제: {question}
 정답에 들어가야 할 핵심 포인트:
 {pts}
@@ -444,7 +501,7 @@ def answer_question(name: str, grade_band: str, context: str,
     prompt = f"""초등 수학 교사로서 학생의 질문에 답해.
 학생: {name} ({grade_band})
 지금 배우는 내용: {context}
-{_voice(grade_band, name)}
+{_persona(grade_band, name)}
 
 질문: {question}
 

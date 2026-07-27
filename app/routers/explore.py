@@ -366,6 +366,7 @@ def get_journey(
         "journey_id": j.id,
         "title": j.title,
         "status": j.status,
+        "grade_band": j.grade_band,
         "plan": (j.plan if j.status == "draft" else None),
         "level_estimate": j.level_estimate,
         "units": [_unit_meta(u) for u in units],
