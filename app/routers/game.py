@@ -1984,14 +1984,14 @@ def _resolve_mission_meta(db: Session, kind: str, ref_id_part: str) -> tuple[str
         cat_map = {
             'py-basic':'c-code','py-advance':'c-code','js':'c-code','roblox':'c-code',
             'project':'c-build','maker':'c-build','maker-plaza':'c-plaza',
-            'ai-lab':'c-creat','idea':'c-creat',
+            'ai-lab':'c-creat','idea':'c-creat','my-mission':'c-creat',
             'typing':'c-train','review':'c-train','quiz':'c-train',
             'mentor':'c-mentor','team':'c-team','help':'c-team',
         }
         name_map = {
             'py-basic':'Python 기초','py-advance':'Python 심화','js':'JavaScript','roblox':'Roblox',
             'project':'프로젝트 제작','maker':'메이커 작품','maker-plaza':'메이커광장 체험',
-            'ai-lab':'AI 실험실','idea':'아이디어 노트',
+            'ai-lab':'AI 실험실','idea':'아이디어 노트','my-mission':'나만의 미션',
             'typing':'타자 연습','review':'개념 복습','quiz':'미니 퀴즈',
             'mentor':'1:1 멘토링','team':'팀 프로젝트','help':'친구 돕기',
         }

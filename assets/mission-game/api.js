@@ -48,6 +48,15 @@ export function buildCardPool({ textbooks, plaza, me, popularity }) {
       });
     }
   }
+  // 나만의 미션 — AI 맞춤 학습(지식 탐험) 한 차시(15분). 계획에 추가 + 카드에서 바로 열기.
+  // 사장님 2026-07-27: 계획세우기에서 선택 가능하게. 15분 카드 = 수강권 분 규칙 정합.
+  pool.push({
+    id: 'my-mission', type:'mine', ref:'activity:my-mission',
+    name:'나만의 미션', cat:'c-creat',
+    desc:'AI가 만든 나만의 학습 미션 한 차시(15분)',
+    minutes: 15, difficulty: 1, fixed: true, link:'/missions.html',
+  });
+
   // 메이커광장 체험 — 단일 고정 미션(20분).
   // 사장님 2026-07-24: 개별 작품 '체험'이 무의미한 게임 시간으로 변질 → 작품 카드를 제거하고
   // "메이커광장 체험" 미션 하나로 대체(광장을 둘러보며 좋아요·피드백을 남기는 시간).
