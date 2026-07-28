@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -20,6 +20,7 @@ from app.core.db import get_db
 from app.core.dependencies import get_current_user
 from app.core import explore_ai
 from app.core.explore_ai import ExploreAiError
+from app.core.explore_report_send import auto_send_unit_report
 from app.models.explore import (
     StudentGameExploreJourney,
     StudentGameExploreResponse,
@@ -473,6 +474,35 @@ def get_journey(
     }
 
 
+@router.get("/report")
+def public_unit_report(t: str, db: Session = Depends(get_db)) -> dict:
+    """부모 열람용 — 토큰으로 차시 AI 분석 조회 (인증 없음, 토큰 게이트). 정답 등 민감정보 없음."""
+    if not t or len(t) < 6:
+        raise HTTPException(status_code=404, detail="리포트를 찾을 수 없어요")
+    unit = db.execute(
+        select(StudentGameExploreUnit).where(StudentGameExploreUnit.report_token == t)
+    ).scalars().first()
+    if unit is None:
+        raise HTTPException(status_code=404, detail="리포트를 찾을 수 없어요")
+    j = db.get(StudentGameExploreJourney, unit.journey_id)
+    student = db.get(User, j.user_id) if j else None
+    name = ((student.nickname or student.name) if student else None) or "우리 아이"
+    a = unit.analysis or {}
+    return {
+        "student": name,
+        "mission_title": j.title if j else "",
+        "mode": _journey_mode(j) if j else "learn",
+        "language": (j.language if j else "ko"),
+        "seq": unit.seq, "kind": unit.kind,
+        "n_correct": a.get("n_correct"), "n_items": a.get("n_items"),
+        "summary": a.get("summary"),
+        "strengths": a.get("strengths") or [],
+        "to_review": a.get("to_review") or [],
+        "level": (j.level_estimate or {}).get("level") if j else None,
+        "created_at": unit.created_at.isoformat() if unit.created_at else None,
+    }
+
+
 def _get_unit_for_user(db: Session, unit_id: int, user: User) -> tuple[
         StudentGameExploreUnit, StudentGameExploreJourney]:
     unit = db.get(StudentGameExploreUnit, unit_id)
@@ -678,11 +708,15 @@ def mark_step(
 @router.post("/units/{unit_id}/complete")
 def complete_unit(
     unit_id: int,
+    background: BackgroundTasks,
     payload: CompleteRequest = CompleteRequest(),
     db: Session = Depends(get_db),
     user: User = Depends(_require_p0_access),
 ) -> dict:
-    """유닛 완료 → (진단이면 수준 추정) 분석. 계획 마지막 차시면 완주. 활동 시간 기록."""
+    """유닛 완료 → (진단이면 수준 추정) 분석. 계획 마지막 차시면 완주. 활동 시간 기록.
+
+    완료 후 학부모 알림톡(회차별 리포트)을 백그라운드로 발송 (차시당 1회, 실패해도 완료엔 영향 없음).
+    """
     unit, j = _get_unit_for_user(db, unit_id, user)
     if unit.status == "completed":
         raise HTTPException(status_code=409, detail="이미 완료한 유닛이에요")
@@ -764,6 +798,9 @@ def complete_unit(
     if is_last:
         j.status = "done"   # 계획한 차시 전부 완료 → 완주 보관함으로
     db.commit()
+    # 학부모 알림톡(회차별 리포트) 백그라운드 발송 — 차시당 1회, 실패해도 완료엔 영향 없음
+    if unit.kind in ("lesson", "build"):
+        background.add_task(auto_send_unit_report, unit.id)
     # 다음 차시 생성은 여기서 하지 않는다 — 분석은 즉시 보여주고(빠름),
     # 프론트가 /prepare-next 를 백그라운드로 호출해 다음 차시를 미리 만든다(대기 제거).
     return {

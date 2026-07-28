@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>나만의 미션 리포트</title>
+<link rel="icon" type="image/png" href="/assets/favicon/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#F1F4F9; --surface:#FFFFFF; --ink:#20262F; --ink-mid:#4B5563; --ink-low:#8A93A0;
+  --line:#E5E9F0; --cyan:#2FA99A; --cyan-deep:#238376; --cyan-soft:#EAF6F4;
+  --gold:#BE8329; --gold-soft:#FBF4E7;
+}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard',system-ui,sans-serif;line-height:1.65}
+.wrap{max-width:520px;margin:0 auto;padding:26px 18px 60px}
+.brand{display:flex;align-items:center;gap:9px;justify-content:center;margin-bottom:18px}
+.brand .mk{width:24px;height:24px;border-radius:7px;background:var(--cyan);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px}
+.brand b{font-size:14px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:26px 24px;box-shadow:0 10px 30px -18px rgba(20,30,50,.2)}
+.eyebrow{font-size:12.5px;color:var(--cyan-deep);font-weight:700;letter-spacing:.02em;margin-bottom:6px}
+h1{font-size:22px;font-weight:820;letter-spacing:-.02em;margin:0 0 4px;line-height:1.25}
+.sub{font-size:13.5px;color:var(--ink-low);margin-bottom:20px}
+.score{display:flex;align-items:baseline;gap:10px;background:var(--cyan-soft);border-radius:14px;padding:16px 18px;margin-bottom:18px}
+.score .big{font-size:30px;font-weight:850;color:var(--cyan-deep);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.score .lbl{font-size:13.5px;color:var(--ink-mid)}
+.sec{margin-bottom:18px}
+.sec .k{font-size:12.5px;font-weight:700;color:var(--ink-low);letter-spacing:.04em;margin-bottom:7px}
+.sec .summary{font-size:15px;color:var(--ink);line-height:1.75}
+.pills{display:flex;flex-wrap:wrap;gap:7px}
+.pill{font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--cyan-soft);color:var(--cyan-deep)}
+.pill.warn{background:var(--gold-soft);color:var(--gold)}
+.meta{border-top:1px solid var(--line);margin-top:6px;padding-top:14px;font-size:12.5px;color:var(--ink-low);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.foot{text-align:center;font-size:12px;color:var(--ink-low);margin-top:18px;line-height:1.7}
+.err{text-align:center;padding:50px 20px;color:var(--ink-low)}
+.load{text-align:center;padding:60px 20px;color:var(--ink-low)}
+.spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--cyan);border-radius:50%;margin:0 auto 14px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><span class="mk">◈</span><b>케빈샘AI코딩학원 · 나만의 미션</b></div>
+
+  <div id="load" class="load"><div class="spin"></div>리포트를 불러오는 중…</div>
+  <div id="err" class="err" style="display:none">리포트를 찾을 수 없어요.<br>링크가 만료되었거나 잘못되었을 수 있습니다.</div>
+
+  <div id="card" class="card" style="display:none">
+    <div class="eyebrow" id="dateTop"></div>
+    <h1 id="title"></h1>
+    <div class="sub" id="who"></div>
+
+    <div class="score">
+      <span class="big" id="scoreBig"></span>
+      <span class="lbl" id="scoreLbl"></span>
+    </div>
+
+    <div class="sec" id="summarySec">
+      <div class="k">AI 선생님의 오늘 정리</div>
+      <div class="summary" id="summary"></div>
+    </div>
+
+    <div class="sec" id="strengthSec" style="display:none">
+      <div class="k">잘한 점</div>
+      <div class="pills" id="strengths"></div>
+    </div>
+    <div class="sec" id="reviewSec" style="display:none">
+      <div class="k">다시 한번 다질 점</div>
+      <div class="pills" id="review"></div>
+    </div>
+
+    <div class="meta">
+      <span id="levelMeta"></span>
+      <span id="langMeta"></span>
+    </div>
+  </div>
+
+  <div class="foot" id="foot" style="display:none">
+    이 리포트는 자녀가 완료한 학습 차시의 AI 분석 결과입니다.<br>궁금하신 점은 담당 선생님께 문의해 주세요.
+  </div>
+</div>
+
+<script>
+const LANG = { ko:'한국어', en:'English', zh:'中文', vi:'Tiếng Việt' };
+function esc(s){ const d=document.createElement('div'); d.textContent=s==null?'':String(s); return d.innerHTML; }
+
+async function load(){
+  const t = new URLSearchParams(location.search).get('t');
+  const show = (id) => document.getElementById(id).style.display = '';
+  const hide = (id) => document.getElementById(id).style.display = 'none';
+  if(!t){ hide('load'); show('err'); return; }
+  try{
+    const r = await fetch('/api/explore/report?t=' + encodeURIComponent(t));
+    if(!r.ok) throw new Error('not found');
+    const d = await r.json();
+    hide('load');
+    // 날짜
+    let dstr = '';
+    if(d.created_at){ const dt = new Date(d.created_at); dstr = `${dt.getFullYear()}.${String(dt.getMonth()+1).padStart(2,'0')}.${String(dt.getDate()).padStart(2,'0')}`; }
+    document.getElementById('dateTop').textContent = dstr + ' · ' + (d.mode==='build' ? '만들기' : '개념 학습');
+    document.getElementById('title').textContent = d.mission_title || '나만의 미션';
+    document.getElementById('who').textContent = `${d.student} 님 · ${d.seq}차시 완료`;
+    // 점수 (만들기=완료, 개념=정답)
+    const nc = d.n_correct, ni = d.n_items;
+    if(ni){
+      document.getElementById('scoreBig').textContent = `${nc} / ${ni}`;
+      document.getElementById('scoreLbl').textContent = d.mode==='build' ? '단계 완료' : '문항 정답';
+    } else {
+      document.getElementById('scoreBig').textContent = '완료';
+      document.getElementById('scoreLbl').textContent = '차시';
+    }
+    document.getElementById('summary').textContent = d.summary || '오늘 차시를 잘 마쳤어요.';
+    // 잘한 점 / 다질 점
+    if((d.strengths||[]).length){
+      document.getElementById('strengths').innerHTML = d.strengths.map(s=>`<span class="pill">${esc(s)}</span>`).join('');
+      show('strengthSec');
+    }
+    if((d.to_review||[]).length){
+      document.getElementById('review').innerHTML = d.to_review.map(s=>`<span class="pill warn">${esc(s)}</span>`).join('');
+      show('reviewSec');
+    }
+    document.getElementById('levelMeta').textContent = d.level ? `수준 ${d.level}/5` : '';
+    document.getElementById('langMeta').textContent = LANG[d.language] ? ('언어 ' + LANG[d.language]) : '';
+    show('card'); show('foot');
+  }catch(e){
+    hide('load'); show('err');
+  }
+}
+load();
+</script>
+</body>
+</html>

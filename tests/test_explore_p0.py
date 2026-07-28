@@ -445,6 +445,33 @@ def test_translate_unit(client, reviewer, monkeypatch):
     assert r3["cost_krw"] == 0 and not r3["content"]["title"].startswith("EN:")
 
 
+def test_unit_report_send_mock(client, reviewer):
+    from sqlalchemy import text
+    from app.core.explore_report_send import send_unit_report
+    jid = _start_mission(client, "리포트 발송 테스트해요", "리포트 미션")
+    uid = client.get(f"/api/explore/journey/{jid}").json()["current_unit"]["id"]
+    client.post(f"/api/explore/units/{uid}/answer", json={"item_index": 0, "choice_index": 0})
+    client.post(f"/api/explore/units/{uid}/complete", json={"active_ms": 1000})
+    db = SessionLocal()
+    try:
+        db.execute(text("UPDATE users SET parent_phone='010-1234-5678' WHERE id=:i"), {"i": reviewer})
+        db.commit()
+        r = send_unit_report(db, uid)
+        assert r["ok"] and r["status"] == "mocked"     # 센터 키 없음 → mock
+        u = db.query(StudentGameExploreUnit).filter_by(id=uid).one()
+        assert u.report_token and u.report_sent_at is not None
+        tok = u.report_token
+        assert send_unit_report(db, uid).get("skipped") == "already_sent"   # 차시당 1회
+    finally:
+        db.execute(text("DELETE FROM sms_logs WHERE user_id=:i AND template='explore_unit_report'"),
+                   {"i": reviewer})
+        db.commit()
+        db.close()
+    rep = client.get(f"/api/explore/report?t={tok}")
+    assert rep.status_code == 200 and rep.json()["mission_title"] == "리포트 미션"
+    assert "answer_index" not in str(rep.json())        # 민감정보(정답) 없음
+
+
 def test_pause_resume(client, reviewer):
     jid = _start_mission(client, "주제 배우기", "미션")
     assert client.post(f"/api/explore/journey/{jid}/pause").json()["status"] == "paused"

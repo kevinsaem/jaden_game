@@ -81,6 +81,12 @@ class StudentGameExploreUnit(Base):
     analysis: Mapped[Optional[dict[str, Any]]] = mapped_column(
         JSONB, nullable=True, comment="완료 시 분석 결과",
     )
+    report_token: Mapped[Optional[str]] = mapped_column(
+        String(16), nullable=True, comment="부모 리포트 열람 토큰",
+    )
+    report_sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True, comment="리포트 알림톡 발송 시각(중복 방지)",
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False,
     )

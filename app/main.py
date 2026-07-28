@@ -197,6 +197,13 @@ def lang_demo_page() -> FileResponse:
                         headers={"Cache-Control": "no-cache"})
 
 
+@app.get("/parent/mission-report")
+def parent_mission_report_page() -> FileResponse:
+    """학부모 열람용 — 나만의 미션 차시 리포트 (알림톡 버튼 링크, 토큰 게이트, 로그인 불필요)."""
+    return FileResponse(str(ROOT_DIR / "parent-mission-report.html"),
+                        headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/mission-dogfight.html")
 def mission_dogfight() -> FileResponse:
     """MISSION DOGFIGHT — 1인칭 비행 슈팅 (Plan B). 어려움 피드백 → mission-pick.html이 메인."""
