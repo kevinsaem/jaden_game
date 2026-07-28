@@ -74,6 +74,11 @@ a{color:inherit;text-decoration:none}
 .chk .box svg{width:13px;height:13px;opacity:0}
 .chk.on .box svg{opacity:1}
 
+.fullcode{display:none;background:var(--surface);border:1px solid rgba(47,169,154,.4);border-radius:14px;padding:18px 20px;margin:4px 0 16px;animation:pop .3s ease}
+.fullcode.show{display:block}
+.fullcode .fc-head{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;color:var(--cyan-deep);margin-bottom:6px}
+.fullcode .fc-head svg{width:20px;height:20px}
+.fullcode .fc-desc{font-size:13.5px;color:var(--ink-low);margin:0 0 12px}
 .ask{font-size:13px;color:var(--ink-low);text-align:center;margin:6px 0 18px}
 .ask b{color:var(--cyan-deep)}
 .finish{background:var(--cyan);color:#fff;border:0;border-radius:13px;padding:16px;width:100%;font-size:16.5px;font-weight:800;
@@ -118,13 +123,20 @@ a{color:inherit;text-decoration:none}
 
   <div id="steps"></div>
 
+  <!-- 완성 코드 전체 — 모든 단계 완료 시 마지막에 보여줌 (2026-07-28 사장님 제안) -->
+  <div class="fullcode" id="fullcode">
+    <div class="fc-head"><svg viewBox="0 0 24 24"><use href="#ic-check"/></svg> 완성 코드 · 전체</div>
+    <p class="fc-desc">지금까지 만든 걸 하나로 합치면 이렇게 돼. 네 코드와 비교해보고, 필요하면 통째로 복사해도 좋아!</p>
+    <div class="code" id="fcCode"></div>
+  </div>
+
   <p class="ask">막히면 <b>궁금해요</b>로 언제든 물어볼 수 있어요 (음성도 돼요).</p>
   <button class="finish" id="finish"><svg style="width:18px;height:18px;vertical-align:-3px" viewBox="0 0 24 24"><use href="#ic-play"/></svg> 1차시 완성! 다음 단계 →</button>
 
   <div class="note">
     <b>사장님, 이게 '만들기' 교재 시안이에요.</b><br>
     기존 "개념+문제" 대신, <b>단계별로 따라 만들고 → [완료했어요] 체크</b>로 진행합니다. 코드는 복사 버튼으로 바로 가져다 쓰고요.
-    다 체크하면 "다음 단계"가 열려요.<br>
+    다 체크하면 <b>완성 코드 전체</b>가 마지막에 뜨고(자기 코드와 비교·통째 복사), "다음 단계"가 열려요.<br>
     실제로는 <b>AI가 '지뢰찾기 만들기'를 여러 차시(게임판→지뢰 심기→클릭 처리→완성)로 나눠</b> 이렇게 만들어주고,
     각 단계 소요 시간도 자동 기록돼 관리자 분석에 들어갑니다. 이 방향으로 붙일까요?
   </div>
@@ -150,14 +162,51 @@ const STEPS = [
     success:'print_board(board)로 확인했을 때 M이 보이면 성공! (진짜 게임에선 숨기지만 지금은 확인용이야.)' },
 ];
 
+// 완성 코드 전체 — 단계들을 하나로 합친 최종 프로그램
+const FULL_CODE =
+`# mine.py — 지뢰찾기 1차시: 게임판 만들기
+import random
+
+# 게임판 크기
+rows = 5
+cols = 5
+board = [["□" for _ in range(cols)] for _ in range(rows)]
+
+# 지뢰 3개 숨기기
+mines = 3
+for _ in range(mines):
+    r = random.randint(0, rows - 1)
+    c = random.randint(0, cols - 1)
+    board[r][c] = "M"
+
+# 게임판 보여주기
+def print_board(board):
+    for row in board:
+        print(" ".join(row))
+
+print_board(board)`;
+
 let done = 0;
 const stepsEl = document.getElementById('steps');
 document.getElementById('totN').textContent = STEPS.length;
 
+// 완성 코드 블록 렌더 (글자로 안전 표시 + 복사)
+(function(){
+  const fc = document.getElementById('fcCode'); fc.textContent = FULL_CODE;
+  const cp = document.createElement('button'); cp.className = 'copy'; cp.textContent = '전체 복사';
+  cp.addEventListener('click', () => {
+    navigator.clipboard?.writeText(FULL_CODE);
+    cp.textContent = '복사됨!'; setTimeout(() => cp.textContent = '전체 복사', 1200);
+  });
+  fc.appendChild(cp);
+})();
+
 function updateProgress(){
   document.getElementById('doneN').textContent = done;
   document.getElementById('fill').style.width = (done / STEPS.length * 100) + '%';
-  document.getElementById('finish').classList.toggle('show', done === STEPS.length);
+  const allDone = done === STEPS.length;
+  document.getElementById('finish').classList.toggle('show', allDone);
+  document.getElementById('fullcode').classList.toggle('show', allDone);   // 마지막에 전체 코드 공개
 }
 
 STEPS.forEach((s, i) => {
