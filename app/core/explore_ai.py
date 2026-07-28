@@ -335,17 +335,20 @@ def propose_plan(name: str, grade_band: str, script: str) -> tuple[dict, dict]:
 - 차시 수: 내용 분량에 맞게 3~8차시 (한 차시 = 15분)
 - 학교 교과 복습이면 1차시에 가벼운 준비운동(진단) 포함을 명시
 - 부적절하거나 학습이 아닌 주제(게임 치트, 폭력 등)면 refuse:true
+- **형식(mode)**: 학생이 무언가를 "만들고 싶다 / 만드는 법"을 원하면 "build"(코드·작품을 단계별로 따라 만들기),
+  개념·과목을 배우거나 복습하려는 거면 "learn"(설명 + 문제 풀이). 예: "지뢰찾기 만드는 법"→build, "분수 복습"→learn
 
 출력(JSON만):
 {{
   "refuse": false,
   "refuse_reason": null,
+  "mode": "learn 또는 build",
   "comment": "{name}의 글을 읽고 건네는 반응 1~2문장 (설레게, 이름 부르며)",
   "title_suggestions": ["제목1","제목2","제목3"],
-  "format": "이 미션이 어떤 방식으로 진행되는지 한 문장 (예: 설명+문제+실생활 미션)",
+  "format": "이 미션이 어떤 방식으로 진행되는지 한 문장 (예: 설명+문제 / 단계별 따라 만들기)",
   "n_sessions": 차시 수(정수),
   "sessions": [
-    {{"seq":1, "title":"차시 제목", "goal":"이 차시에서 배우는 것 한 줄"}},
+    {{"seq":1, "title":"차시 제목", "goal":"이 차시에서 배우거나 만드는 것 한 줄"}},
     ...
   ]
 }}"""
@@ -354,6 +357,8 @@ def propose_plan(name: str, grade_band: str, script: str) -> tuple[dict, dict]:
         raise ExploreAiError(str(data.get("refuse_reason") or "이 주제로는 미션을 만들 수 없어요"))
     if not data.get("title_suggestions") or not data.get("sessions"):
         raise ExploreAiError("계획 형식 불완전")
+    if data.get("mode") not in ("learn", "build"):
+        data["mode"] = "learn"   # 안전 기본값
     return data, meta
 
 
@@ -449,6 +454,65 @@ def generate_unit(name: str, grade_band: str, topic: str, seq: int,
     data["blocks"] = blocks
     if n_problems < 2:
         raise ExploreAiError("차시 문항 검증 통과 수 부족")
+    return data, meta
+
+
+def generate_build_unit(name: str, grade_band: str, topic: str, seq: int,
+                        level: dict | None, prior_analysis: dict | None,
+                        plan: dict | None = None, script: str | None = None) -> tuple[dict, dict]:
+    """만들기 차시 생성 — 단계별 따라 만들기(설명+코드+성공기준) + 완성 코드 전체.
+
+    문제·채점이 아니라 '따라 만들고 완료 체크'하는 튜토리얼 형식.
+    AI는 구조화 데이터(단계+코드)만 생성 — 우리가 안전하게 렌더한다(raw HTML 금지).
+    """
+    plan_txt = ""
+    if plan:
+        sess = next((s for s in plan.get("sessions", []) if int(s.get("seq", 0)) == seq), None)
+        plan_txt = (f"\n미션 전체 계획: {json.dumps(plan.get('sessions', []), ensure_ascii=False)}"
+                    f"\n이번 차시 계획: {json.dumps(sess, ensure_ascii=False) if sess else '계획 흐름에 맞게'}")
+    if script:
+        plan_txt += f"\n학생이 처음 적은 요청 원문: \"{script[:600]}\""
+    prior_txt = json.dumps(prior_analysis, ensure_ascii=False) if prior_analysis else "첫 차시"
+    prompt = f"""너는 '나만의 미션'의 만들기 교재 저자이자 친절한 코딩 교사야.
+학생: {name} ({grade_band})
+주제: {topic} — {seq}번째 차시(만들기){plan_txt}
+직전 차시: {prior_txt}
+{_persona(grade_band, name)}
+
+이 차시에서 '{topic}'을(를) 단계별로 **따라 만드는** 교재를 만들어. 셋업부터 차례차례, 학생이 그대로 따라 하면 완성되게.
+규칙:
+- 단계(step) 4~6개. 각 단계 = 무엇을 왜 하는지 설명 + 그대로 따라 칠 코드 + '이렇게 되면 성공' 기준
+- 코드는 **실제로 동작하는 정확한 코드**. 단계들이 이어져서 최종 프로그램이 완성되도록 순서대로
+- 이전 차시가 있으면 그 코드에 이어서 (처음부터 다시 X)
+- full_code: 이 차시 단계들을 합친 **완성 코드 전체**(정리된 최종본)
+- 코드는 한 언어로 일관되게. lang은 'python','html','javascript' 등 실제 언어명
+- 학생 이름을 부르며 격려하는 화법. 너무 어렵지 않게, 이 학년 눈높이로
+
+출력(JSON만, 코드 안의 줄바꿈은 \\n 으로):
+{{
+  "title": "차시 제목",
+  "intro": "{name}에게 건네는 시작 인사 1~2문장",
+  "steps": [
+    {{"title":"단계 제목","desc":"왜·무엇을 하는지 설명","code":"따라 칠 코드","lang":"python","success":"이렇게 되면 성공이라는 확인 기준"}}
+  ],
+  "full_code": "이 차시 완성 코드 전체",
+  "closing": "차시 마무리 격려 한 문장"
+}}"""
+    data, meta = _call(GEN_MODEL, prompt, max_tokens=12000)
+    steps = []
+    for s in data.get("steps", []):
+        if s.get("title") and s.get("desc") and isinstance(s.get("code"), str):
+            steps.append({
+                "title": str(s["title"])[:120], "desc": str(s["desc"]),
+                "code": str(s["code"]), "lang": str(s.get("lang") or "text")[:20],
+                "success": str(s.get("success") or ""),
+            })
+    if len(steps) < 2:
+        raise ExploreAiError("만들기 단계 생성 부족")
+    data["steps"] = steps
+    if not isinstance(data.get("full_code"), str) or not data["full_code"].strip():
+        data["full_code"] = "\n\n".join(s["code"] for s in steps)
+    data["title"] = str(data.get("title") or topic)[:160]
     return data, meta
 
 

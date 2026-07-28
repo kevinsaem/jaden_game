@@ -125,6 +125,36 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
 .pill.warn{background:rgba(190,131,41,.07);border-color:rgba(190,131,41,.4);color:var(--gold)}
 .err{background:rgba(192,87,74,.07);border:1px solid rgba(192,87,74,.4);color:var(--red);
   border-radius:10px;padding:13px 17px;font-size:14px;margin-bottom:14px}
+/* ── 만들기 차시 ── */
+.bprog{position:sticky;top:60px;z-index:9;background:var(--bg);padding:8px 0 10px;margin-bottom:8px}
+.bprog .bbar{height:9px;border-radius:99px;background:var(--bg-2);overflow:hidden}
+.bprog .bbar i{display:block;height:100%;background:var(--cyan);border-radius:99px;transition:width .35s}
+.bprog .bprog-txt{font-family:var(--mono);font-size:12px;color:var(--ink-low);margin-top:6px}
+.bprog .bprog-txt b{color:var(--cyan-deep)}
+.bstep{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:14px;transition:border-color .2s}
+.bstep.done{border-color:rgba(47,169,154,.5);background:#FBFDFC}
+.bstep-head{display:flex;align-items:center;gap:11px;margin-bottom:9px}
+.bstep .bnum{width:28px;height:28px;flex:none;border-radius:9px;background:var(--bg-2);color:var(--ink-low);
+  display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;font-weight:700}
+.bstep.done .bnum{background:var(--cyan);color:#fff}
+.bstep h3{font-size:16.5px;font-weight:800;color:var(--ink-hi);margin:0}
+.bstep .bdesc{font-size:var(--fs-say);color:var(--ink);line-height:1.75;margin-bottom:11px}
+.bcode{position:relative;background:#0d1526;border-radius:11px;padding:14px 16px;margin-bottom:11px;overflow-x:auto}
+.bcode pre{margin:0;color:#d6e2f0;font-family:var(--mono);font-size:13px;line-height:1.75;white-space:pre}
+.bcode .bcopy{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.08);color:#aebfd4;border:1px solid rgba(255,255,255,.15);
+  border-radius:7px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:'Pretendard',sans-serif}
+.bcode .bcopy:hover{background:rgba(255,255,255,.16);color:#fff}
+.bsuccess{background:rgba(190,131,41,.07);border:1px dashed rgba(190,131,41,.4);border-radius:10px;padding:10px 14px;font-size:13.5px;color:#8A6420;margin-bottom:12px}
+.bchk{display:inline-flex;align-items:center;gap:9px;border:1.5px solid var(--line-2);background:#FAFBFD;color:var(--ink-low);
+  border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Pretendard',sans-serif;transition:.13s}
+.bchk:hover{border-color:var(--cyan)}
+.bchk.on{background:var(--cyan);border-color:var(--cyan);color:#fff}
+.bchk .bbox{width:19px;height:19px;flex:none;border:2px solid currentColor;border-radius:6px;display:flex;align-items:center;justify-content:center}
+.bchk .bbox svg{width:13px;height:13px;opacity:0}
+.bchk.on .bbox svg{opacity:1}
+.bfull{background:var(--surface);border:1px solid rgba(47,169,154,.4);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+.bfull .bfull-head{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:800;color:var(--cyan-deep);margin-bottom:10px}
+.bfull .bfull-head svg{width:19px;height:19px}
 @media(max-width:720px){ .gnb{display:none} .wrap{padding:20px 14px 70px} }
 </style>
 </head>
@@ -160,6 +190,8 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
     <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" fill-opacity=".26"/>
     <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
       d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5 10 17l9-10"/></symbol>
 </defs></svg>
 
 <header class="g-top">
@@ -235,6 +267,10 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
           </template>
         </div>
         <h2 style="font-size:18px">이렇게 만들어져요</h2>
+        <div style="margin-bottom:8px">
+          <span class="pill" x-show="plan.mode==='build'" x-cloak style="background:rgba(190,131,41,.08);border-color:rgba(190,131,41,.4);color:var(--gold)">만들기 · 단계별 따라 만들기</span>
+          <span class="pill" x-show="plan.mode!=='build'" x-cloak>개념 학습 · 설명 + 문제</span>
+        </div>
         <p style="font-size:14.5px;color:var(--ink);margin-bottom:8px">
           <b x-text="`총 ${plan.n_sessions}차시`"></b> · <span x-text="plan.format"></span></p>
         <div style="display:flex;flex-direction:column;gap:7px">
@@ -274,6 +310,8 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
         <h2 style="margin:0" x-text="unit.title"></h2>
         <div class="meta-line" x-text="`${unit.kind==='diagnostic'?'진단':'차시 '+unit.seq} · 생성 ${(unit.gen_ms/1000).toFixed(1)}s · ₩${unit.cost_krw.toFixed(1)} · ${unit.model}`"></div>
       </div>
+      <!-- 학습(개념+문제) 차시 -->
+      <template x-if="unit.kind!=='build'"><div>
       <template x-for="(b, bi) in blocks" :key="bi">
         <div>
           <template x-if="b.type==='say'">
@@ -377,6 +415,64 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
       </div>
       <button class="bigbtn" :disabled="!allAnswered || busy" @click="complete()"
         x-text="busy ? '분석 + 다음 차시 생성 중…' : (allAnswered ? '차시 완료 — 분석 받기' : `문제를 모두 풀면 완료할 수 있어요 (${answeredCount}/${problemCount})`)"></button>
+      </div></template>
+
+      <!-- 만들기 차시 -->
+      <template x-if="unit.kind==='build'"><div>
+        <div class="say" x-show="buildIntro" x-cloak>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">
+            <span class="who" style="margin:0">교재</span>
+            <button class="gbtn" style="padding:4px 9px;flex:none" title="듣기"
+              @click="speak(buildIntro, 'bintro')" :class="speakingKey==='bintro' ? 'on' : ''">
+              <svg><use href="#ic-speaker"/></svg></button>
+          </div>
+          <span class="body" x-text="buildIntro"></span>
+        </div>
+
+        <div class="bprog">
+          <div class="bbar"><i :style="`width:${steps.length ? stepDoneCount/steps.length*100 : 0}%`"></i></div>
+          <div class="bprog-txt"><b x-text="stepDoneCount"></b> / <span x-text="steps.length"></span>단계 완료</div>
+        </div>
+
+        <template x-for="(s, si) in steps" :key="si">
+          <div class="bstep" :class="doneSteps[si] ? 'done' : ''">
+            <div class="bstep-head">
+              <span class="bnum" x-text="doneSteps[si] ? '✓' : (si+1)"></span>
+              <h3 x-text="s.title"></h3>
+            </div>
+            <div class="bdesc" x-text="s.desc"></div>
+            <div class="bcode">
+              <button class="bcopy" @click="copyCode(s.code, $event)">복사</button>
+              <pre x-text="s.code"></pre>
+            </div>
+            <div class="bsuccess" x-show="s.success" x-cloak x-text="s.success"></div>
+            <button class="bchk" :class="doneSteps[si] ? 'on' : ''" @click="stepDone(si)">
+              <span class="bbox"><svg><use href="#ic-check"/></svg></span>
+              <span x-text="doneSteps[si] ? '완료!' : '완료했어요'"></span></button>
+          </div>
+        </template>
+
+        <div class="bfull">
+          <div class="bfull-head"><svg><use href="#ic-check"/></svg> 완성 코드 · 전체</div>
+          <div class="bcode">
+            <button class="bcopy" @click="copyCode(fullCode, $event)">전체 복사</button>
+            <pre x-text="fullCode"></pre>
+          </div>
+        </div>
+
+        <div class="say" x-show="unitClosing" x-cloak>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">
+            <span class="who" style="margin:0">교재</span>
+            <button class="gbtn" style="padding:4px 9px;flex:none" title="듣기"
+              @click="speak(unitClosing, 'closing')" :class="speakingKey==='closing' ? 'on' : ''">
+              <svg><use href="#ic-speaker"/></svg></button>
+          </div>
+          <span class="body" x-text="unitClosing"></span>
+        </div>
+
+        <button class="bigbtn gold" :disabled="!allStepsDone || busy" @click="complete()"
+          x-text="busy ? '완료 처리 중…' : (allStepsDone ? '이 차시 완성 — 다음 단계 →' : `단계를 모두 완료하면 넘어갈 수 있어요 (${stepDoneCount}/${steps.length})`)"></button>
+      </div></template>
     </div>
   </template>
 
@@ -417,6 +513,7 @@ function exploreP0(){return{
   inputVal:{}, textVal:{}, gradeBusy:false,
   analysis:null, levelEstimate:null, nextUnit:null, isDone:false,
   nextReady:false, _nextPromise:null, _nextErr:'',
+  steps:[], doneSteps:{}, fullCode:'', buildIntro:'', _lastStepTs:0,
   totals:{cost_krw:0, input_tokens:0, output_tokens:0}, lastGenMs:0,
   busy:false, askBusy:false, errMsg:'', loadingMsg:'',
   elapsed:0, _timer:null,
@@ -426,6 +523,9 @@ function exploreP0(){return{
   get problemCount(){ return this.blocks.filter(b=>b.type==='problem').length; },
   get answeredCount(){ return Object.keys(this.answered).length; },
   get allAnswered(){ return this.problemCount>0 && this.answeredCount >= this.problemCount; },
+  get stepDoneCount(){ return this.steps.filter((_,i)=>this.doneSteps[i]).length; },
+  get allStepsDone(){ return this.steps.length>0 && this.stepDoneCount >= this.steps.length; },
+  get canComplete(){ return this.unit && this.unit.kind==='build' ? this.allStepsDone : this.allAnswered; },
 
   fmt(n){ return (n||0).toLocaleString(); },
 
@@ -627,17 +727,29 @@ function exploreP0(){return{
     this.askOpen={}; this.askText={}; this.askAns={}; this._answerKey={};
     this.inputVal={}; this.textVal={};
     this.unitClock = this._mkClock(); this.firstTouch = {};   // 차시 시간 측정 시작
+    this._lastStepTs = 0;
     const c = u.content; let p = 0; const bs = [];
-    if(u.kind==='diagnostic'){
-      if(c.intro) bs.push({type:'say', text:c.intro});
-      for(const it of (c.items||[])) bs.push({type:'problem', item:it, pIdx:p++});
-      this.unitClosing = '';
-    }else{
-      for(const b of (c.blocks||[])){
-        if(b.type==='say') bs.push(b);
-        else bs.push({type:'problem', item:b.item, pIdx:p++});
-      }
+    if(u.kind==='build'){
+      // 만들기 차시 — 단계 렌더
+      this.steps = c.steps || [];
+      this.fullCode = c.full_code || '';
+      this.buildIntro = c.intro || '';
       this.unitClosing = c.closing || '';
+      this.doneSteps = {};
+      for(const i of (u.done_steps || [])) this.doneSteps[i] = true;
+    }else{
+      this.steps = []; this.fullCode = ''; this.buildIntro = '';
+      if(u.kind==='diagnostic'){
+        if(c.intro) bs.push({type:'say', text:c.intro});
+        for(const it of (c.items||[])) bs.push({type:'problem', item:it, pIdx:p++});
+        this.unitClosing = '';
+      }else{
+        for(const b of (c.blocks||[])){
+          if(b.type==='say') bs.push(b);
+          else bs.push({type:'problem', item:b.item, pIdx:p++});
+        }
+        this.unitClosing = c.closing || '';
+      }
     }
     this.blocks = bs;
     this.phase = 'unit';
@@ -757,8 +869,25 @@ function exploreP0(){return{
     finally{ this.askBusy=false; }
   },
 
+  // ── 만들기: 단계 완료 체크 + 코드 복사 ──
+  async stepDone(si){
+    const wasDone = !!this.doneSteps[si];
+    const now = this._clockMs(this.unitClock);
+    const elapsed = !wasDone ? Math.max(0, now - (this._lastStepTs||0)) : null;
+    this.doneSteps = { ...this.doneSteps, [si]: !wasDone };
+    if(!wasDone) this._lastStepTs = now;
+    try{
+      await this.api(`/api/explore/units/${this.unit.id}/step-done`,
+        {method:'POST', body:{ step_index:si, done:!wasDone, elapsed_ms:elapsed }});
+    }catch(e){ this.errMsg = e.message; }
+  },
+  copyCode(text, ev){
+    navigator.clipboard?.writeText(text);
+    if(ev && ev.target){ const b = ev.target.closest('button'); if(b){ const t=b.textContent; b.textContent='복사됨!'; setTimeout(()=>b.textContent=t, 1200); } }
+  },
+
   async complete(){
-    if(!this.allAnswered || this.busy) return;
+    if(!this.canComplete || this.busy) return;
     this.busy=true; this.phase='loading';
     this.loadingMsg = this.unit.kind==='diagnostic' ? '수준을 파악하는 중…' : '오늘 결과를 분석하는 중…';
     this.startTimer();

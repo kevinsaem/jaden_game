@@ -104,6 +104,16 @@ def _strip_item(item: dict) -> dict:
 
 def _client_content(unit: StudentGameExploreUnit) -> dict:
     c = unit.content
+    if unit.kind == "build":
+        # 만들기 차시 — 코드는 교재 자체라 그대로 전달 (숨길 정답 없음)
+        return {
+            "kind": "build",
+            "title": c.get("title"),
+            "intro": c.get("intro"),
+            "steps": c.get("steps", []),
+            "full_code": c.get("full_code", ""),
+            "closing": c.get("closing"),
+        }
     if unit.kind == "diagnostic":
         return {
             "title": c.get("title"),
@@ -117,6 +127,39 @@ def _client_content(unit: StudentGameExploreUnit) -> dict:
         else:
             blocks.append({"type": "problem", "item": _strip_item(b.get("item", {}))})
     return {"title": c.get("title"), "blocks": blocks, "closing": c.get("closing")}
+
+
+def _journey_mode(j: StudentGameExploreJourney) -> str:
+    return (j.plan or {}).get("mode") or "learn"
+
+
+def _build_done_steps(db: Session, unit_id: int) -> list[int]:
+    """만들기 차시에서 완료 체크된 단계 index 리스트."""
+    rows = db.execute(
+        select(StudentGameExploreResponse.item_index)
+        .where(StudentGameExploreResponse.unit_id == unit_id,
+               StudentGameExploreResponse.is_correct.is_(True))
+    ).scalars().all()
+    return sorted(set(int(r) for r in rows))
+
+
+def _gen_unit(mode: str, name: str, grade: str, title: str, seq: int,
+              level, prior, plan, script) -> tuple[dict, dict, str]:
+    """모드에 맞는 차시 생성 → (content, meta, kind). build=만들기, learn=개념+문제."""
+    if mode == "build":
+        data, meta = explore_ai.generate_build_unit(
+            name, grade, title, seq, level, prior, plan=plan, script=script)
+        return data, meta, "build"
+    data, meta = explore_ai.generate_unit(
+        name, grade, title, seq, level, prior, plan=plan, script=script)
+    return data, meta, "lesson"
+
+
+def _current_unit_payload(db: Session, unit: StudentGameExploreUnit) -> dict:
+    payload = {**_unit_meta(unit), "content": _client_content(unit)}
+    if unit.kind == "build":
+        payload["done_steps"] = _build_done_steps(db, unit.id)
+    return payload
 
 
 def _unit_items(unit: StudentGameExploreUnit) -> list[dict]:
@@ -167,6 +210,12 @@ class AnswerRequest(BaseModel):
 
 class CompleteRequest(BaseModel):
     active_ms: int = Field(0, ge=0, le=7_200_000)            # 차시 전체 활동 시간(ms)
+
+
+class StepRequest(BaseModel):
+    step_index: int = Field(..., ge=0, le=50)               # 만들기 단계 번호
+    done: bool = True                                       # True=완료 체크, False=해제
+    elapsed_ms: Optional[int] = Field(None, ge=0, le=3_600_000)
 
 
 class AskRequest(BaseModel):
@@ -337,17 +386,15 @@ def confirm_plan(
 
     name = _display_name(user)
     try:
-        data, meta = explore_ai.generate_unit(
-            name, j.grade_band, payload.title.strip(), 1,
-            j.level_estimate, None,
-            plan=j.plan, script=j.source_script,
-        )
+        data, meta, kind = _gen_unit(
+            _journey_mode(j), name, j.grade_band, payload.title.strip(), 1,
+            j.level_estimate, None, j.plan, j.source_script)
     except ExploreAiError as e:
         raise HTTPException(status_code=502, detail=f"AI 생성 실패: {e}")
 
     j.title = payload.title.strip()
     j.status = "active"
-    unit = _save_unit(db, j.id, 1, "lesson", data, meta)
+    unit = _save_unit(db, j.id, 1, kind, data, meta)
     db.commit()
     return get_journey(j.id, db, user)
 
@@ -372,13 +419,11 @@ def get_journey(
         "title": j.title,
         "status": j.status,
         "grade_band": j.grade_band,
+        "mode": _journey_mode(j),
         "plan": (j.plan if j.status == "draft" else None),
         "level_estimate": j.level_estimate,
         "units": [_unit_meta(u) for u in units],
-        "current_unit": (
-            {**_unit_meta(current), "content": _client_content(current)}
-            if current else None
-        ),
+        "current_unit": (_current_unit_payload(db, current) if current else None),
         "totals": {
             "cost_krw": round(sum(float(u.cost_krw or 0) for u in units), 2),
             "input_tokens": sum(u.input_tokens for u in units),
@@ -518,6 +563,34 @@ def ask_question(
     return {"answer": ans, "cost_krw": meta["cost_krw"]}
 
 
+@router.post("/units/{unit_id}/step-done")
+def mark_step(
+    unit_id: int,
+    payload: StepRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_p0_access),
+) -> dict:
+    """만들기 차시 — 단계 완료 체크/해제 저장 (진행 복원·활동 시간 기록용)."""
+    unit, _ = _get_unit_for_user(db, unit_id, user)
+    if unit.kind != "build":
+        raise HTTPException(status_code=400, detail="만들기 차시가 아니에요")
+    existing = db.execute(
+        select(StudentGameExploreResponse)
+        .where(StudentGameExploreResponse.unit_id == unit.id,
+               StudentGameExploreResponse.item_index == payload.step_index,
+               StudentGameExploreResponse.is_correct.is_(True))
+    ).scalars().first()
+    if payload.done and existing is None:
+        db.add(StudentGameExploreResponse(
+            unit_id=unit.id, item_index=payload.step_index,
+            answer="done", is_correct=True, elapsed_ms=payload.elapsed_ms,
+        ))
+    elif not payload.done and existing is not None:
+        db.delete(existing)
+    db.commit()
+    return {"done_steps": _build_done_steps(db, unit.id)}
+
+
 @router.post("/units/{unit_id}/complete")
 def complete_unit(
     unit_id: int,
@@ -537,56 +610,69 @@ def complete_unit(
     is_last = (unit.kind != "diagnostic"
                and isinstance(n_planned, int) and unit.seq >= n_planned)
 
-    items = _unit_items(unit)
-    rows = db.execute(
-        select(StudentGameExploreResponse)
-        .where(StudentGameExploreResponse.unit_id == unit.id,
-               StudentGameExploreResponse.is_correct.isnot(None))
-        .order_by(StudentGameExploreResponse.id)
-    ).scalars().all()
-    # 문항별 마지막 응답 기준 요약
-    by_item: dict[int, StudentGameExploreResponse] = {}
-    for r in rows:
-        by_item[r.item_index] = r
-    summary_lines = []
-    n_correct = 0
-    for idx, item in enumerate(items):
-        r = by_item.get(idx)
-        if r is None:
-            summary_lines.append(f"{idx+1}. [{item.get('concept','')}] 미풀이")
-            continue
-        mark = "정답" if r.is_correct else "오답"
-        if r.is_correct:
-            n_correct += 1
-        hint = f", 힌트 {r.hint_level}단계" if r.hint_level else ""
-        summary_lines.append(f"{idx+1}. [{item.get('concept','')}] {mark}{hint}")
-    summary = "\n".join(summary_lines) or "풀이 기록 없음"
     name = _display_name(user)
 
-    try:
-        if unit.kind == "diagnostic":
-            level, meta_a = explore_ai.estimate_level(name, j.grade_band, j.title, summary)
-            j.level_estimate = level
-            analysis = {
-                "summary": level.get("summary"),
-                "strengths": [],
-                "to_review": level.get("focus", []),
-                "next_direction": "수준에 맞춘 첫 차시 시작",
-            }
-        else:
-            analysis, meta_a = explore_ai.analyze_unit(name, j.grade_band, j.title, summary)
-            # 난이도 조정 반영 (첫 차시면 표준 레벨 3에서 시작)
-            base = j.level_estimate or {"level": 3, "summary": "", "focus": []}
-            if analysis.get("next_level_delta") in (-1, 0, 1):
-                lv = int(base.get("level", 3)) + int(analysis["next_level_delta"])
-                base = {**base, "level": max(1, min(5, lv)),
-                        "focus": analysis.get("to_review", [])}
-            j.level_estimate = base
-    except ExploreAiError as e:
-        raise HTTPException(status_code=502, detail=f"분석 실패: {e}")
+    if unit.kind == "build":
+        # 만들기: 문제 채점·AI 분석 없이 완료 단계 수로 요약 (비용 0)
+        steps = (unit.content or {}).get("steps", [])
+        n_correct = len(_build_done_steps(db, unit.id))
+        n_items = len(steps)
+        analysis = {
+            "summary": f"{name}, {n_correct}단계까지 완성했어! 하나씩 따라 만든 게 대단해.",
+            "strengths": [], "to_review": [],
+            "next_direction": "다음 단계 만들러 가기",
+        }
+        meta_a = {"input_tokens": 0, "output_tokens": 0, "cost_krw": 0.0}
+    else:
+        items = _unit_items(unit)
+        rows = db.execute(
+            select(StudentGameExploreResponse)
+            .where(StudentGameExploreResponse.unit_id == unit.id,
+                   StudentGameExploreResponse.is_correct.isnot(None))
+            .order_by(StudentGameExploreResponse.id)
+        ).scalars().all()
+        # 문항별 마지막 응답 기준 요약
+        by_item: dict[int, StudentGameExploreResponse] = {}
+        for r in rows:
+            by_item[r.item_index] = r
+        summary_lines = []
+        n_correct = 0
+        for idx, item in enumerate(items):
+            r = by_item.get(idx)
+            if r is None:
+                summary_lines.append(f"{idx+1}. [{item.get('concept','')}] 미풀이")
+                continue
+            mark = "정답" if r.is_correct else "오답"
+            if r.is_correct:
+                n_correct += 1
+            hint = f", 힌트 {r.hint_level}단계" if r.hint_level else ""
+            summary_lines.append(f"{idx+1}. [{item.get('concept','')}] {mark}{hint}")
+        summary = "\n".join(summary_lines) or "풀이 기록 없음"
+        n_items = len(items)
+        try:
+            if unit.kind == "diagnostic":
+                level, meta_a = explore_ai.estimate_level(name, j.grade_band, j.title, summary)
+                j.level_estimate = level
+                analysis = {
+                    "summary": level.get("summary"),
+                    "strengths": [],
+                    "to_review": level.get("focus", []),
+                    "next_direction": "수준에 맞춘 첫 차시 시작",
+                }
+            else:
+                analysis, meta_a = explore_ai.analyze_unit(name, j.grade_band, j.title, summary)
+                # 난이도 조정 반영 (첫 차시면 표준 레벨 3에서 시작)
+                base = j.level_estimate or {"level": 3, "summary": "", "focus": []}
+                if analysis.get("next_level_delta") in (-1, 0, 1):
+                    lv = int(base.get("level", 3)) + int(analysis["next_level_delta"])
+                    base = {**base, "level": max(1, min(5, lv)),
+                            "focus": analysis.get("to_review", [])}
+                j.level_estimate = base
+        except ExploreAiError as e:
+            raise HTTPException(status_code=502, detail=f"분석 실패: {e}")
 
     unit.status = "completed"
-    unit.analysis = {**analysis, "n_correct": n_correct, "n_items": len(items)}
+    unit.analysis = {**analysis, "n_correct": n_correct, "n_items": n_items}
     # 분석 호출 비용은 완료된 유닛에 합산
     unit.input_tokens += meta_a["input_tokens"]
     unit.output_tokens += meta_a["output_tokens"]
@@ -627,7 +713,7 @@ def prepare_next_unit(
     ).scalars().all()
     ready = next((u for u in units if u.status == "ready"), None)
     if ready:   # 이미 준비됨 → 그대로 반환
-        return {"ready": True, "next_unit": {**_unit_meta(ready), "content": _client_content(ready)}}
+        return {"ready": True, "next_unit": _current_unit_payload(db, ready)}
 
     completed = [u for u in units if u.status == "completed"]
     if not completed:
@@ -637,15 +723,14 @@ def prepare_next_unit(
 
     name = _display_name(user)
     try:
-        next_data, meta = explore_ai.generate_unit(
-            name, j.grade_band, j.title, last.seq + 1, j.level_estimate, last.analysis,
-            plan=j.plan, script=j.source_script,
-        )
+        next_data, meta, kind = _gen_unit(
+            _journey_mode(j), name, j.grade_band, j.title, last.seq + 1,
+            j.level_estimate, last.analysis, j.plan, j.source_script)
     except ExploreAiError as e:
         raise HTTPException(status_code=502, detail=f"AI 생성 실패: {e}")
-    next_unit = _save_unit(db, j.id, last.seq + 1, "lesson", next_data, meta)
+    next_unit = _save_unit(db, j.id, last.seq + 1, kind, next_data, meta)
     db.commit()
-    return {"ready": True, "next_unit": {**_unit_meta(next_unit), "content": _client_content(next_unit)}}
+    return {"ready": True, "next_unit": _current_unit_payload(db, next_unit)}
 
 
 @router.post("/journey/{journey_id}/pause")

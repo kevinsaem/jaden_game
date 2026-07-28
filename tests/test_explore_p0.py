@@ -155,6 +155,16 @@ _FAKE_UNIT = {
                                           expected_points=["비는 두 수를 비교"])},
     ],
 }
+_FAKE_BUILD = {
+    "title": "지뢰찾기 1차시 — 게임판", "intro": "재삐또야, 만들어보자!",
+    "steps": [
+        {"title": "새 파일", "desc": "mine.py 만들기", "code": "print('시작')", "lang": "python", "success": "시작 뜨면 OK"},
+        {"title": "게임판", "desc": "5x5 판", "code": "board=[[0]*5 for _ in range(5)]", "lang": "python", "success": "오류 없으면 OK"},
+        {"title": "출력", "desc": "판 그리기", "code": "print(board)", "lang": "python", "success": "판 보이면 OK"},
+    ],
+    "full_code": "print('시작')\nboard=[[0]*5 for _ in range(5)]\nprint(board)",
+    "closing": "잘했어!",
+}
 _META = {"model": "claude-sonnet-5", "input_tokens": 1000, "output_tokens": 2000,
          "cost_krw": 46.2, "gen_ms": 5000}
 _META_H = {"model": "claude-haiku-4-5", "input_tokens": 300, "output_tokens": 200,
@@ -362,6 +372,42 @@ def test_time_tracking(client, reviewer):
         assert r0.elapsed_ms == 4500
     finally:
         db.close()
+
+
+def test_build_mode_loop(client, reviewer, monkeypatch):
+    build_plan = {**_FAKE_PLAN, "mode": "build", "n_sessions": 2,
+                  "sessions": [{"seq": 1, "title": "1차시", "goal": "만들기"},
+                               {"seq": 2, "title": "2차시", "goal": "만들기"}]}
+    monkeypatch.setattr(explore_ai, "propose_plan", lambda *a, **k: (dict(build_plan), dict(_META)))
+    monkeypatch.setattr(explore_ai, "generate_build_unit", lambda *a, **k: (dict(_FAKE_BUILD), dict(_META)))
+
+    jid = client.post("/api/explore/plan", json={"script": "지뢰찾기 만드는 법 알려줘"}).json()["journey_id"]
+    d = client.post(f"/api/explore/journey/{jid}/confirm", json={"title": "지뢰찾기 만들기"}).json()
+    assert d["mode"] == "build"
+    cu = d["current_unit"]
+    assert cu["kind"] == "build" and cu["content"]["kind"] == "build"
+    assert len(cu["content"]["steps"]) == 3 and cu["content"]["full_code"]
+    assert "code" not in cu["content"].get("steps", [{}])[0] or cu["content"]["steps"][0]["code"] == "print('시작')"
+    assert cu["done_steps"] == []
+    uid = cu["id"]
+
+    # 단계 완료 체크 (시간 포함)
+    r = client.post(f"/api/explore/units/{uid}/step-done", json={"step_index": 0, "elapsed_ms": 3000})
+    assert r.status_code == 200 and r.json()["done_steps"] == [0]
+    client.post(f"/api/explore/units/{uid}/step-done", json={"step_index": 1})
+    client.post(f"/api/explore/units/{uid}/step-done", json={"step_index": 2})
+    # 해제 토글
+    un = client.post(f"/api/explore/units/{uid}/step-done", json={"step_index": 2, "done": False})
+    assert un.json()["done_steps"] == [0, 1]
+    client.post(f"/api/explore/units/{uid}/step-done", json={"step_index": 2})
+
+    # 완료 — AI 채점 없이 단계 요약
+    c = client.post(f"/api/explore/units/{uid}/complete", json={"active_ms": 50000}).json()
+    assert c["done"] is False
+    assert c["analysis"]["n_items"] == 3 and c["analysis"]["n_correct"] == 3
+    # 선생성도 build 차시
+    pn = client.post(f"/api/explore/journey/{jid}/prepare-next").json()
+    assert pn["next_unit"]["kind"] == "build" and pn["next_unit"]["content"]["kind"] == "build"
 
 
 def test_pause_resume(client, reviewer):
