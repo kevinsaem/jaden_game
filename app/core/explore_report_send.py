@@ -20,7 +20,6 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.class_report_send import (
-    CLASS_REPORT_TEMPLATE_CODE,
     _format_kdate,
     _is_enabled,
     _pick_parent_phone,
@@ -29,6 +28,9 @@ from app.core.class_report_send import (
 )
 
 logger = logging.getLogger(__name__)
+
+# 회차별리포트 전용 승인 템플릿 (2026-07-28 사장님 등록) — 조회코드 없이 버튼만
+EXPLORE_REPORT_TEMPLATE_CODE = "ai_day_report_003"
 
 
 def _game_base_url() -> str:
@@ -76,7 +78,7 @@ def send_unit_report(db: Session, unit_id: int) -> dict:
     from datetime import date as _date
     token = row.report_token or _make_token(db)
     mem = f"{row.student_name}수강생" if row.student_name else "수강생"
-    # 승인 템플릿(ai_day_report_002) 문구 그대로 — 변수만 나만의 미션 맥락으로 채움
+    # 승인 템플릿(ai_day_report_003) 문구 그대로 — 조회코드 줄 없음, AI 분석은 버튼 링크에서
     activite = f"{row.journey_title} {row.seq}차시" if row.journey_title else f"{row.seq}차시"
     message = (
         f"{_format_kdate(_date.today())} {mem}의\n"
@@ -84,8 +86,7 @@ def send_unit_report(db: Session, unit_id: int) -> dict:
         f"{mem}은 {activite}의\n"
         f"수업 활동을 진행했습니다.\n\n"
         f"예정된 다음 수업일은\n"
-        f"미정입니다.\n\n"
-        f"▶ 조회코드: {token}"
+        f"미정입니다."
     )
     button_url = f"{_game_base_url()}/parent/mission-report?t={token}"
 
@@ -120,12 +121,13 @@ def send_unit_report(db: Session, unit_id: int) -> dict:
         provider = "surem_v2"
         success, msg_id, error = _surem_send_v2(
             effective_phone, message, access_token=v2_token, sender_key=v2_sender,
-            button_url=button_url)
+            button_url=button_url, template_code=EXPLORE_REPORT_TEMPLATE_CODE)
     elif use_v1:
         provider = "surem"
         success, msg_id, error = _surem_send_v1(
             effective_phone, message, usercode=usercode, deptcode=deptcode,
-            yellowid_key=yellowid, button_url=button_url)
+            yellowid_key=yellowid, button_url=button_url,
+            template_code=EXPLORE_REPORT_TEMPLATE_CODE)
     else:
         provider, success, msg_id, error = "mock", True, f"mock-{datetime.now(timezone.utc).timestamp():.0f}", None
 

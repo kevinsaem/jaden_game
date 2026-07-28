@@ -182,14 +182,15 @@ _SUCCESS_CODES = {"200", "0000", "0", "00", "1000", "success", "ok"}
 
 
 def _surem_send_v2(phone: str, message: str, *, access_token: str, sender_key: str,
-                   button_url: str) -> tuple[bool, str | None, str | None]:
+                   button_url: str, template_code: str = CLASS_REPORT_TEMPLATE_CODE
+                   ) -> tuple[bool, str | None, str | None]:
     import httpx
     to = _normalize_phone_v2(phone)
     if not to:
         return False, None, "수신번호 비어있음"
     payload = {
         "bizType": "at", "senderKey": sender_key, "to": to,
-        "text": message, "templateCode": CLASS_REPORT_TEMPLATE_CODE, "reSend": "Y",
+        "text": message, "templateCode": template_code, "reSend": "Y",
         "attachment": {"button": [{
             "name": "리포트확인", "type": "WL",
             "url_mobile": button_url, "url_pc": button_url,
@@ -215,7 +216,9 @@ def _surem_send_v2(phone: str, message: str, *, access_token: str, sender_key: s
 
 
 def _surem_send_v1(phone: str, message: str, *, usercode: str, deptcode: str,
-                   yellowid_key: str, button_url: str) -> tuple[bool, str | None, str | None]:
+                   yellowid_key: str, button_url: str,
+                   template_code: str = CLASS_REPORT_TEMPLATE_CODE
+                   ) -> tuple[bool, str | None, str | None]:
     import httpx
     to = _normalize_phone_v1(phone)
     if not to:
@@ -225,7 +228,7 @@ def _surem_send_v1(phone: str, message: str, *, usercode: str, deptcode: str,
         "usercode": usercode, "deptcode": deptcode, "yellowid_key": yellowid_key,
         "messages": [{
             "type": "at", "message_id": msg_id, "to": to,
-            "template_code": CLASS_REPORT_TEMPLATE_CODE, "text": message,
+            "template_code": template_code, "text": message,
             "attachment": {"button": [{
                 "name": "리포트확인", "type": "WL",
                 "url_mobile": button_url, "url_pc": button_url,
