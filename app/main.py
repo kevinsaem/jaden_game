@@ -190,6 +190,13 @@ def build_lesson_demo_page() -> FileResponse:
                         headers={"Cache-Control": "no-cache"})
 
 
+@app.get("/lang-demo.html")
+def lang_demo_page() -> FileResponse:
+    """다국어(한/영/중/베) 학습 화면 시안 — 미공개, 사장님 검토용."""
+    return FileResponse(str(ROOT_DIR / "lang-demo.html"),
+                        headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/mission-dogfight.html")
 def mission_dogfight() -> FileResponse:
     """MISSION DOGFIGHT — 1인칭 비행 슈팅 (Plan B). 어려움 피드백 → mission-pick.html이 메인."""
