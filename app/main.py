@@ -183,6 +183,13 @@ def mini_game_demo_page() -> FileResponse:
                         headers={"Cache-Control": "no-cache"})
 
 
+@app.get("/build-lesson-demo.html")
+def build_lesson_demo_page() -> FileResponse:
+    """만들기(단계별 튜토리얼+완료체크) 교재 형식 시안 — 미공개, 사장님 검토용."""
+    return FileResponse(str(ROOT_DIR / "build-lesson-demo.html"),
+                        headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/mission-dogfight.html")
 def mission_dogfight() -> FileResponse:
     """MISSION DOGFIGHT — 1인칭 비행 슈팅 (Plan B). 어려움 피드백 → mission-pick.html이 메인."""
