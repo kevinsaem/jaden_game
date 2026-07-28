@@ -33,8 +33,10 @@ logger = logging.getLogger(__name__)
 EXPLORE_REPORT_TEMPLATE_CODE = "ai_day_report_003"
 
 
-def _game_base_url() -> str:
-    return os.environ.get("EXPLORE_REPORT_BASE_URL", "https://game.kevinsaem.com").rstrip("/")
+def _booking_base_url() -> str:
+    # 알림톡 버튼은 승인 템플릿(ai_day_report_003)에 booking 도메인으로 등록돼 있음.
+    # booking(admin) /parent/class-report/{token} 이 나만의 미션 토큰을 인식해 리포트를 보여준다.
+    return os.environ.get("PUBLIC_BASE_URL", "https://booking.kevinsaem.com").rstrip("/")
 
 
 def _make_token(db: Session) -> str:
@@ -88,7 +90,7 @@ def send_unit_report(db: Session, unit_id: int) -> dict:
         f"예정된 다음 수업일은\n"
         f"미정입니다."
     )
-    button_url = f"{_game_base_url()}/parent/mission-report?t={token}"
+    button_url = f"{_booking_base_url()}/parent/class-report/{token}"
 
     # 센터 슈어엠 키 (기존 send_class_report_for_session 와 동일 우선순위 V2>V1>mock)
     c = db.execute(text("""
