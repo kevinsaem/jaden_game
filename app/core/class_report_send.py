@@ -26,6 +26,19 @@ from sqlalchemy.orm import Session
 logger = logging.getLogger(__name__)
 
 CLASS_REPORT_TEMPLATE_CODE = "ai_day_report_002"
+
+# 경로변수 버튼(#{class_token}) 등록 템플릿 — button_set 로 보내야 완성 URL(토큰)이 그대로 나감.
+# attachment.button 으로 보내면 카카오가 템플릿 기본 URL을 써서 토큰이 빠짐 → 조회코드 화면.
+# (unified app/services/alimtalk.py 와 동일. 2026-07-28)
+_BUTTON_SET_TEMPLATES = {"ai_day_report_003", "ai_report_004", "ai_absent_003", "ai_work_001"}
+
+
+def _button_field(template_code: str, button_url: str, *, v2: bool) -> dict:
+    """템플릿에 맞는 버튼 필드 — 경로변수 템플릿은 button_set, 그 외는 attachment.button."""
+    if template_code in _BUTTON_SET_TEMPLATES:
+        return {"button_set": {"button_type": "WL", "button_name": "리포트확인", "button_url": button_url}}
+    return {"attachment": {"button": [{
+        "name": "리포트확인", "type": "WL", "url_mobile": button_url, "url_pc": button_url}]}}
 SUREM_V2_API_URL = "https://rest.surem.com/api/v1/send/alimtalk"
 SUREM_V1_API_URL = "https://api.surem.com/alimtalk/v1/json"
 _DOW = ["월", "화", "수", "목", "금", "토", "일"]
@@ -191,10 +204,7 @@ def _surem_send_v2(phone: str, message: str, *, access_token: str, sender_key: s
     payload = {
         "bizType": "at", "senderKey": sender_key, "to": to,
         "text": message, "templateCode": template_code, "reSend": "Y",
-        "attachment": {"button": [{
-            "name": "리포트확인", "type": "WL",
-            "url_mobile": button_url, "url_pc": button_url,
-        }]},
+        **_button_field(template_code, button_url, v2=True),
     }
     try:
         resp = httpx.post(SUREM_V2_API_URL, json=payload, timeout=10.0, headers={
@@ -229,10 +239,7 @@ def _surem_send_v1(phone: str, message: str, *, usercode: str, deptcode: str,
         "messages": [{
             "type": "at", "message_id": msg_id, "to": to,
             "template_code": template_code, "text": message,
-            "attachment": {"button": [{
-                "name": "리포트확인", "type": "WL",
-                "url_mobile": button_url, "url_pc": button_url,
-            }]},
+            **_button_field(template_code, button_url, v2=False),
         }],
     }
     try:
