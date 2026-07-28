@@ -1,15 +1,21 @@
 # 전달 문서 — 센터관리자용 "지식 탐험(나만의 미션)" 진행 관리 기능
 
-> **작성일:** 2026-07-27
+> **작성일:** 2026-07-27 · **개정:** 2026-07-28 (만들기 모드·다국어·학습 시간 반영)
 > **대상 독자:** 센터관리자(booking/admin) 시스템 개발 담당
 > **목적:** 게임 사이트(game.kevinsaem.com)의 "지식 탐험 = 나만의 미션" 학습 진행 상황을
 > 센터관리자가 **모니터링하고 관리**할 수 있는 기능을 만들기 위한 사양 전달.
+>
+> **⚠️ 2026-07-28 개정 핵심 (꼭 읽을 것):**
+> 1. 미션에 **두 형식**이 생겼다 — `learn`(개념+문제) / `build`(만들기, 단계별 따라 만들기). → 3-4, 3-5b절
+> 2. **만들기(build) 미션에서는 `response.is_correct=true`가 "정답"이 아니라 "그 단계 완료 체크"다.** 정답률 계산에서 반드시 구분. → 3-3, 5-2절
+> 3. 미션 **콘텐츠 언어**가 한국어만이 아니다 — `journey.language`(ko/en/zh/vi). → 3-1절
 
 ---
 
 ## 0. 30초 요약 (관리자/기획자용)
 
-- 학생들이 게임 사이트에서 **AI가 만들어주는 맞춤 학습 미션**(초5~6 수학 등)을 진행 중이다.
+- 학생들이 게임 사이트에서 **AI가 만들어주는 맞춤 학습 미션**을 진행 중이다. 대상은 **초1~고3 전 연령**,
+  형식은 **개념 학습(설명+문제)** 과 **만들기(단계별 따라 만들기)** 두 가지, 언어는 **한/영/중/베** 선택 가능.
 - 이 학습 데이터는 booking/admin과 **같은 PostgreSQL DB**에 이미 쌓이고 있다 (`student_game_explore_*` 3개 테이블).
 - 센터관리자 화면에서 필요한 것 두 가지:
   1. **보기(모니터링)** — 우리 센터 학생별로 어떤 미션을, 어디까지, 얼마나 잘 하고 있는지 / 어디서 막혔는지 / AI 비용은 얼마인지.
@@ -66,7 +72,8 @@
 | `user_id` | bigint FK→`users.id` | 학생 (ON DELETE CASCADE) |
 | `title` | varchar(120) | 미션 제목 (예: "비율 마스터 작전") |
 | `subject` | varchar(30) | 과목. 현재 `custom`(자유 스크립트) 위주, `math` 등 |
-| `grade_band` | varchar(20) | 학년대 (`초5`, `초6` …) |
+| `grade_band` | varchar(20) | 학년대 (`초1`~`초6`, `중1`~`중3`, `고1`~`고3`) — 말투·난이도 자동 조정 |
+| `language` | varchar(8) | **콘텐츠 언어** `ko`\|`en`\|`zh`\|`vi` (미션 만들 때 선택, 기본 ko). 이 미션의 교재·문제·힌트가 이 언어로 쓰여 있음 |
 | `status` | varchar(20) | **`draft`·`active`·`paused`·`done`** (4절 참조) |
 | `level_estimate` | jsonb null | AI 수준 추정 `{level:1~5, summary, focus:[]}` |
 | `plan` | jsonb null | AI 미션 계획 (3-4절 구조) |
@@ -80,7 +87,7 @@
 | `id` | bigint PK | 차시 고유 번호 |
 | `journey_id` | bigint FK→journey | 소속 미션 (ON DELETE CASCADE) |
 | `seq` | int | 차시 순번 (1,2,3…). `0`=진단(레거시) |
-| `kind` | varchar(20) | `lesson`(수업) / `diagnostic`(진단, 현재 자유 흐름엔 미사용) |
+| `kind` | varchar(20) | **`lesson`**(개념+문제) / **`build`**(만들기, 단계별) / `diagnostic`(진단, 미사용). ⚠️ `build`면 content·채점 방식이 다름 (3-5b) |
 | `title` | varchar(160) | 차시 제목 |
 | `content` | jsonb | **AI 생성 교재 전문 (⚠️ 정답 포함 — 3-5절, 주의사항 9절)** |
 | `model` | varchar(40) | 사용 모델 (`claude-sonnet-5` 등) |
@@ -108,10 +115,14 @@
 | `question_answer` | text null | AI가 준 답 |
 | `created_at` | timestamptz | |
 
-> **중요:** `response` 행은 두 종류가 섞여 있다.
-> - **채점 응답**: `is_correct`가 not null, `answer` 채워짐, `question`은 null.
-> - **질문("궁금해요")**: `question`/`question_answer` 채워짐, `is_correct`는 null.
-> 쿼리할 때 `WHERE is_correct IS NOT NULL`(채점) / `WHERE question IS NOT NULL`(질문)로 구분.
+> **중요:** `response` 행은 **세 종류**가 섞여 있다. 소속 차시의 `unit.kind`로 구분해야 한다.
+> - **채점 응답** (`unit.kind='lesson'`): `is_correct` not null = 문제 정오답, `answer` 채워짐, `question` null.
+> - **질문("궁금해요")** (모든 kind): `question`/`question_answer` 채워짐, `is_correct`는 null.
+> - **⚠️ 만들기 단계 완료** (`unit.kind='build'`): `is_correct=true` + `item_index`=단계번호 = **"그 단계 완료 체크"**. 정답이 아니다!
+>   `answer='done'`. 만들기 미션에서 `is_correct`를 "정답"으로 세면 안 된다 — "완료한 단계 수"다.
+>
+> 쿼리 시: `WHERE is_correct IS NOT NULL`(채점/완료) · `WHERE question IS NOT NULL`(질문).
+> **정답률을 볼 때는 반드시 `unit.kind='lesson'`으로 좁혀라** (build는 정답 개념이 없다).
 
 ### 3-4. JSONB 상세 구조
 
@@ -119,15 +130,17 @@
 ```json
 {
   "refuse": false,
+  "mode": "learn",              // ★ "learn"(개념+문제) 또는 "build"(만들기). 미션 형식 판정 = plan->>'mode'
   "comment": "학생에게 건네는 반응 1~2문장",
   "title_suggestions": ["제목후보1","제목후보2","제목후보3"],
-  "format": "진행 방식 한 문장 (예: 설명+문제+실생활 미션)",
+  "format": "진행 방식 한 문장",
   "n_sessions": 5,
   "sessions": [ {"seq":1,"title":"차시 제목","goal":"이 차시 목표 한 줄"}, ... ],
   "_meta": {"model":"claude-sonnet-5","input_tokens":966,"output_tokens":4271,"cost_krw":18.98,"gen_ms":9900}
 }
 ```
 - 계획한 총 차시 수 = `plan->>'n_sessions'`. 진행률 계산의 분모로 사용.
+- **미션 형식** = `plan->>'mode'` (`learn`/`build`). 없으면 `learn`. (unit.kind와 일치)
 
 **`journey.level_estimate`** (수준 추정): `{"level":1~5, "summary":"한 줄 요약", "focus":["다질 개념", ...]}`
 
@@ -139,11 +152,13 @@
   "to_review": ["다시 다질 개념", ...],
   "next_direction": "다음 차시에서 할 것",
   "next_level_delta": -1,        // 난이도 조정: 내림(-1)/유지(0)/올림(1)
-  "n_correct": 3,                // 맞힌 문항 수
-  "n_items": 4                   // 총 문항 수
+  "n_correct": 3,                // lesson: 맞힌 문항 수 / build: 완료한 단계 수
+  "n_items": 4                   // lesson: 총 문항 수 / build: 총 단계 수
 }
 ```
-- **차시 정답률 = `n_correct / n_items`**. 관리자 대시보드의 핵심 지표.
+- **`lesson` 차시 정답률 = `n_correct / n_items`**. 관리자 대시보드 핵심 지표.
+- **`build` 차시는 `n_correct/n_items` = "완료율"**(정답률 아님). `strengths`/`to_review`는 build에선 비어 있음.
+- 라벨을 붙일 때 `unit.kind`로 "정답률(lesson)" vs "완료율(build)"을 구분해 표시할 것.
 
 ### 3-5. `unit.content` 구조 (문항·정답 포함)
 
@@ -179,6 +194,26 @@
 - ⚠️ `answer_index`·`answer_numeric`·`solution_expression`·`explain`은 **정답**이다. 관리자는 봐도 되지만
   학생/학부모에게 노출되는 화면에는 넣지 말 것 (9절).
 
+### 3-5b. `unit.content` — **만들기(build)** 차시 구조 (kind='build')
+
+`kind='build'`이면 content가 위(3-5)와 **완전히 다르다.** `blocks`/`items`가 없고 `steps`가 있다:
+```json
+{
+  "title": "차시 제목",
+  "intro": "시작 인사",
+  "steps": [
+    {"title":"단계 제목","desc":"설명","code":"따라 칠 코드","lang":"python","success":"이렇게 되면 성공"},
+    ...
+  ],
+  "full_code": "완성 코드 전체",
+  "closing": "마무리"
+}
+```
+- **정답·채점 없음.** 학생은 단계를 따라 만들고 "완료했어요"를 체크한다.
+- **완료한 단계** = `response`에 `item_index`=단계번호, `is_correct=true`, `answer='done'` 행이 있음.
+- 진행률 = 완료 단계 수 / `jsonb_array_length(content->'steps')`.
+- `code`는 교재이므로 정답 취급 안 함(노출 OK). raw HTML은 없음(구조화 데이터만).
+
 ### 3-6. 관계도
 ```
 users (공유) ─1:N─ student_game_explore_journey ─1:N─ student_game_explore_unit ─1:N─ student_game_explore_response
@@ -213,10 +248,11 @@ users (공유) ─1:N─ student_game_explore_journey ─1:N─ student_game_exp
 - 누적 AI 원가(원)
 
 ### 5-2. 학생 상세 — 미션·차시 파고들기
-- 미션 목록 (제목, 상태, 진행률, 학생이 쓴 원문 `source_script`)
-- 미션 클릭 → 차시별: 순번·제목·**정답률(n_correct/n_items)**·상태·원가·AI 분석 요약(`analysis.summary`)
-- 문항별 상세: 맞음/틀림, **사용한 힌트 단계**, 학생이 쓴 답
-- **"궁금해요" 질문 내역** — 학생이 뭘 궁금해했는지 (수업 개입에 유용)
+- 미션 목록 (제목, **형식 배지 learn/build**, **언어 배지 ko/en/zh/vi**, 상태, 진행률, 원문 `source_script`)
+- 미션 클릭 → 차시별: 순번·제목·상태·원가·AI 분석 요약(`analysis.summary`)
+  - `lesson` 차시: **정답률(n_correct/n_items)** + 문항별 정오답·힌트·학생 답
+  - `build` 차시: **완료율(완료 단계/전체 단계)** — 정답률 아님. 단계별 소요 시간으로 어디서 오래 걸렸는지 확인
+- **"궁금해요" 질문 내역** — 학생이 뭘 궁금해했는지 (수업 개입에 유용). 다국어 미션이면 질문·답도 그 언어일 수 있음
 
 ### 5-3. "개입 신호" 정의 (자동 강조용, 사장님 승인 필요)
 - **이탈**: 마지막 활동 N일(제안 7일) 경과 & 미완주 미션 존재
@@ -334,9 +370,11 @@ HAVING count(j.id) > 0
 ORDER BY last_activity DESC NULLS LAST;
 ```
 
-**(B) 한 학생의 미션 목록 (진행률 포함)**
+**(B) 한 학생의 미션 목록 (형식·언어·진행률 포함)**
 ```sql
 SELECT j.id, j.title, j.status, j.source_script,
+       coalesce(j.plan->>'mode','learn')                             AS mode,     -- learn | build
+       j.language,                                                                 -- ko|en|zh|vi
        (j.plan->>'n_sessions')::int                                   AS planned,
        count(u.*) FILTER (WHERE u.status = 'completed')               AS completed,
        coalesce(sum(u.cost_krw), 0)                                   AS cost_krw,
@@ -348,24 +386,26 @@ GROUP BY j.id
 ORDER BY j.id DESC;
 ```
 
-**(C) 한 미션의 차시별 정답률·분석**
+**(C) 한 미션의 차시별 결과** — lesson=정답률 / build=완료율(라벨을 kind로 구분)
 ```sql
 SELECT u.seq, u.title, u.kind, u.status,
-       (u.analysis->>'n_correct')::int AS n_correct,
-       (u.analysis->>'n_items')::int   AS n_items,
+       (u.analysis->>'n_correct')::int AS done_or_correct,   -- lesson:맞힌 수 / build:완료 단계
+       (u.analysis->>'n_items')::int   AS total,             -- lesson:문항 수 / build:단계 수
        u.analysis->>'summary'          AS ai_summary,
+       round(u.active_ms/60000.0,1)    AS minutes,
        u.cost_krw, u.created_at
 FROM student_game_explore_unit u
 WHERE u.journey_id = :journey_id
 ORDER BY u.seq;
 ```
 
-**(D) 막힌 지점 — 문항별 정오답·힌트 사용**
+**(D) 막힌 지점 — 문항별 정오답·힌트 (⚠️ lesson 차시만)**
 ```sql
 SELECT u.seq, r.item_index, r.is_correct, r.hint_level, r.answer, r.created_at
 FROM student_game_explore_response r
 JOIN student_game_explore_unit u ON u.id = r.unit_id
 WHERE u.journey_id = :journey_id
+  AND u.kind = 'lesson'          -- ★ build 제외 (build의 is_correct는 '단계 완료'라 정답 아님)
   AND r.is_correct IS NOT NULL
 ORDER BY u.seq, r.item_index;
 -- "힌트 다 쓰고도 오답" = hint_level = 3 AND is_correct = false
