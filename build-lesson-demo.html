@@ -74,8 +74,7 @@ a{color:inherit;text-decoration:none}
 .chk .box svg{width:13px;height:13px;opacity:0}
 .chk.on .box svg{opacity:1}
 
-.fullcode{display:none;background:var(--surface);border:1px solid rgba(47,169,154,.4);border-radius:14px;padding:18px 20px;margin:4px 0 16px;animation:pop .3s ease}
-.fullcode.show{display:block}
+.fullcode{background:var(--surface);border:1px solid rgba(47,169,154,.4);border-radius:14px;padding:18px 20px;margin:4px 0 16px}
 .fullcode .fc-head{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;color:var(--cyan-deep);margin-bottom:6px}
 .fullcode .fc-head svg{width:20px;height:20px}
 .fullcode .fc-desc{font-size:13.5px;color:var(--ink-low);margin:0 0 12px}
@@ -204,9 +203,8 @@ document.getElementById('totN').textContent = STEPS.length;
 function updateProgress(){
   document.getElementById('doneN').textContent = done;
   document.getElementById('fill').style.width = (done / STEPS.length * 100) + '%';
-  const allDone = done === STEPS.length;
-  document.getElementById('finish').classList.toggle('show', allDone);
-  document.getElementById('fullcode').classList.toggle('show', allDone);   // 마지막에 전체 코드 공개
+  document.getElementById('finish').classList.toggle('show', done === STEPS.length);
+  // 완성 코드는 항상 맨 아래에 표시 (숨기지 않음)
 }
 
 STEPS.forEach((s, i) => {
