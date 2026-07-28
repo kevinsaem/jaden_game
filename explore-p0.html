@@ -45,6 +45,11 @@ a{color:inherit;text-decoration:none}
 .g-top .right{display:flex;align-items:center;gap:12px}
 .p0badge{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--gold);
   border:1px solid rgba(190,131,41,.45);border-radius:4px;padding:4px 9px;background:rgba(190,131,41,.06)}
+.langtoggle{display:inline-flex;gap:3px;background:var(--bg-2);border-radius:8px;padding:3px}
+.langtoggle button{border:0;background:transparent;color:var(--ink-low);font-size:12px;font-weight:700;
+  padding:5px 9px;border-radius:6px;cursor:pointer;font-family:'Pretendard',sans-serif;transition:.12s}
+.langtoggle button.on{background:var(--surface);color:var(--cyan-deep);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.langtoggle button:disabled{opacity:.5;cursor:wait}
 
 .wrap{max-width:820px;margin:0 auto;padding:30px 22px 90px}
 .page-title{text-align:center;margin-bottom:24px}
@@ -209,6 +214,13 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
     </nav>
   </div>
   <div class="right">
+    <div class="langtoggle" x-show="phase==='unit'" x-cloak title="언어 바꾸기">
+      <template x-for="l in langList" :key="l.k">
+        <button @click="switchLang(l.k)" :class="lang===l.k ? 'on' : ''" :disabled="translating"
+          x-text="({ko:'한',en:'EN',zh:'中',vi:'VI'})[l.k]"></button>
+      </template>
+    </div>
+    <span x-show="translating" x-cloak style="font-size:11px;color:var(--cyan-deep);font-family:var(--mono)">번역 중…</span>
     <a href="/missions.html" class="gbtn" style="text-decoration:none">
       <svg><use href="#ic-back"/></svg>목록</a>
     <span class="p0badge">P0 프로토타입 · 검증용</span>
@@ -566,7 +578,7 @@ function exploreP0(){return{
   elapsed:0, _timer:null,
   speakingKey:'', micKey:'', _voice:null, _rec:null,
   unitClock:null, firstTouch:{},
-  lang:'ko', langList:LANG_LIST,
+  lang:'ko', langList:LANG_LIST, translating:false,
 
   get problemCount(){ return this.blocks.filter(b=>b.type==='problem').length; },
   get answeredCount(){ return Object.keys(this.answered).length; },
@@ -780,18 +792,25 @@ function exploreP0(){return{
     this.inputVal={}; this.textVal={};
     this.unitClock = this._mkClock(); this.firstTouch = {};   // 차시 시간 측정 시작
     this._lastStepTs = 0;
-    const c = u.content; let p = 0; const bs = [];
-    if(u.kind==='build'){
-      // 만들기 차시 — 단계 렌더
+    this.doneSteps = {};
+    this._applyContent(u.content, u.kind, u.done_steps || []);
+    this.phase = 'unit';
+    window.scrollTo(0,0);
+  },
+
+  // 화면에 차시 내용(블록/단계)을 그린다 — setUnit(초기)·switchLang(번역) 공용
+  _applyContent(c, kind, doneSteps){
+    if(kind==='build'){
       this.steps = c.steps || [];
       this.fullCode = c.full_code || '';
       this.buildIntro = c.intro || '';
       this.unitClosing = c.closing || '';
-      this.doneSteps = {};
-      for(const i of (u.done_steps || [])) this.doneSteps[i] = true;
+      this.blocks = [];
+      if(doneSteps){ this.doneSteps = {}; for(const i of doneSteps) this.doneSteps[i] = true; }
     }else{
       this.steps = []; this.fullCode = ''; this.buildIntro = '';
-      if(u.kind==='diagnostic'){
+      const bs = []; let p = 0;
+      if(kind==='diagnostic'){
         if(c.intro) bs.push({type:'say', text:c.intro});
         for(const it of (c.items||[])) bs.push({type:'problem', item:it, pIdx:p++});
         this.unitClosing = '';
@@ -802,10 +821,26 @@ function exploreP0(){return{
         }
         this.unitClosing = c.closing || '';
       }
+      this.blocks = bs;
     }
-    this.blocks = bs;
-    this.phase = 'unit';
-    window.scrollTo(0,0);
+  },
+
+  // 차시 중 언어 전환 — 그 자리에서 번역(처음만 AI, 이후 캐시). 풀이 상태는 유지.
+  async switchLang(newLang){
+    if(!newLang || newLang===this.lang || !this.unit || this.translating) return;
+    this.translating = true; this.errMsg='';
+    if('speechSynthesis' in window) window.speechSynthesis.cancel();
+    this.speakingKey='';
+    try{
+      const r = await this.api(`/api/explore/units/${this.unit.id}/translate`,
+        {method:'POST', body:{language:newLang}});
+      this.lang = newLang;
+      this._applyContent(r.content, this.unit.kind, this.unit.kind==='build' ? (r.done_steps||[]) : null);
+      // 표시된 힌트·해설은 이전 언어 → 지우고 다시 누르면 새 언어로
+      this.hints={}; this.visuals={}; this.explains={}; this.askAns={};
+      this.refreshTotals();
+    }catch(e){ this.errMsg = e.message; }
+    finally{ this.translating = false; }
   },
 
   async makePlan(){
@@ -849,7 +884,7 @@ function exploreP0(){return{
     this.answered[pIdx] = ci;
     try{
       const r = await this.api(`/api/explore/units/${this.unit.id}/answer`, {
-        method:'POST', body:{ item_index:pIdx, choice_index:ci, hint_level:this.hintLv[pIdx]||0, elapsed_ms:this._elapsed(pIdx) },
+        method:'POST', body:{ item_index:pIdx, choice_index:ci, hint_level:this.hintLv[pIdx]||0, elapsed_ms:this._elapsed(pIdx), lang:this.lang },
       });
       this.explains[pIdx] = (r.correct ? '정답! ' : '아쉽다! ') + (r.explain||'');
       this._answerKey[pIdx] = r.answer_index;
@@ -862,7 +897,7 @@ function exploreP0(){return{
     this.gradeBusy = true;
     try{
       const r = await this.api(`/api/explore/units/${this.unit.id}/answer`, {
-        method:'POST', body:{ item_index:pIdx, value:v, hint_level:this.hintLv[pIdx]||0, elapsed_ms:this._elapsed(pIdx) },
+        method:'POST', body:{ item_index:pIdx, value:v, hint_level:this.hintLv[pIdx]||0, elapsed_ms:this._elapsed(pIdx), lang:this.lang },
       });
       this.answered[pIdx] = v;
       this.explains[pIdx] = (r.correct ? '정답! ' : `아쉽다! 정답은 ${r.answer_value}. `) + (r.explain||'');
@@ -876,7 +911,7 @@ function exploreP0(){return{
     this.gradeBusy = true;
     try{
       const r = await this.api(`/api/explore/units/${this.unit.id}/answer`, {
-        method:'POST', body:{ item_index:pIdx, text:t, hint_level:this.hintLv[pIdx]||0, elapsed_ms:this._elapsed(pIdx) },
+        method:'POST', body:{ item_index:pIdx, text:t, hint_level:this.hintLv[pIdx]||0, elapsed_ms:this._elapsed(pIdx), lang:this.lang },
       });
       this.answered[pIdx] = t;
       const tag = r.verdict==='pass' ? '통과! ' : (r.verdict==='partial' ? '거의 다 왔어! ' : '다시 생각해보자. ');
@@ -899,7 +934,7 @@ function exploreP0(){return{
     this.touch(pIdx);
     const next = (this.hintLv[pIdx]||0) + 1;
     try{
-      const r = await this.api(`/api/explore/units/${this.unit.id}/hint?item_index=${pIdx}&level=${next}`);
+      const r = await this.api(`/api/explore/units/${this.unit.id}/hint?item_index=${pIdx}&level=${next}&lang=${this.lang}`);
       this.hintLv[pIdx] = next;
       this.hints[pIdx] = `힌트 ${r.level}: ${r.hint}`;
       if(r.visual) this.visuals[pIdx] = r.visual;
@@ -912,7 +947,7 @@ function exploreP0(){return{
     this.askBusy = true;
     try{
       const r = await this.api(`/api/explore/units/${this.unit.id}/ask`, {
-        method:'POST', body:{ item_index:pIdx, question:q },
+        method:'POST', body:{ item_index:pIdx, question:q, lang:this.lang },
       });
       this.askAns[pIdx] = r.answer;
       this.askText[pIdx] = '';

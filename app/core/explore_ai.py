@@ -573,6 +573,85 @@ def generate_build_unit(name: str, grade_band: str, topic: str, seq: int,
     return data, meta
 
 
+def _merge_translation(orig: dict, trans: dict, kind: str) -> dict:
+    """번역 결과에서 '사람이 읽는 텍스트'만 취하고, 정답·수학·코드·구조는 원본 유지.
+
+    AI가 구조를 흐트러뜨려도 정답·계산식·코드가 절대 바뀌지 않게 보장한다.
+    """
+    def txt(t, o):
+        return t if isinstance(t, str) and t.strip() else o
+
+    if kind == "build":
+        res = dict(orig)
+        res["title"] = txt(trans.get("title"), orig.get("title"))
+        res["intro"] = txt(trans.get("intro"), orig.get("intro"))
+        res["closing"] = txt(trans.get("closing"), orig.get("closing"))
+        osteps, tsteps = orig.get("steps", []), trans.get("steps", [])
+        steps = []
+        for i, s in enumerate(osteps):
+            t = tsteps[i] if i < len(tsteps) and isinstance(tsteps[i], dict) else {}
+            steps.append({**s,                     # code·lang 원본 유지
+                          "title": txt(t.get("title"), s.get("title")),
+                          "desc": txt(t.get("desc"), s.get("desc")),
+                          "success": txt(t.get("success"), s.get("success"))})
+        res["steps"] = steps                       # full_code 원본 유지 (코드 번역 X)
+        return res
+
+    def merge_item(oi, ti):
+        ti = ti or {}
+        r = dict(oi)                               # answer_*·solution_expression·kind·visual_hint 유지
+        r["q"] = txt(ti.get("q"), oi.get("q"))
+        r["concept"] = txt(ti.get("concept"), oi.get("concept"))
+        r["explain"] = txt(ti.get("explain"), oi.get("explain"))
+        for key in ("choices", "hints", "expected_points"):
+            ov = oi.get(key)
+            if isinstance(ov, list):
+                tv = ti.get(key)
+                if isinstance(tv, list) and len(tv) == len(ov):
+                    r[key] = [txt(tv[i], ov[i]) for i in range(len(ov))]
+                else:
+                    r[key] = ov
+        return r
+
+    res = dict(orig)
+    res["title"] = txt(trans.get("title"), orig.get("title"))
+    if "intro" in orig:
+        res["intro"] = txt(trans.get("intro"), orig.get("intro"))
+    if "closing" in orig:
+        res["closing"] = txt(trans.get("closing"), orig.get("closing"))
+    if kind == "diagnostic":
+        oitems, titems = orig.get("items", []), trans.get("items", [])
+        res["items"] = [merge_item(oitems[i], titems[i] if i < len(titems) else {})
+                        for i in range(len(oitems))]
+    else:
+        oblocks, tblocks = orig.get("blocks", []), trans.get("blocks", [])
+        blocks = []
+        for i, b in enumerate(oblocks):
+            tb = tblocks[i] if i < len(tblocks) and isinstance(tblocks[i], dict) else {}
+            if b.get("type") == "say":
+                blocks.append({**b, "text": txt(tb.get("text"), b.get("text"))})
+            else:
+                blocks.append({**b, "item": merge_item(b.get("item", {}), tb.get("item", {}))})
+        res["blocks"] = blocks
+    return res
+
+
+def translate_content(content: dict, kind: str, language: str) -> tuple[dict, dict]:
+    """차시 내용을 다른 언어로 번역 (Haiku). 텍스트만 — 정답·수학·코드는 그대로."""
+    nm = _LANGS.get(language, _LANGS["ko"])["name"]
+    prompt = f"""아래는 학습 교재 JSON이야. 사람이 읽는 '텍스트'만 {nm}(으)로 번역해줘.
+규칙:
+- JSON 구조·키·배열 길이를 그대로 유지
+- 숫자·수학 기호·코드(code/full_code)·answer_index·answer_numeric·solution_expression·lang·boolean 값은 절대 바꾸지 마
+- 번역 대상: title, intro, text, q, choices(각 항목), concept, hints(각 항목), explain, expected_points, success, desc, closing
+- 설명 없이 번역된 JSON 하나만 출력
+
+원본 JSON:
+{json.dumps(content, ensure_ascii=False)}"""
+    data, meta = _call(FAST_MODEL, prompt, max_tokens=8000, language=language)
+    return _merge_translation(content, data, kind), meta
+
+
 def analyze_unit(name: str, grade_band: str, topic: str,
                  responses_summary: str, language: str = "ko") -> tuple[dict, dict]:
     """차시 응답 → 분석 + 다음 방향 (Haiku)."""

@@ -422,6 +422,29 @@ def test_language_selection(client, reviewer):
     assert client.get(f"/api/explore/journey/{jid2}").json()["language"] == "ko"
 
 
+def test_translate_unit(client, reviewer, monkeypatch):
+    import copy
+    jid = _start_mission(client, "비와 비율 복습하고 싶어요", "비율 미션")
+    uid = client.get(f"/api/explore/journey/{jid}").json()["current_unit"]["id"]
+
+    def fake_tr(content, kind, language):
+        c = copy.deepcopy(content)
+        c["title"] = "EN:" + str(c.get("title"))
+        return c, dict(_META_H)
+    monkeypatch.setattr(explore_ai, "translate_content", fake_tr)
+
+    r = client.post(f"/api/explore/units/{uid}/translate", json={"language": "en"})
+    assert r.status_code == 200 and r.json()["language"] == "en"
+    assert r.json()["content"]["title"].startswith("EN:")
+    assert r.json()["cost_krw"] > 0
+    # 두 번째 = 캐시 (비용 0, 같은 결과)
+    r2 = client.post(f"/api/explore/units/{uid}/translate", json={"language": "en"}).json()
+    assert r2["cost_krw"] == 0 and r2["content"]["title"].startswith("EN:")
+    # 원본 언어(ko) = 번역 안 함, 비용 0
+    r3 = client.post(f"/api/explore/units/{uid}/translate", json={"language": "ko"}).json()
+    assert r3["cost_krw"] == 0 and not r3["content"]["title"].startswith("EN:")
+
+
 def test_pause_resume(client, reviewer):
     jid = _start_mission(client, "주제 배우기", "미션")
     assert client.post(f"/api/explore/journey/{jid}/pause").json()["status"] == "paused"

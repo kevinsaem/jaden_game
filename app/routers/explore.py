@@ -42,6 +42,7 @@ def _require_p0_access(user: User = Depends(get_current_user)) -> User:
 
 _DAILY_GEN_CAP = 12   # 사용자당 하루 AI 생성(계획+차시) 최대 횟수 — P0 안전핀
 _ACTIVE_LIMIT = 3     # 동시 진행(active) 미션 최대 개수 — P0 임시 제한
+_LANGS = ("ko", "en", "zh", "vi")   # 콘텐츠 언어 (미션 만들 때 선택 / 차시 중 번역)
 
 
 def _count_active(db: Session, user_id: int) -> int:
@@ -102,24 +103,18 @@ def _strip_item(item: dict) -> dict:
     }
 
 
-def _client_content(unit: StudentGameExploreUnit) -> dict:
-    c = unit.content
-    if unit.kind == "build":
-        # 만들기 차시 — 코드는 교재 자체라 그대로 전달 (숨길 정답 없음)
+def _strip_content(kind: str, c: dict) -> dict:
+    """content(dict) → 클라이언트용 (정답 제거). 원본/번역본 모두에 사용."""
+    if kind == "build":
         return {
             "kind": "build",
-            "title": c.get("title"),
-            "intro": c.get("intro"),
-            "steps": c.get("steps", []),
-            "full_code": c.get("full_code", ""),
+            "title": c.get("title"), "intro": c.get("intro"),
+            "steps": c.get("steps", []), "full_code": c.get("full_code", ""),
             "closing": c.get("closing"),
         }
-    if unit.kind == "diagnostic":
-        return {
-            "title": c.get("title"),
-            "intro": c.get("intro"),
-            "items": [_strip_item(i) for i in c.get("items", [])],
-        }
+    if kind == "diagnostic":
+        return {"title": c.get("title"), "intro": c.get("intro"),
+                "items": [_strip_item(i) for i in c.get("items", [])]}
     blocks = []
     for b in c.get("blocks", []):
         if b.get("type") == "say":
@@ -127,6 +122,24 @@ def _client_content(unit: StudentGameExploreUnit) -> dict:
         else:
             blocks.append({"type": "problem", "item": _strip_item(b.get("item", {}))})
     return {"title": c.get("title"), "blocks": blocks, "closing": c.get("closing")}
+
+
+def _base_content(unit: StudentGameExploreUnit) -> dict:
+    """번역 캐시(_translations)를 뺀 원본 언어 content."""
+    return {k: v for k, v in (unit.content or {}).items() if k != "_translations"}
+
+
+def _content_for_lang(unit: StudentGameExploreUnit, lang: Optional[str]) -> dict:
+    """뷰 언어에 맞는 content — 번역 캐시 있으면 그것, 없으면 원본."""
+    if lang:
+        tr = (unit.content or {}).get("_translations") or {}
+        if lang in tr:
+            return tr[lang]
+    return _base_content(unit)
+
+
+def _client_content(unit: StudentGameExploreUnit) -> dict:
+    return _strip_content(unit.kind, _base_content(unit))
 
 
 def _journey_mode(j: StudentGameExploreJourney) -> str:
@@ -162,12 +175,20 @@ def _current_unit_payload(db: Session, unit: StudentGameExploreUnit) -> dict:
     return payload
 
 
+def _items_of(kind: str, content: dict) -> list[dict]:
+    if kind == "diagnostic":
+        return list(content.get("items", []))
+    return [b["item"] for b in content.get("blocks", []) if b.get("type") == "problem"]
+
+
 def _unit_items(unit: StudentGameExploreUnit) -> list[dict]:
-    """유닛의 문항 리스트 (순서 = item_index)."""
-    c = unit.content
-    if unit.kind == "diagnostic":
-        return list(c.get("items", []))
-    return [b["item"] for b in c.get("blocks", []) if b.get("type") == "problem"]
+    """유닛의 문항 리스트 (원본 언어, 순서 = item_index) — 채점은 항상 이걸로."""
+    return _items_of(unit.kind, _base_content(unit))
+
+
+def _unit_items_lang(unit: StudentGameExploreUnit, lang: Optional[str]) -> list[dict]:
+    """뷰 언어 문항 리스트 (표시용 텍스트 — 힌트·해설). 정답은 원본과 동일."""
+    return _items_of(unit.kind, _content_for_lang(unit, lang))
 
 
 def _unit_meta(unit: StudentGameExploreUnit) -> dict:
@@ -206,6 +227,16 @@ class AnswerRequest(BaseModel):
     text: Optional[str] = Field(None, max_length=600)        # kind=explain (서술)
     hint_level: int = Field(0, ge=0, le=3)
     elapsed_ms: Optional[int] = Field(None, ge=0, le=3_600_000)   # 그 문항 활동 시간(ms)
+    lang: Optional[str] = None                               # 현재 보고 있는 언어(해설·피드백 언어)
+
+
+class TranslateRequest(BaseModel):
+    language: str = Field("ko")
+
+    @field_validator("language")
+    @classmethod
+    def _lang_ok(cls, v: str) -> str:
+        return v if v in _LANGS else "ko"
 
 
 class CompleteRequest(BaseModel):
@@ -221,6 +252,7 @@ class StepRequest(BaseModel):
 class AskRequest(BaseModel):
     item_index: int = Field(0, ge=0, le=50)
     question: str = Field(..., min_length=2, max_length=300)
+    lang: Optional[str] = None   # 보고 있는 언어(답변 언어)
 
 
 # ── 엔드포인트 ──────────────────────────────────────────
@@ -314,9 +346,6 @@ def list_journeys(
             "items_solved": int(items_solved),
         },
     }
-
-
-_LANGS = ("ko", "en", "zh", "vi")   # 콘텐츠 언어 (미션 만들 때 선택)
 
 
 class PlanRequest(BaseModel):
@@ -462,12 +491,18 @@ def answer_item(
     db: Session = Depends(get_db),
     user: User = Depends(_require_p0_access),
 ) -> dict:
-    """문항 채점 — 서버 저장 정답과 대조. 채점 후 해설·정답 공개."""
+    """문항 채점 — 서버 저장 정답과 대조. 채점 후 해설·정답 공개.
+
+    채점은 항상 원본 언어 문항(정답 동일)으로, 해설·피드백은 보고 있는 언어(payload.lang)로.
+    """
     unit, j = _get_unit_for_user(db, unit_id, user)
-    items = _unit_items(unit)
+    view_lang = payload.lang or j.language
+    items = _unit_items(unit)                          # 채점용 (원본, 정답 동일)
+    view_items = _unit_items_lang(unit, view_lang)     # 표시용 해설
     if payload.item_index >= len(items):
         raise HTTPException(status_code=400, detail="문항 번호가 맞지 않아요")
     item = items[payload.item_index]
+    view_item = view_items[payload.item_index] if payload.item_index < len(view_items) else item
     kind = item.get("kind") or "choice"
 
     feedback = None
@@ -494,8 +529,8 @@ def answer_item(
             raise HTTPException(status_code=400, detail="답을 적어주세요")
         try:
             judged, meta = explore_ai.judge_answer(
-                _display_name(user), j.grade_band, str(item.get("q") or ""),
-                list(item.get("expected_points") or []), text, language=j.language,
+                _display_name(user), j.grade_band, str(view_item.get("q") or item.get("q") or ""),
+                list(item.get("expected_points") or []), text, language=view_lang,
             )
         except ExploreAiError as e:
             raise HTTPException(status_code=502, detail=f"판정 실패: {e}")
@@ -520,7 +555,7 @@ def answer_item(
         "feedback": feedback,
         "answer_index": answer_index,
         "answer_value": answer_value,
-        "explain": item.get("explain"),
+        "explain": view_item.get("explain") or item.get("explain"),
     }
 
 
@@ -529,21 +564,56 @@ def get_hint(
     unit_id: int,
     item_index: int,
     level: int,
+    lang: Optional[str] = None,
     db: Session = Depends(get_db),
     user: User = Depends(_require_p0_access),
 ) -> dict:
-    """힌트 3단계 — 사전 생성된 힌트 반환 (AI 호출 없음 = 비용 0)."""
+    """힌트 3단계 — 사전 생성된 힌트 반환 (AI 호출 없음 = 비용 0). lang이면 그 언어 힌트."""
     unit, _ = _get_unit_for_user(db, unit_id, user)
-    items = _unit_items(unit)
+    items = _unit_items_lang(unit, lang)
     if item_index >= len(items):
         raise HTTPException(status_code=400, detail="문항 번호가 맞지 않아요")
     hints = items[item_index].get("hints") or []
     if not (1 <= level <= len(hints)):
         raise HTTPException(status_code=400, detail="힌트 단계가 맞지 않아요")
-    # 시각 힌트(그림·애니메이션)는 2단계부터 함께 제공
+    # 시각 힌트(그림·애니메이션)는 2단계부터 함께 제공 (숫자라 언어 무관)
     visual = items[item_index].get("visual_hint") if level >= 2 else None
     return {"level": level, "hint": hints[level - 1], "max": len(hints),
             "visual": visual}
+
+
+@router.post("/units/{unit_id}/translate")
+def translate_unit(
+    unit_id: int,
+    payload: TranslateRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_p0_access),
+) -> dict:
+    """차시 내용을 다른 언어로 번역해 반환 (처음만 AI, 이후 캐싱=무료). 정답·코드는 그대로."""
+    unit, j = _get_unit_for_user(db, unit_id, user)
+    lang = payload.language
+    base_lang = j.language or "ko"
+    if lang == base_lang:   # 원본 언어 → 번역 불필요
+        return {"language": lang, "content": _client_content(unit), "cost_krw": 0,
+                "done_steps": (_build_done_steps(db, unit.id) if unit.kind == "build" else None)}
+
+    tr = (unit.content or {}).get("_translations") or {}
+    if lang not in tr:      # 캐시 없으면 번역 (Haiku)
+        try:
+            translated, meta = explore_ai.translate_content(_base_content(unit), unit.kind, lang)
+        except ExploreAiError as e:
+            raise HTTPException(status_code=502, detail=f"번역 실패: {e}")
+        unit.content = {**unit.content, "_translations": {**tr, lang: translated}}
+        unit.input_tokens += meta["input_tokens"]
+        unit.output_tokens += meta["output_tokens"]
+        unit.cost_krw = float(unit.cost_krw or 0) + meta["cost_krw"]
+        db.commit()
+        cost = meta["cost_krw"]
+    else:
+        cost = 0
+    content = _strip_content(unit.kind, _content_for_lang(unit, lang))
+    return {"language": lang, "content": content, "cost_krw": cost,
+            "done_steps": (_build_done_steps(db, unit.id) if unit.kind == "build" else None)}
 
 
 @router.post("/units/{unit_id}/ask")
@@ -555,12 +625,13 @@ def ask_question(
 ) -> dict:
     """궁금해 버튼 — Haiku 즉답 + 기록."""
     unit, j = _get_unit_for_user(db, unit_id, user)
-    items = _unit_items(unit)
+    view_lang = payload.lang or j.language
+    items = _unit_items_lang(unit, view_lang)
     ctx = items[payload.item_index].get("concept") if payload.item_index < len(items) else j.title
     try:
         ans, meta = explore_ai.answer_question(
             _display_name(user), j.grade_band, str(ctx or j.title), payload.question,
-            language=j.language,
+            language=view_lang,
         )
     except ExploreAiError as e:
         raise HTTPException(status_code=502, detail=f"AI 응답 실패: {e}")

@@ -2213,12 +2213,19 @@ function lobby(){return{
     return out;
   },
 
-  // 회차 시작시각(HH:MM) 기준으로 준비→미션→리포트 시간표 생성 (하루 N회 수업 회차별 분리용)
-  scheduleForSession(startTimeStr, missions){
+  // 회차 시작시각 기준으로 준비→미션→리포트 시간표 생성 (하루 N회 수업 회차별 분리용)
+  // 기준 시각 — 1순위: 실제 시작 시각(actualStartAtIso), 2순위: 회차 예약 start_time.
+  // 단일회차 missionSchedule과 동일 규칙 (사장님 결정 2026-06-17: 예약이 아니라 실제 등록 시각 기준).
+  scheduleForSession(startTimeStr, missions, actualStartAtIso){
     const out = [];
     const parseHM = (s)=>{ if(!s||typeof s!=='string')return null; const m=s.match(/^(\d{1,2}):(\d{2})/); return m? parseInt(m[1],10)*60+parseInt(m[2],10):null; };
     const fmtHM = (mins)=>{ const h=Math.floor((((mins%1440)+1440)%1440)/60); const mm=((mins%60)+60)%60; return String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0'); };
-    let startMin = parseHM(startTimeStr);
+    let startMin = null;
+    if (actualStartAtIso){
+      const d = new Date(actualStartAtIso);
+      if (!isNaN(d.getTime())) startMin = d.getHours()*60 + d.getMinutes();
+    }
+    if (startMin == null) startMin = parseHM(startTimeStr);
     const hasSchedule = (startMin != null);
     if (hasSchedule){
       const s=startMin, e=startMin+this.PREP_MIN;
@@ -2241,12 +2248,20 @@ function lobby(){return{
   get missionGroups(){
     const multi = (this.todaySessions||[]).length > 1 && this.sessionPlans.length > 0;
     if (multi){
-      return this.sessionPlans.map((p, i) => ({
-        key: 'sess:'+p.session.session_id,
-        header: `${i+1}회차 · ${p.session.start_time}–${p.session.end_time}`,
-        empty: !(p.missions && p.missions.length),
-        slots: (p.missions && p.missions.length) ? this.scheduleForSession(p.session.start_time, p.missions) : [],
-      }));
+      // 실제 시작 시각(actual_start_at)은 하루 1개만 기록됨 → 미션이 실린 첫 회차에만 적용,
+      // 나머지 회차는 예약 시간으로 폴백 (한 사람이 같은 날 2번 앉는 경우는 실제시각이 1개뿐이라 근사).
+      let actualUsed = false;
+      return this.sessionPlans.map((p, i) => {
+        const nonEmpty = !!(p.missions && p.missions.length);
+        let base = null;
+        if (nonEmpty && !actualUsed && this.actualStartAt){ base = this.actualStartAt; actualUsed = true; }
+        return {
+          key: 'sess:'+p.session.session_id,
+          header: `${i+1}회차 · ${p.session.start_time}–${p.session.end_time}`,
+          empty: !nonEmpty,
+          slots: nonEmpty ? this.scheduleForSession(p.session.start_time, p.missions, base) : [],
+        };
+      });
     }
     return [{ key:'single', header:null, empty:false, slots:this.missionSchedule }];
   },
