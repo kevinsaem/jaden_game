@@ -274,12 +274,51 @@ def age_tier(grade_band: str) -> str:
     return "T3"
 
 
-def _persona(grade_band: str, name: str) -> str:
-    """생성 프롬프트에 넣을 연령 맞춤 화법·어휘·예시 블록."""
+# ── 다국어 (미션 만들 때 선택) ────────────────────────────
+_LANGS = {
+    "ko": {"name": "한국어",     "native": "한국어",       "code": "ko-KR"},
+    "en": {"name": "English",   "native": "English",     "code": "en-US"},
+    "zh": {"name": "简体中文",    "native": "简体中文",     "code": "zh-CN"},
+    "vi": {"name": "Tiếng Việt", "native": "tiếng Việt",  "code": "vi-VN"},
+}
+
+# 비한국어 단계별 어조(언어 중립 — AI가 해당 언어로 그 어조를 씀)
+_TIER_REGISTER = {
+    "T1": "very short sentences, very simple words, warm and gentle, lots of encouragement",
+    "T2": "short friendly sentences, everyday words, encouraging",
+    "T3": "friendly peer-level tone, not childish, with a light sense of challenge",
+    "T4": "respectful and clear, logical explanations",
+    "T5": "concise and respectful, efficient, gets straight to the point",
+}
+
+
+def _lang_code(language: str) -> str:
+    return _LANGS.get(language, _LANGS["ko"])["code"]
+
+
+def _lang_directive(language: str) -> str:
+    """비한국어면 '이 언어로 써' 강한 지시. 한국어(기본)면 빈 문자열(기존 동작 그대로)."""
+    l = _LANGS.get(language)
+    if not l or language == "ko":
+        return ""
+    nm = l["name"]
+    return (f"\n【IMPORTANT · LANGUAGE】 Write EVERY text value in the output JSON "
+            f"(titles, explanations, questions, choices, hints, feedback, comments, step text, closings) "
+            f"in {nm}. Keep JSON keys, math symbols, numbers, and code exactly as-is. "
+            f"The student's name stays unchanged.\n")
+
+
+def _persona(grade_band: str, name: str, language: str = "ko") -> str:
+    """생성 프롬프트에 넣을 연령 맞춤 화법·어휘·예시 블록 (언어별)."""
     t = _TIER[age_tier(grade_band)]
-    return (f"말투: {t['voice'].replace('{name}', name)}\n"
-            f"문장·어휘: {t['lang']}\n"
-            f"예시 소재: {t['examples']}를(을) 활용해.")
+    if language == "ko" or language not in _LANGS:
+        return (f"말투: {t['voice'].replace('{name}', name)}\n"
+                f"문장·어휘: {t['lang']}\n"
+                f"예시 소재: {t['examples']}를(을) 활용해.")
+    nm = _LANGS[language]["name"]
+    return (f"Write all content in {nm}. Address the student by name ({name}).\n"
+            f"Tone/register: {_TIER_REGISTER[age_tier(grade_band)]}.\n"
+            f"Use relatable examples (translate the idea naturally into {nm}).")
 
 
 def _problem_spec(grade_band: str) -> str:
@@ -321,11 +360,11 @@ kind 설명:
   그림이 어울리지 않는 문항은 visual_hint를 넣지 마."""
 
 
-def propose_plan(name: str, grade_band: str, script: str) -> tuple[dict, dict]:
+def propose_plan(name: str, grade_band: str, script: str, language: str = "ko") -> tuple[dict, dict]:
     """수강생 스크립트 → 미션 계획 제안 (제목 후보·형식·차시 구성). 컨펌 전 단계."""
     prompt = f"""너는 '나만의 미션'이라는 자기주도학습 서비스의 커리큘럼 설계자야.
 학생: {name} ({grade_band})
-{_persona(grade_band, name)}
+{_persona(grade_band, name, language)}{_lang_directive(language)}
 
 학생이 배우고 싶은 것을 자기 말로 적었어:
 \"\"\"{script[:1200]}\"\"\"
@@ -362,12 +401,12 @@ def propose_plan(name: str, grade_band: str, script: str) -> tuple[dict, dict]:
     return data, meta
 
 
-def generate_diagnostic(name: str, grade_band: str, topic: str) -> tuple[dict, dict]:
+def generate_diagnostic(name: str, grade_band: str, topic: str, language: str = "ko") -> tuple[dict, dict]:
     """진단 유닛 생성 — 가벼운 5문항, 쉬움→어려움."""
     prompt = f"""너는 초등 수학 전문 교사이자 '지식 탐험'이라는 자기주도학습 교재의 저자야.
 학생: {name} ({grade_band})
 주제: {topic}
-{_persona(grade_band, name)}
+{_persona(grade_band, name, language)}{_lang_directive(language)}
 
 이 학생의 현재 수준을 파악하는 **진단 탐험**을 만들어줘. 시험처럼 무섭지 않게, 탐험 출발 전 준비운동 느낌으로.
 문항 5개: 1~2번은 선수 개념(분수·나눗셈), 3~4번은 기본, 5번은 응용. 쉬움→어려움 순서.
@@ -388,10 +427,10 @@ def generate_diagnostic(name: str, grade_band: str, topic: str) -> tuple[dict, d
 
 
 def estimate_level(name: str, grade_band: str, topic: str,
-                   diag_summary: str) -> tuple[dict, dict]:
+                   diag_summary: str, language: str = "ko") -> tuple[dict, dict]:
     """진단 응답 → 수준 추정 (Haiku)."""
     prompt = f"""초등 수학 교사로서 진단 결과를 분석해.
-학생: {name} ({grade_band}) / 주제: {topic}
+학생: {name} ({grade_band}) / 주제: {topic}{_lang_directive(language)}
 진단 결과: {diag_summary}
 
 출력(JSON만):
@@ -405,7 +444,7 @@ def estimate_level(name: str, grade_band: str, topic: str,
 
 def generate_unit(name: str, grade_band: str, topic: str, seq: int,
                   level: dict | None, prior_analysis: dict | None,
-                  plan: dict | None = None, script: str | None = None) -> tuple[dict, dict]:
+                  plan: dict | None = None, script: str | None = None, language: str = "ko") -> tuple[dict, dict]:
     """수업 유닛(차시) 생성 — 설명 블록 + 검증된 문항. plan이 있으면 그 차시 계획을 따름."""
     level_txt = json.dumps(level, ensure_ascii=False) if level else "정보 없음(표준 수준 가정)"
     prior_txt = json.dumps(prior_analysis, ensure_ascii=False) if prior_analysis else "첫 차시"
@@ -421,7 +460,7 @@ def generate_unit(name: str, grade_band: str, topic: str, seq: int,
 주제: {topic} — {seq}번째 차시{plan_txt}
 학생 수준 추정: {level_txt}
 직전 차시 분석: {prior_txt}
-{_persona(grade_band, name)}
+{_persona(grade_band, name, language)}{_lang_directive(language)}
 
 15분 분량의 차시 1개를 만들어. 구성: 설명(say) 블록과 문항(problem) 블록을 번갈아 배치.
 - say 블록: {name}의 이름을 부르며, 아는 것에서 출발해 새 개념 하나를 실생활 비유로 설명 (3~5문장)
@@ -459,7 +498,7 @@ def generate_unit(name: str, grade_band: str, topic: str, seq: int,
 
 def generate_build_unit(name: str, grade_band: str, topic: str, seq: int,
                         level: dict | None, prior_analysis: dict | None,
-                        plan: dict | None = None, script: str | None = None) -> tuple[dict, dict]:
+                        plan: dict | None = None, script: str | None = None, language: str = "ko") -> tuple[dict, dict]:
     """만들기 차시 생성 — 단계별 따라 만들기(설명+코드+성공기준) + 완성 코드 전체.
 
     문제·채점이 아니라 '따라 만들고 완료 체크'하는 튜토리얼 형식.
@@ -477,7 +516,7 @@ def generate_build_unit(name: str, grade_band: str, topic: str, seq: int,
 학생: {name} ({grade_band})
 주제: {topic} — {seq}번째 차시(만들기){plan_txt}
 직전 차시: {prior_txt}
-{_persona(grade_band, name)}
+{_persona(grade_band, name, language)}{_lang_directive(language)}
 
 이 차시에서 '{topic}'을(를) 단계별로 **따라 만드는** 교재를 만들어. 셋업부터 차례차례, 학생이 그대로 따라 하면 완성되게.
 규칙:
@@ -517,7 +556,7 @@ def generate_build_unit(name: str, grade_band: str, topic: str, seq: int,
 
 
 def analyze_unit(name: str, grade_band: str, topic: str,
-                 responses_summary: str) -> tuple[dict, dict]:
+                 responses_summary: str, language: str = "ko") -> tuple[dict, dict]:
     """차시 응답 → 분석 + 다음 방향 (Haiku)."""
     prompt = f"""초등 수학 교사로서 오늘 차시 결과를 분석해.
 학생: {name} ({grade_band}) / 주제: {topic}
@@ -535,12 +574,12 @@ def analyze_unit(name: str, grade_band: str, topic: str,
 
 
 def judge_answer(name: str, grade_band: str, question: str,
-                 expected_points: list, student_text: str) -> tuple[dict, dict]:
+                 expected_points: list, student_text: str, language: str = "ko") -> tuple[dict, dict]:
     """서술형 응답 AI 판정 (Haiku) — verdict: pass|partial|miss + 피드백."""
     pts = "\n".join(f"- {p}" for p in expected_points)
     prompt = f"""초등 교사로서 학생의 서술 답을 판정해.
 학생: {name} ({grade_band})
-{_persona(grade_band, name)}
+{_persona(grade_band, name, language)}{_lang_directive(language)}
 문제: {question}
 정답에 들어가야 할 핵심 포인트:
 {pts}
@@ -560,12 +599,12 @@ def judge_answer(name: str, grade_band: str, question: str,
 
 
 def answer_question(name: str, grade_band: str, context: str,
-                    question: str) -> tuple[str, dict]:
+                    question: str, language: str = "ko") -> tuple[str, dict]:
     """궁금해 버튼 — 즉답 (Haiku). 반환: (답변 텍스트, usage)."""
     prompt = f"""초등 수학 교사로서 학생의 질문에 답해.
 학생: {name} ({grade_band})
 지금 배우는 내용: {context}
-{_persona(grade_band, name)}
+{_persona(grade_band, name, language)}{_lang_directive(language)}
 
 질문: {question}
 

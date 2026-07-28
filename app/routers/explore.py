@@ -12,7 +12,7 @@ import json
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -144,14 +144,14 @@ def _build_done_steps(db: Session, unit_id: int) -> list[int]:
 
 
 def _gen_unit(mode: str, name: str, grade: str, title: str, seq: int,
-              level, prior, plan, script) -> tuple[dict, dict, str]:
+              level, prior, plan, script, language: str = "ko") -> tuple[dict, dict, str]:
     """모드에 맞는 차시 생성 → (content, meta, kind). build=만들기, learn=개념+문제."""
     if mode == "build":
         data, meta = explore_ai.generate_build_unit(
-            name, grade, title, seq, level, prior, plan=plan, script=script)
+            name, grade, title, seq, level, prior, plan=plan, script=script, language=language)
         return data, meta, "build"
     data, meta = explore_ai.generate_unit(
-        name, grade, title, seq, level, prior, plan=plan, script=script)
+        name, grade, title, seq, level, prior, plan=plan, script=script, language=language)
     return data, meta, "lesson"
 
 
@@ -316,9 +316,18 @@ def list_journeys(
     }
 
 
+_LANGS = ("ko", "en", "zh", "vi")   # 콘텐츠 언어 (미션 만들 때 선택)
+
+
 class PlanRequest(BaseModel):
     script: str = Field(..., min_length=5, max_length=1200)
     journey_id: Optional[int] = None   # 있으면 그 draft를 새 계획으로 교체 ("다시 쓰기")
+    language: str = Field("ko")
+
+    @field_validator("language")
+    @classmethod
+    def _lang_ok(cls, v: str) -> str:
+        return v if v in _LANGS else "ko"
 
 
 @router.post("/plan")
@@ -346,7 +355,8 @@ def make_plan(
     name = _display_name(user)
     grade = (user.grade or "초6").strip() or "초6"
     try:
-        plan, meta = explore_ai.propose_plan(name, grade, payload.script.strip())
+        plan, meta = explore_ai.propose_plan(name, grade, payload.script.strip(),
+                                             language=payload.language)
     except ExploreAiError as e:
         raise HTTPException(status_code=502, detail=f"{e}")
 
@@ -357,6 +367,7 @@ def make_plan(
         db.add(target)
     target.title = str(plan["title_suggestions"][0])[:120]
     target.grade_band = grade
+    target.language = payload.language
     target.plan = {**plan, "_meta": meta}
     target.source_script = payload.script.strip()
     db.commit()
@@ -388,7 +399,7 @@ def confirm_plan(
     try:
         data, meta, kind = _gen_unit(
             _journey_mode(j), name, j.grade_band, payload.title.strip(), 1,
-            j.level_estimate, None, j.plan, j.source_script)
+            j.level_estimate, None, j.plan, j.source_script, j.language)
     except ExploreAiError as e:
         raise HTTPException(status_code=502, detail=f"AI 생성 실패: {e}")
 
@@ -419,6 +430,7 @@ def get_journey(
         "title": j.title,
         "status": j.status,
         "grade_band": j.grade_band,
+        "language": j.language,
         "mode": _journey_mode(j),
         "plan": (j.plan if j.status == "draft" else None),
         "level_estimate": j.level_estimate,
@@ -483,7 +495,7 @@ def answer_item(
         try:
             judged, meta = explore_ai.judge_answer(
                 _display_name(user), j.grade_band, str(item.get("q") or ""),
-                list(item.get("expected_points") or []), text,
+                list(item.get("expected_points") or []), text, language=j.language,
             )
         except ExploreAiError as e:
             raise HTTPException(status_code=502, detail=f"판정 실패: {e}")
@@ -548,6 +560,7 @@ def ask_question(
     try:
         ans, meta = explore_ai.answer_question(
             _display_name(user), j.grade_band, str(ctx or j.title), payload.question,
+            language=j.language,
         )
     except ExploreAiError as e:
         raise HTTPException(status_code=502, detail=f"AI 응답 실패: {e}")
@@ -651,7 +664,7 @@ def complete_unit(
         n_items = len(items)
         try:
             if unit.kind == "diagnostic":
-                level, meta_a = explore_ai.estimate_level(name, j.grade_band, j.title, summary)
+                level, meta_a = explore_ai.estimate_level(name, j.grade_band, j.title, summary, language=j.language)
                 j.level_estimate = level
                 analysis = {
                     "summary": level.get("summary"),
@@ -660,7 +673,7 @@ def complete_unit(
                     "next_direction": "수준에 맞춘 첫 차시 시작",
                 }
             else:
-                analysis, meta_a = explore_ai.analyze_unit(name, j.grade_band, j.title, summary)
+                analysis, meta_a = explore_ai.analyze_unit(name, j.grade_band, j.title, summary, language=j.language)
                 # 난이도 조정 반영 (첫 차시면 표준 레벨 3에서 시작)
                 base = j.level_estimate or {"level": 3, "summary": "", "focus": []}
                 if analysis.get("next_level_delta") in (-1, 0, 1):
@@ -725,7 +738,7 @@ def prepare_next_unit(
     try:
         next_data, meta, kind = _gen_unit(
             _journey_mode(j), name, j.grade_band, j.title, last.seq + 1,
-            j.level_estimate, last.analysis, j.plan, j.source_script)
+            j.level_estimate, last.analysis, j.plan, j.source_script, j.language)
     except ExploreAiError as e:
         raise HTTPException(status_code=502, detail=f"AI 생성 실패: {e}")
     next_unit = _save_unit(db, j.id, last.seq + 1, kind, next_data, meta)

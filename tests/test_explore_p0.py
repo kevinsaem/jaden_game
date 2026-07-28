@@ -410,6 +410,18 @@ def test_build_mode_loop(client, reviewer, monkeypatch):
     assert pn["next_unit"]["kind"] == "build" and pn["next_unit"]["content"]["kind"] == "build"
 
 
+def test_language_selection(client, reviewer):
+    # 언어 선택 → 여정에 저장·노출
+    jid = client.post("/api/explore/plan",
+                      json={"script": "learn ratios please", "language": "en"}).json()["journey_id"]
+    d = client.post(f"/api/explore/journey/{jid}/confirm", json={"title": "Ratio Mission"}).json()
+    assert d["language"] == "en"
+    # 지원 안 하는 언어는 ko로 폴백
+    jid2 = client.post("/api/explore/plan",
+                       json={"script": "테스트 스크립트", "language": "xx"}).json()["journey_id"]
+    assert client.get(f"/api/explore/journey/{jid2}").json()["language"] == "ko"
+
+
 def test_pause_resume(client, reviewer):
     jid = _start_mission(client, "주제 배우기", "미션")
     assert client.post(f"/api/explore/journey/{jid}/pause").json()["status"] == "paused"

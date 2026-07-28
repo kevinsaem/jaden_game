@@ -237,36 +237,39 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
   <!-- 시작 화면 — 배우고 싶은 것 입력 -->
   <template x-if="phase==='intro'">
     <div class="panel" style="padding:34px 30px">
-      <h2 style="font-size:23px;text-align:center">무엇을 배우고 싶나요?</h2>
-      <p style="color:var(--ink-low);font-size:14.5px;text-align:center;max-width:38em;margin:6px auto 18px">
-        배우고 싶은 것을 자유롭게 적으면 AI가 읽고 미션 계획(제목·차시 구성)을 제안해요.
-        계획을 확인하고 시작을 누르면 1차시 교재가 만들어집니다.</p>
+      <div style="display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-bottom:18px">
+        <span style="font-family:'Teko',sans-serif;font-size:13px;letter-spacing:.2em;color:var(--ink-low);align-self:center;margin-right:4px" x-text="t('intro_lang')"></span>
+        <template x-for="l in langList" :key="l.k">
+          <button class="gbtn" :class="lang===l.k ? 'on' : ''" @click="lang=l.k" x-text="l.nm"></button>
+        </template>
+      </div>
+      <h2 style="font-size:23px;text-align:center" x-text="t('intro_q')"></h2>
+      <p style="color:var(--ink-low);font-size:14.5px;text-align:center;max-width:38em;margin:6px auto 18px"
+        x-text="t('intro_desc')"></p>
       <textarea x-model="script" maxlength="1200" rows="5"
         style="width:100%;border:1.5px solid var(--line-2);border-radius:12px;padding:14px 16px;
                font-size:15px;font-family:'Pretendard',sans-serif;resize:vertical;background:#FAFBFD;color:var(--ink-hi)"
-        placeholder="예) 6학년 1학기 수학에서 비와 비율이 헷갈려요. 복습하고 싶어요.
-예) 파이썬으로 간단한 게임 만드는 법이 궁금해요.
-예) 우주는 왜 캄캄한지 알고 싶어요."></textarea>
+        :placeholder="t('intro_ph')"></textarea>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
         <span style="font-family:var(--mono);font-size:11px;color:var(--ink-dim)" x-text="script.length + '/1200'"></span>
       </div>
       <button class="bigbtn" style="max-width:360px;margin:14px auto 0" :disabled="script.trim().length<5 || busy"
-        @click="makePlan()">미션 계획 만들기</button>
+        @click="makePlan()" x-text="t('intro_make')"></button>
     </div>
   </template>
 
   <!-- 계획 제안 — 컨펌 대기 -->
   <template x-if="phase==='plan' && plan">
     <div>
-      <div class="say"><span class="who">AI 설계자</span><span x-text="plan.comment"></span></div>
+      <div class="say"><span class="who" x-text="t('designer')"></span><span x-text="plan.comment"></span></div>
       <div class="panel">
-        <h2 style="font-size:18px">미션 제목을 골라주세요</h2>
+        <h2 style="font-size:18px" x-text="t('plan_pick')"></h2>
         <div class="choices" style="margin-bottom:16px">
           <template x-for="(t,ti) in plan.title_suggestions" :key="ti">
             <button class="choice" :class="pickedTitle===t ? 'right' : ''" @click="pickedTitle=t" x-text="t"></button>
           </template>
         </div>
-        <h2 style="font-size:18px">이렇게 만들어져요</h2>
+        <h2 style="font-size:18px" x-text="t('plan_how')"></h2>
         <div style="margin-bottom:8px">
           <span class="pill" x-show="plan.mode==='build'" x-cloak style="background:rgba(190,131,41,.08);border-color:rgba(190,131,41,.4);color:var(--gold)">만들기 · 단계별 따라 만들기</span>
           <span class="pill" x-show="plan.mode!=='build'" x-cloak>개념 학습 · 설명 + 문제</span>
@@ -286,9 +289,9 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
       </div>
       <div style="display:flex;gap:10px">
         <button class="gbtn" style="padding:14px 20px;font-size:14px" @click="retryPlan()">
-          <svg><use href="#ic-retry"/></svg>다시 쓰기</button>
+          <svg><use href="#ic-retry"/></svg><span x-text="t('replot')"></span></button>
         <button class="bigbtn" style="flex:1" :disabled="!pickedTitle || busy" @click="confirmPlan()">
-          이 계획으로 시작하기 — 1차시 만들기</button>
+          <span x-text="t('plan_start')"></span></button>
       </div>
     </div>
   </template>
@@ -317,11 +320,11 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
           <template x-if="b.type==='say'">
             <div class="say">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">
-                <span class="who" style="margin:0">교재</span>
+                <span class="who" style="margin:0" x-text="t('who')"></span>
                 <button class="gbtn" style="padding:4px 9px;flex:none" title="교재 듣기"
                   @click="speak(b.text, 'say'+bi)" :class="speakingKey===('say'+bi) ? 'on' : ''">
                   <svg><use href="#ic-speaker"/></svg>
-                  <span x-text="speakingKey===('say'+bi) ? '멈춤' : '듣기'"></span></button>
+                  <span x-text="speakingKey===('say'+bi) ? t('stop') : t('listen')"></span></button>
               </div>
               <span class="body" x-text="b.text"></span>
             </div>
@@ -333,14 +336,14 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
                 <button class="gbtn" @click="touch(b.pIdx); speak(b.item.q, 'q'+b.pIdx)"
                   :class="speakingKey===('q'+b.pIdx) ? 'on' : ''">
                   <svg><use href="#ic-speaker"/></svg>
-                  <span x-text="speakingKey===('q'+b.pIdx) ? '멈춤' : '듣기'"></span></button>
+                  <span x-text="speakingKey===('q'+b.pIdx) ? t('stop') : t('listen')"></span></button>
                 <button class="gbtn" @click="hint(b.pIdx)"
                   :disabled="answered[b.pIdx]!==undefined || (hintLv[b.pIdx]||0) >= b.item.n_hints">
                   <svg><use href="#ic-hint"/></svg>
-                  <span x-text="`힌트 ${Math.min((hintLv[b.pIdx]||0)+1, b.item.n_hints)}/${b.item.n_hints}`"></span>
+                  <span x-text="`${t('hint')} ${Math.min((hintLv[b.pIdx]||0)+1, b.item.n_hints)}/${b.item.n_hints}`"></span>
                 </button>
                 <button class="gbtn" @click="touch(b.pIdx); askOpen[b.pIdx] = !askOpen[b.pIdx]">
-                  <svg><use href="#ic-ask"/></svg>궁금해요</button>
+                  <svg><use href="#ic-ask"/></svg><span x-text="t('ask')"></span></button>
               </div>
               <div class="hintbox" x-show="hints[b.pIdx]" x-cloak>
                 <div style="display:flex;align-items:flex-start;gap:8px">
@@ -356,17 +359,17 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
               </div>
               <div x-show="askOpen[b.pIdx]" x-cloak>
                 <div class="askrow">
-                  <input type="text" maxlength="300" placeholder="궁금한 걸 말하거나 적어보세요"
+                  <input type="text" maxlength="300" :placeholder="t('ph_ask')"
                     x-model="askText[b.pIdx]" @keydown.enter="ask(b.pIdx)">
                   <button class="gbtn" @click="micAsk(b.pIdx)" title="말로 물어보기"
                     :class="micKey===('ask'+b.pIdx) ? 'micon' : ''"><svg><use href="#ic-mic"/></svg></button>
-                  <button class="gbtn" @click="ask(b.pIdx)" :disabled="askBusy">묻기</button>
+                  <button class="gbtn" @click="ask(b.pIdx)" :disabled="askBusy" x-text="t('asksend')"></button>
                 </div>
                 <div class="askans" x-show="askAns[b.pIdx]" x-cloak x-text="askAns[b.pIdx]"></div>
               </div>
               <!-- 답안 제출 — 문제·힌트·질문 다음, 맨 아래 (2026-07-27 사장님 순서) -->
               <div class="ans-zone">
-                <div class="ans-label">내 답</div>
+                <div class="ans-label" x-text="t('myans')"></div>
                 <template x-if="b.item.kind==='choice'">
                   <div class="choices">
                     <template x-for="(c, ci) in b.item.choices" :key="ci">
@@ -379,22 +382,22 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
                 </template>
                 <template x-if="b.item.kind==='input'">
                   <div class="askrow" style="margin-top:0">
-                    <input type="number" step="any" placeholder="정답 숫자를 계산해서 입력"
+                    <input type="number" step="any" :placeholder="t('ph_input')"
                       x-model="inputVal[b.pIdx]" :disabled="answered[b.pIdx]!==undefined"
                       @focus="touch(b.pIdx)" @keydown.enter="answerInput(b.pIdx)">
                     <button class="gbtn" @click="answerInput(b.pIdx)"
-                      :disabled="answered[b.pIdx]!==undefined || gradeBusy">확인</button>
+                      :disabled="answered[b.pIdx]!==undefined || gradeBusy" x-text="t('confirm')"></button>
                   </div>
                 </template>
                 <template x-if="b.item.kind==='explain'">
                   <div>
-                    <textarea rows="3" maxlength="600" placeholder="네 말로 설명해봐 — 틀려도 괜찮아!"
+                    <textarea rows="3" maxlength="600" :placeholder="t('ph_explain')"
                       x-model="textVal[b.pIdx]" :disabled="answered[b.pIdx]!==undefined" @focus="touch(b.pIdx)"
                       style="width:100%;border:1.5px solid var(--line-2);border-radius:10px;padding:11px 14px;
                              font-size:14.5px;font-family:'Pretendard',sans-serif;resize:vertical;background:#FAFBFD"></textarea>
                     <button class="gbtn" style="margin-top:8px" @click="answerText(b.pIdx)"
                       :disabled="answered[b.pIdx]!==undefined || gradeBusy"
-                      x-text="gradeBusy ? 'AI가 읽는 중…' : '제출하기'"></button>
+                      x-text="gradeBusy ? t('grading') : t('submit')"></button>
                   </div>
                 </template>
               </div>
@@ -405,23 +408,23 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
       </template>
       <div class="say" x-show="unitClosing" x-cloak>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">
-          <span class="who" style="margin:0">교재</span>
+          <span class="who" style="margin:0" x-text="t('who')"></span>
           <button class="gbtn" style="padding:4px 9px;flex:none" title="교재 듣기"
             @click="speak(unitClosing, 'closing')" :class="speakingKey==='closing' ? 'on' : ''">
             <svg><use href="#ic-speaker"/></svg>
-            <span x-text="speakingKey==='closing' ? '멈춤' : '듣기'"></span></button>
+            <span x-text="speakingKey==='closing' ? t('stop') : t('listen')"></span></button>
         </div>
         <span class="body" x-text="unitClosing"></span>
       </div>
       <button class="bigbtn" :disabled="!allAnswered || busy" @click="complete()"
-        x-text="busy ? '분석 + 다음 차시 생성 중…' : (allAnswered ? '차시 완료 — 분석 받기' : `문제를 모두 풀면 완료할 수 있어요 (${answeredCount}/${problemCount})`)"></button>
+        x-text="busy ? t('busy_analyze') : (allAnswered ? t('c_lesson') : `${t('c_lesson_wait')} (${answeredCount}/${problemCount})`)"></button>
       </div></template>
 
       <!-- 만들기 차시 -->
       <template x-if="unit.kind==='build'"><div>
         <div class="say" x-show="buildIntro" x-cloak>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">
-            <span class="who" style="margin:0">교재</span>
+            <span class="who" style="margin:0" x-text="t('who')"></span>
             <button class="gbtn" style="padding:4px 9px;flex:none" title="듣기"
               @click="speak(buildIntro, 'bintro')" :class="speakingKey==='bintro' ? 'on' : ''">
               <svg><use href="#ic-speaker"/></svg></button>
@@ -442,27 +445,27 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
             </div>
             <div class="bdesc" x-text="s.desc"></div>
             <div class="bcode">
-              <button class="bcopy" @click="copyCode(s.code, $event)">복사</button>
+              <button class="bcopy" @click="copyCode(s.code, $event)" x-text="t('copy')"></button>
               <pre x-text="s.code"></pre>
             </div>
             <div class="bsuccess" x-show="s.success" x-cloak x-text="s.success"></div>
             <button class="bchk" :class="doneSteps[si] ? 'on' : ''" @click="stepDone(si)">
               <span class="bbox"><svg><use href="#ic-check"/></svg></span>
-              <span x-text="doneSteps[si] ? '완료!' : '완료했어요'"></span></button>
+              <span x-text="doneSteps[si] ? t('stepdone_on') : t('stepdone')"></span></button>
           </div>
         </template>
 
         <div class="bfull">
-          <div class="bfull-head"><svg><use href="#ic-check"/></svg> 완성 코드 · 전체</div>
+          <div class="bfull-head"><svg><use href="#ic-check"/></svg> <span x-text="t('fullcode')"></span></div>
           <div class="bcode">
-            <button class="bcopy" @click="copyCode(fullCode, $event)">전체 복사</button>
+            <button class="bcopy" @click="copyCode(fullCode, $event)" x-text="t('copyall')"></button>
             <pre x-text="fullCode"></pre>
           </div>
         </div>
 
         <div class="say" x-show="unitClosing" x-cloak>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">
-            <span class="who" style="margin:0">교재</span>
+            <span class="who" style="margin:0" x-text="t('who')"></span>
             <button class="gbtn" style="padding:4px 9px;flex:none" title="듣기"
               @click="speak(unitClosing, 'closing')" :class="speakingKey==='closing' ? 'on' : ''">
               <svg><use href="#ic-speaker"/></svg></button>
@@ -471,7 +474,7 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
         </div>
 
         <button class="bigbtn gold" :disabled="!allStepsDone || busy" @click="complete()"
-          x-text="busy ? '완료 처리 중…' : (allStepsDone ? '이 차시 완성 — 다음 단계 →' : `단계를 모두 완료하면 넘어갈 수 있어요 (${stepDoneCount}/${steps.length})`)"></button>
+          x-text="busy ? t('busy_complete') : (allStepsDone ? t('c_build') : `${t('c_build_wait')} (${stepDoneCount}/${steps.length})`)"></button>
       </div></template>
     </div>
   </template>
@@ -480,32 +483,76 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
   <template x-if="phase==='analysis'">
     <div>
       <div class="panel analysis">
-        <h2 x-text="isDone ? '미션 완주!' : '오늘의 탐험 결과'"></h2>
-        <div class="row"><span class="k">정답</span>
+        <h2 x-text="isDone ? t('an_done') : t('an_title')"></h2>
+        <div class="row"><span class="k" x-text="t('an_correct')"></span>
           <b style="font-family:var(--mono);font-size:22px;color:var(--ink-hi)"
              x-text="`${analysis.n_correct} / ${analysis.n_items}`"></b></div>
-        <div class="row"><span class="k">정리</span><span x-text="analysis.summary"></span></div>
-        <div class="row" x-show="(analysis.strengths||[]).length"><span class="k">잘한 것</span>
+        <div class="row"><span class="k" x-text="t('an_summary')"></span><span x-text="analysis.summary"></span></div>
+        <div class="row" x-show="(analysis.strengths||[]).length"><span class="k" x-text="t('an_strength')"></span>
           <template x-for="s in analysis.strengths"><span class="pill" x-text="s"></span></template></div>
-        <div class="row" x-show="(analysis.to_review||[]).length"><span class="k">다시 다질 것</span>
+        <div class="row" x-show="(analysis.to_review||[]).length"><span class="k" x-text="t('an_review')"></span>
           <template x-for="s in analysis.to_review"><span class="pill warn" x-text="s"></span></template></div>
-        <div class="row" x-show="levelEstimate"><span class="k">수준 추정</span>
+        <div class="row" x-show="levelEstimate"><span class="k" x-text="t('an_level')"></span>
           <span x-text="levelEstimate ? `레벨 ${levelEstimate.level}/5 — ${levelEstimate.summary||''}` : ''"></span></div>
       </div>
       <div class="say" x-show="isDone" x-cloak style="text-align:center">
-        <span class="who">완주</span>계획한 차시를 모두 끝냈어요! 완주 보관함에 저장됐어요. 🎉</div>
+        <span class="who">완주</span><span x-text="t('done_msg')"></span></div>
       <div style="text-align:center;font-family:var(--mono);font-size:11.5px;margin-bottom:8px"
         x-show="!isDone" x-cloak
         :style="nextReady ? 'color:var(--cyan-deep)' : 'color:var(--ink-dim)'"
-        x-text="nextReady ? '다음 차시 준비 완료 ✓' : '다음 차시 준비 중…'"></div>
-      <button class="bigbtn gold" x-show="!isDone" @click="showNext()">다음 차시 시작 →</button>
-      <a href="/missions.html" class="bigbtn gold" x-show="isDone" x-cloak style="display:block;text-decoration:none">미션 목록으로 →</a>
+        x-text="nextReady ? t('next_ready') : t('next_prep')"></div>
+      <button class="bigbtn gold" x-show="!isDone" @click="showNext()" x-text="t('next_start')"></button>
+      <a href="/missions.html" class="bigbtn gold" x-show="isDone" x-cloak style="display:block;text-decoration:none" x-text="t('tolist')"></a>
     </div>
   </template>
 
 </div>
 
 <script>
+const LANG_CODE = { ko:'ko-KR', en:'en-US', zh:'zh-CN', vi:'vi-VN' };
+const LANG_LIST = [ {k:'ko',nm:'한국어'}, {k:'en',nm:'English'}, {k:'zh',nm:'中文'}, {k:'vi',nm:'Tiếng Việt'} ];
+const I18N = {
+  ko:{ intro_q:'무엇을 배우고 싶나요?', intro_desc:'배우고 싶은 것·만들고 싶은 것을 자유롭게 적으면 AI가 계획을 제안해요.', intro_lang:'언어',
+    intro_ph:'예) 6학년 비와 비율이 헷갈려요. 복습하고 싶어요.\n예) 파이썬으로 지뢰찾기 게임 만드는 법 알려줘.', intro_make:'미션 계획 만들기',
+    who:'교재', listen:'듣기', stop:'멈춤', hint:'힌트', ask:'궁금해요', myans:'내 답',
+    ph_input:'정답 숫자를 계산해서 입력', confirm:'확인', ph_explain:'네 말로 설명하거나 적어봐 — 틀려도 괜찮아!', submit:'제출하기', grading:'AI가 읽는 중…',
+    ph_ask:'궁금한 걸 말하거나 적어보세요', asksend:'묻기', stepdone:'완료했어요', stepdone_on:'완료!',
+    fullcode:'완성 코드 · 전체', copyall:'전체 복사', copy:'복사',
+    c_lesson:'차시 완료 — 분석 받기', c_lesson_wait:'문제를 모두 풀면 완료할 수 있어요', c_build:'이 차시 완성 — 다음 단계 →', c_build_wait:'단계를 모두 완료하면 넘어갈 수 있어요', busy_complete:'완료 처리 중…', busy_analyze:'분석 + 다음 차시 생성 중…',
+    next_prep:'다음 차시 준비 중…', next_ready:'다음 차시 준비 완료 ✓', next_start:'다음 차시 시작 →', tolist:'미션 목록으로 →',
+    an_title:'오늘의 탐험 결과', an_done:'미션 완주!', an_correct:'정답', an_summary:'정리', an_strength:'잘한 것', an_review:'다시 다질 것', an_level:'수준 추정', done_msg:'계획한 차시를 모두 끝냈어요! 완주 보관함에 저장됐어요.',
+    load_analyze:'오늘 결과를 분석하는 중…', load_prepare:'다음 차시를 준비하고 있어요', plan_pick:'미션 제목을 골라주세요', plan_how:'이렇게 만들어져요', replot:'다시 쓰기', plan_start:'이 계획으로 시작하기', designer:'AI 설계자' },
+  en:{ intro_q:'What do you want to learn?', intro_desc:'Write what you want to learn or make — the AI will propose a plan.', intro_lang:'Language',
+    intro_ph:"e.g. I keep mixing up ratios in 6th-grade math. I want to review.\ne.g. Show me how to make a Minesweeper game in Python.", intro_make:'Create mission plan',
+    who:'Lesson', listen:'Listen', stop:'Stop', hint:'Hint', ask:'Ask', myans:'My answer',
+    ph_input:'Type the number you calculated', confirm:'Check', ph_explain:'Explain or type in your own words — it\'s okay to be wrong!', submit:'Submit', grading:'AI is reading…',
+    ph_ask:'Say or type your question', asksend:'Ask', stepdone:'Done', stepdone_on:'Done!',
+    fullcode:'Full code', copyall:'Copy all', copy:'Copy',
+    c_lesson:'Finish lesson — get feedback', c_lesson_wait:'Answer all questions to finish', c_build:'Finish this lesson — next step →', c_build_wait:'Complete all steps to continue', busy_complete:'Finishing…', busy_analyze:'Analyzing + preparing next…',
+    next_prep:'Preparing next lesson…', next_ready:'Next lesson ready ✓', next_start:'Start next lesson →', tolist:'Back to missions →',
+    an_title:"Today's result", an_done:'Mission complete!', an_correct:'Correct', an_summary:'Summary', an_strength:'Did well', an_review:'To review', an_level:'Level', done_msg:'You finished every planned lesson! Saved to your completed shelf.',
+    load_analyze:'Analyzing your results…', load_prepare:'Preparing your next lesson', plan_pick:'Choose a mission title', plan_how:'How it works', replot:'Rewrite', plan_start:'Start with this plan', designer:'AI Designer' },
+  zh:{ intro_q:'你想学什么？', intro_desc:'写下你想学或想做的东西，AI 会为你提出学习计划。', intro_lang:'语言',
+    intro_ph:'例）六年级的比和比例我总是搞混，想复习。\n例）教我用 Python 做扫雷游戏。', intro_make:'生成任务计划',
+    who:'课文', listen:'朗读', stop:'停止', hint:'提示', ask:'提问', myans:'我的答案',
+    ph_input:'输入你算出的数字', confirm:'确认', ph_explain:'用自己的话说说或写下来——写错也没关系！', submit:'提交', grading:'AI 正在阅读…',
+    ph_ask:'说出或写下你的问题', asksend:'提问', stepdone:'完成了', stepdone_on:'完成！',
+    fullcode:'完整代码', copyall:'复制全部', copy:'复制',
+    c_lesson:'完成本课 — 查看反馈', c_lesson_wait:'答完所有题才能完成', c_build:'完成本课 — 下一步 →', c_build_wait:'完成所有步骤才能继续', busy_complete:'正在完成…', busy_analyze:'正在分析 + 准备下一课…',
+    next_prep:'正在准备下一课…', next_ready:'下一课已就绪 ✓', next_start:'开始下一课 →', tolist:'返回任务列表 →',
+    an_title:'今天的结果', an_done:'任务完成！', an_correct:'正确', an_summary:'总结', an_strength:'做得好', an_review:'需复习', an_level:'水平', done_msg:'你完成了所有计划的课！已保存到完成书架。',
+    load_analyze:'正在分析你的结果…', load_prepare:'正在准备你的下一课', plan_pick:'请选择任务标题', plan_how:'将这样进行', replot:'重写', plan_start:'按此计划开始', designer:'AI 设计师' },
+  vi:{ intro_q:'Em muốn học gì?', intro_desc:'Hãy viết điều em muốn học hoặc muốn làm — AI sẽ đề xuất kế hoạch.', intro_lang:'Ngôn ngữ',
+    intro_ph:'Ví dụ) Em hay nhầm tỉ lệ trong Toán lớp 6. Em muốn ôn lại.\nVí dụ) Chỉ em cách làm game Dò mìn bằng Python.', intro_make:'Tạo kế hoạch nhiệm vụ',
+    who:'Bài học', listen:'Nghe', stop:'Dừng', hint:'Gợi ý', ask:'Hỏi', myans:'Câu trả lời của em',
+    ph_input:'Nhập số em đã tính', confirm:'Kiểm tra', ph_explain:'Giải thích hoặc viết bằng lời của em — sai cũng không sao!', submit:'Nộp', grading:'AI đang đọc…',
+    ph_ask:'Nói hoặc gõ câu hỏi của em', asksend:'Hỏi', stepdone:'Xong', stepdone_on:'Xong!',
+    fullcode:'Mã hoàn chỉnh', copyall:'Sao chép tất cả', copy:'Sao chép',
+    c_lesson:'Hoàn thành bài — nhận phản hồi', c_lesson_wait:'Trả lời hết câu hỏi để hoàn thành', c_build:'Hoàn thành bài — bước tiếp →', c_build_wait:'Hoàn thành tất cả các bước để tiếp tục', busy_complete:'Đang hoàn thành…', busy_analyze:'Đang phân tích + chuẩn bị bài sau…',
+    next_prep:'Đang chuẩn bị bài tiếp theo…', next_ready:'Bài tiếp theo đã sẵn sàng ✓', next_start:'Bắt đầu bài tiếp theo →', tolist:'Về danh sách nhiệm vụ →',
+    an_title:'Kết quả hôm nay', an_done:'Hoàn thành nhiệm vụ!', an_correct:'Đúng', an_summary:'Tóm tắt', an_strength:'Làm tốt', an_review:'Cần ôn lại', an_level:'Trình độ', done_msg:'Em đã hoàn thành mọi bài đã lên kế hoạch! Đã lưu vào kệ hoàn thành.',
+    load_analyze:'Đang phân tích kết quả của em…', load_prepare:'Đang chuẩn bị bài học tiếp theo', plan_pick:'Chọn tên nhiệm vụ', plan_how:'Cách tiến hành', replot:'Viết lại', plan_start:'Bắt đầu với kế hoạch này', designer:'Người thiết kế AI' },
+};
 function exploreP0(){return{
   phase:'intro', journeyId:null, unit:null, blocks:[], unitClosing:'',
   script:'', plan:null, pickedTitle:'', planCost:0, planMs:0, journeyTitle:'',
@@ -519,6 +566,7 @@ function exploreP0(){return{
   elapsed:0, _timer:null,
   speakingKey:'', micKey:'', _voice:null, _rec:null,
   unitClock:null, firstTouch:{},
+  lang:'ko', langList:LANG_LIST,
 
   get problemCount(){ return this.blocks.filter(b=>b.type==='problem').length; },
   get answeredCount(){ return Object.keys(this.answered).length; },
@@ -528,6 +576,8 @@ function exploreP0(){return{
   get canComplete(){ return this.unit && this.unit.kind==='build' ? this.allStepsDone : this.allAnswered; },
 
   fmt(n){ return (n||0).toLocaleString(); },
+  t(k){ return (I18N[this.lang]||I18N.ko)[k] || I18N.ko[k] || k; },
+  langCode(){ return LANG_CODE[this.lang] || 'ko-KR'; },
 
   // ── 학습 소요 시간 측정 (활동 시간만 — 자리 비우면 멈춤) ──
   _mkClock(){ return { acc:0, seg: document.hidden ? null : performance.now() }; },
@@ -545,17 +595,18 @@ function exploreP0(){return{
   // ── 음성 읽어주기(TTS) — 브라우저 내장, 비용 0 ──────────
   initVoice(){
     if(!('speechSynthesis' in window)) return;
-    const pick = () => {
-      const vs = window.speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith('ko'));
-      // 사장님 선택: Google 한국어 우선 → 없으면 애플(유나) → 아무 한국어 음성
-      this._voice = vs.find(v => /google/i.test(v.name))
-                 || vs.find(v => /yuna|유나/i.test(v.name)) || vs[0] || null;
-    };
-    pick();
-    window.speechSynthesis.onvoiceschanged = pick;
+    window.speechSynthesis.onvoiceschanged = () => {};
   },
-  // 수학 기호 → 읽어주기용 한국어 (2:3→"2 대 3", 3/4→"4분의 3" 등)
+  // 현재 언어에 맞는 목소리 선택 (Google 우선)
+  _pickVoice(){
+    if(!('speechSynthesis' in window)) return null;
+    const two = this.langCode().split('-')[0].toLowerCase();
+    const vs = window.speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith(two));
+    return vs.find(v => /google/i.test(v.name)) || vs.find(v => /yuna|유나/i.test(v.name)) || vs[0] || null;
+  },
+  // 수학 기호 → 읽어주기용 (한국어만 변환, 다른 언어는 그대로)
   toSpoken(t){
+    if(this.lang !== 'ko') return (t || '').trim();
     let s = ' ' + (t || '') + ' ';
     s = s.replace(/(\d+)\s*:\s*(\d+)/g, '$1 대 $2');
     s = s.replace(/(\d+)\s*\/\s*(\d+)/g, '$2분의 $1');
@@ -573,7 +624,7 @@ function exploreP0(){return{
     synth.cancel();
     if(this.speakingKey === key){ this.speakingKey = ''; return; }   // 같은 버튼 → 멈춤
     const u = new SpeechSynthesisUtterance(this.toSpoken(text));
-    u.lang = 'ko-KR'; if(this._voice) u.voice = this._voice; u.rate = 0.95; u.pitch = 1;
+    u.lang = this.langCode(); const v = this._pickVoice(); if(v) u.voice = v; u.rate = 0.95; u.pitch = 1;
     u.onend = () => { if(this.speakingKey === key) this.speakingKey = ''; };
     u.onerror = () => { if(this.speakingKey === key) this.speakingKey = ''; };
     this.speakingKey = key; synth.speak(u);
@@ -586,7 +637,7 @@ function exploreP0(){return{
     if(this.micKey === 'ask'+pIdx){ this._rec && this._rec.stop(); return; }   // 다시 누르면 멈춤
     if('speechSynthesis' in window) window.speechSynthesis.cancel();            // 읽어주기 멈춰 간섭 방지
     const rec = new SR(); this._rec = rec;
-    rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    rec.lang = this.langCode(); rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
     const base = (this.askText[pIdx] || '').trim(); const prefix = base ? base + ' ' : '';
     rec.onstart = () => { this.micKey = 'ask'+pIdx; };
     rec.onresult = (e) => {
@@ -710,6 +761,7 @@ function exploreP0(){return{
 
   load(d){
     this.journeyId = d.journey_id;
+    if(d.language) this.lang = d.language;
     if(d.grade_band) document.documentElement.setAttribute('data-tier', this.tierOf(d.grade_band));
     this.levelEstimate = d.level_estimate;
     if(d.title && d.status !== 'draft') this.journeyTitle = d.title;
@@ -763,7 +815,7 @@ function exploreP0(){return{
     try{
       // journeyId가 있으면(=다시 쓰기·계획 이어보기) 그 계획만 교체, 없으면 새 미션 생성
       const d = await this.api('/api/explore/plan',
-        {method:'POST', body:{script:this.script.trim(), journey_id:this.journeyId}});
+        {method:'POST', body:{script:this.script.trim(), journey_id:this.journeyId, language:this.lang}});
       this.journeyId = d.journey_id;
       this.plan = d.plan;
       this.pickedTitle = d.plan.title_suggestions?.[0] || '';
@@ -883,13 +935,13 @@ function exploreP0(){return{
   },
   copyCode(text, ev){
     navigator.clipboard?.writeText(text);
-    if(ev && ev.target){ const b = ev.target.closest('button'); if(b){ const t=b.textContent; b.textContent='복사됨!'; setTimeout(()=>b.textContent=t, 1200); } }
+    if(ev && ev.target){ const b = ev.target.closest('button'); if(b){ const t=b.textContent; b.textContent='✓'; setTimeout(()=>b.textContent=t, 1200); } }
   },
 
   async complete(){
     if(!this.canComplete || this.busy) return;
     this.busy=true; this.phase='loading';
-    this.loadingMsg = this.unit.kind==='diagnostic' ? '수준을 파악하는 중…' : '오늘 결과를 분석하는 중…';
+    this.loadingMsg = this.unit.kind==='diagnostic' ? '수준을 파악하는 중…' : this.t('load_analyze');
     this.startTimer();
     try{
       const r = await this.api(`/api/explore/units/${this.unit.id}/complete`,
@@ -917,7 +969,7 @@ function exploreP0(){return{
     if(this.isDone) return;
     if(this.nextUnit){ this.setUnit(this.nextUnit); this.nextUnit=null; return; }
     // 아직 준비 중이면 잠깐 대기 (이 자리에 미니게임이 들어갈 예정)
-    this.phase='loading'; this.loadingMsg='다음 차시를 준비하고 있어요'; this.startTimer();
+    this.phase='loading'; this.loadingMsg=this.t('load_prepare'); this.startTimer();
     try{
       if(this._nextPromise) await this._nextPromise;
       if(!this.nextUnit){ this.prepareNext(); await this._nextPromise; }   // 선생성 실패 시 1회 재시도

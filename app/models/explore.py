@@ -29,6 +29,10 @@ class StudentGameExploreJourney(Base):
     title: Mapped[str] = mapped_column(String(120), nullable=False)
     subject: Mapped[str] = mapped_column(String(30), nullable=False, comment="math | ...")
     grade_band: Mapped[str] = mapped_column(String(20), nullable=False, comment="초5 | 초6 | ...")
+    language: Mapped[str] = mapped_column(
+        String(8), nullable=False, server_default="ko",
+        comment="콘텐츠 언어 ko | en | zh | vi (미션 만들 때 선택)",
+    )
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, server_default="active",
         comment="active | done | paused",
