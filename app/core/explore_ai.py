@@ -58,18 +58,36 @@ def _extract_json(text: str) -> dict:
     return json.loads(t)
 
 
-def _call(model: str, prompt: str, max_tokens: int = 8000) -> tuple[dict, dict]:
-    """1회 호출 → (파싱된 JSON, usage 메타). 파싱 실패 시 1회 재시도."""
+def _call(model: str, prompt: str, max_tokens: int = 8000,
+          language: str = "ko") -> tuple[dict, dict]:
+    """1회 호출 → (파싱된 JSON, usage 메타). 파싱 실패 시 1회 재시도.
+
+    language가 비한국어면 시스템 프롬프트로 출력 언어를 강제 (프롬프트 본문이 한국어라
+    본문 콘텐츠가 한국어로 새는 것 방지 — 2026-07-28 사장님 버그 제보 대응).
+    """
     client = _client()
+    system = None
+    if language and language != "ko" and language in _LANGS:
+        nm = _LANGS[language]["name"]
+        system = (
+            f"You generate learning content as JSON. ABSOLUTE RULE: EVERY string value in the "
+            f"JSON output — titles, intros, 'say'/explanation text, questions, answer choices, "
+            f"hints, explanations, feedback, step titles/descriptions, code comments, closings — "
+            f"MUST be written in {nm}. NEVER write any of these in Korean, even though the "
+            f"instructions are in Korean. Keep JSON keys, numbers, math symbols and code exactly "
+            f"as instructed. Keep the student's given name unchanged. If you are about to write "
+            f"Korean in a value, translate it to {nm} instead."
+        )
+        prompt = prompt + f"\n\n⚠️ FINAL CHECK: Confirm every text value below is in {nm}, not Korean."
     t0 = time.monotonic()
     in_tok = out_tok = 0
     last_err: Exception | None = None
     for attempt in range(2):
-        msg = client.messages.create(
-            model=model,
-            max_tokens=max_tokens,
-            messages=[{"role": "user", "content": prompt}],
-        )
+        _kw = {"model": model, "max_tokens": max_tokens,
+               "messages": [{"role": "user", "content": prompt}]}
+        if system:
+            _kw["system"] = system
+        msg = client.messages.create(**_kw)
         in_tok += msg.usage.input_tokens
         out_tok += msg.usage.output_tokens
         text = "".join(b.text for b in msg.content if hasattr(b, "text"))
@@ -391,7 +409,7 @@ def propose_plan(name: str, grade_band: str, script: str, language: str = "ko") 
     ...
   ]
 }}"""
-    data, meta = _call(GEN_MODEL, prompt, max_tokens=2500)
+    data, meta = _call(GEN_MODEL, prompt, max_tokens=2500, language=language)
     if data.get("refuse"):
         raise ExploreAiError(str(data.get("refuse_reason") or "이 주제로는 미션을 만들 수 없어요"))
     if not data.get("title_suggestions") or not data.get("sessions"):
@@ -419,7 +437,7 @@ def generate_diagnostic(name: str, grade_band: str, topic: str, language: str = 
   "intro": "{name}에게 건네는 시작 인사 2문장 (진단이라는 말 대신 '준비 운동' 느낌)",
   "items": [문항 5개]
 }}"""
-    data, meta = _call(GEN_MODEL, prompt)
+    data, meta = _call(GEN_MODEL, prompt, language=language)
     data["items"] = verify_items(data.get("items", []))
     if len(data["items"]) < 3:
         raise ExploreAiError("진단 문항 검증 통과 수 부족")
@@ -439,7 +457,7 @@ def estimate_level(name: str, grade_band: str, topic: str,
   "summary": "학생 눈높이 한 줄 요약 ({name} 이름 부르며, 긍정적으로)",
   "focus": ["다음에 다질 개념 1", "개념 2"]
 }}"""
-    return _call(FAST_MODEL, prompt, max_tokens=800)
+    return _call(FAST_MODEL, prompt, max_tokens=800, language=language)
 
 
 def generate_unit(name: str, grade_band: str, topic: str, seq: int,
@@ -479,7 +497,7 @@ def generate_unit(name: str, grade_band: str, topic: str, seq: int,
   ],
   "closing": "차시 마무리 격려 한 문장"
 }}"""
-    data, meta = _call(GEN_MODEL, prompt, max_tokens=10000)
+    data, meta = _call(GEN_MODEL, prompt, max_tokens=10000, language=language)
     blocks = []
     n_problems = 0
     for b in data.get("blocks", []):
@@ -537,7 +555,7 @@ def generate_build_unit(name: str, grade_band: str, topic: str, seq: int,
   "full_code": "이 차시 완성 코드 전체",
   "closing": "차시 마무리 격려 한 문장"
 }}"""
-    data, meta = _call(GEN_MODEL, prompt, max_tokens=12000)
+    data, meta = _call(GEN_MODEL, prompt, max_tokens=12000, language=language)
     steps = []
     for s in data.get("steps", []):
         if s.get("title") and s.get("desc") and isinstance(s.get("code"), str):
@@ -570,7 +588,7 @@ def analyze_unit(name: str, grade_band: str, topic: str,
   "next_direction": "다음 차시에서 할 것 한 줄",
   "next_level_delta": -1|0|1 (난이도 조정: 내림/유지/올림)
 }}"""
-    return _call(FAST_MODEL, prompt, max_tokens=800)
+    return _call(FAST_MODEL, prompt, max_tokens=800, language=language)
 
 
 def judge_answer(name: str, grade_band: str, question: str,
@@ -592,7 +610,7 @@ def judge_answer(name: str, grade_band: str, question: str,
 출력(JSON만):
 {{"verdict": "pass"|"partial"|"miss",
   "feedback": "{name}에게 주는 피드백 2~3문장 — 잘 짚은 것 먼저 칭찬, 빠진 포인트는 알려주되 답을 통째로 주진 말기"}}"""
-    data, meta = _call(FAST_MODEL, prompt, max_tokens=700)
+    data, meta = _call(FAST_MODEL, prompt, max_tokens=700, language=language)
     if data.get("verdict") not in ("pass", "partial", "miss"):
         raise ExploreAiError("판정 형식 오류")
     return data, meta
@@ -610,7 +628,7 @@ def answer_question(name: str, grade_band: str, context: str,
 
 3~4문장으로, 정답을 대신 알려주지는 말고 개념을 이해하게 도와줘. 질문한 것 자체를 칭찬 한마디로 시작해.
 출력(JSON만): {{"answer": "..."}}"""
-    data, meta = _call(FAST_MODEL, prompt, max_tokens=600)
+    data, meta = _call(FAST_MODEL, prompt, max_tokens=600, language=language)
     ans = str(data.get("answer", "")).strip()
     if not ans:
         raise ExploreAiError("빈 답변")
