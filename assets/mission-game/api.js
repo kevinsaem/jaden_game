@@ -12,14 +12,15 @@ async function safeJson(path) {
 }
 
 export async function loadGameContext() {
-  const [me, lobby, textbooks, plaza, popularity] = await Promise.all([
+  const [me, lobby, textbooks, plaza, popularity, journeys] = await Promise.all([
     safeJson('/api/auth/me'),
     safeJson('/api/game/lobby'),
     safeJson('/api/game/textbooks'),
     safeJson('/api/game/plaza/items?limit=60&sort=latest'),
     safeJson('/api/game/mission/popularity?days=30'),
+    safeJson('/api/explore/journeys'),   // 나만의 미션(지식 탐험) 목록
   ]);
-  return { me, lobby, textbooks, plaza, popularity };
+  return { me, lobby, textbooks, plaza, popularity, journeys };
 }
 
 // 외부 호환용 빈 배열 (구 코드가 import해도 안전)
@@ -29,7 +30,7 @@ export const ACTIVITY_CARDS = [];
  * 카드 풀 구성 — 소속 센터 기본교재 + 광장 작품만 (활동 제거 2026-06-25).
  * 정렬: 최근 30일 수강생 선택 횟수 내림차순 (popularity), 동률은 이름순.
  */
-export function buildCardPool({ textbooks, plaza, me, popularity }) {
+export function buildCardPool({ textbooks, plaza, me, popularity, journeys }) {
   const pool = [];
   // 교재 (연구노트 작성 자동 슬롯이라 제외)
   if (textbooks?.items) {
@@ -48,24 +49,35 @@ export function buildCardPool({ textbooks, plaza, me, popularity }) {
       });
     }
   }
-  // 나만의 미션 — AI 맞춤 학습(지식 탐험) 한 차시(15분). 계획에 추가 + 카드에서 바로 열기.
+  // 나만의 미션 — 학생이 실제 만든 지식 탐험 미션들(진행 중 active/paused). 한 차시(15분).
   // 사장님 2026-07-27: 계획세우기에서 선택 가능하게. 15분 카드 = 수강권 분 규칙 정합.
-  pool.push({
-    id: 'my-mission', type:'mine', ref:'activity:my-mission',
-    name:'나만의 미션', cat:'c-creat',
-    desc:'AI가 만든 나만의 학습 미션 한 차시(15분)',
-    minutes: 15, difficulty: 1, fixed: true, link:'/missions.html',
-  });
+  // 사장님 2026-07-29: 정적 안내카드 1장 대신, 학생이 만든 미션마다 카드 1장씩 실제 표시.
+  //   진행 중인 것만(active/paused). 카드 클릭 → 그 미션 이어하기(/explore-p0.html?journey=id).
+  const myJourneys = ((journeys && journeys.journeys) || [])
+    .filter(j => j.status === 'active' || j.status === 'paused');
+  if (myJourneys.length) {
+    for (const j of myJourneys) {
+      const done = j.n_completed || 0;
+      const total = j.n_units || j.n_planned || 0;
+      const progress = total ? `진행 ${done}/${total}차시` : '진행 중';
+      pool.push({
+        id: `mine-${j.id}`, type:'mine', ref:`explore:${j.id}`,
+        name: j.title || '나만의 미션', cat:'c-creat',
+        desc: `${progress} · 이어서 한 차시(15분)`,
+        minutes: 15, difficulty: 1, link:`/explore-p0.html?journey=${j.id}`,
+      });
+    }
+  } else {
+    // 아직 만든 미션이 없으면 만들러 가는 안내 카드 1장(계획엔 담기지 않는 안내용).
+    pool.push({
+      id: 'my-mission', type:'mine', ref:'activity:my-mission',
+      name:'나만의 미션 만들기', cat:'c-creat',
+      desc:'AI와 함께 나만의 학습 미션을 만들어 보세요',
+      minutes: 15, difficulty: 1, fixed: true, link:'/missions.html',
+    });
+  }
 
-  // 메이커광장 체험 — 단일 고정 미션(20분).
-  // 사장님 2026-07-24: 개별 작품 '체험'이 무의미한 게임 시간으로 변질 → 작품 카드를 제거하고
-  // "메이커광장 체험" 미션 하나로 대체(광장을 둘러보며 좋아요·피드백을 남기는 시간).
-  pool.push({
-    id: 'maker-plaza', type:'plaza', ref:'activity:maker-plaza',
-    name:'메이커광장 체험', cat:'c-plaza',
-    desc:'친구들의 작품을 둘러보고 좋아요·피드백을 남겨요',
-    minutes: 20, difficulty: 1, fixed: true, thumbnail_url: null,
-  });
+  // 메이커광장 카드 제거 — 사장님 2026-07-29: 전체 탭에서 메이커광장 작품/체험이 선택되지 않도록 제외.
 
   // ── 인기순 정렬 (최근 30일 선택 카운트, 내림차순) ──
   // popularity = { counts: { "textbook:23": 87, "plaza:17": 12, ... } }

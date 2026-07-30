@@ -529,6 +529,27 @@ a.cur.w:hover{border-color:#E06A8C;background:rgba(224,106,140,.08)}
 .fb-form .send{padding:0 18px; background:transparent; border:1px solid var(--cyan); color:var(--cyan-deep); border-radius:3px; cursor:pointer; font-family:'Pretendard',sans-serif; font-size:12.5px; font-weight:700; transition:background .12s}
 .fb-form .send:hover:not(:disabled){background:rgba(47,169,154,.10)}
 .fb-form .send:disabled{opacity:.35; cursor:not-allowed}
+/* 빠른 반응 칩 */
+.react-row{display:flex; flex-wrap:wrap; gap:7px; margin-top:14px; padding-top:12px; border-top:1px dashed var(--line)}
+.react-chip{display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border:1px solid var(--line-2); border-radius:99px; background:#fff; cursor:pointer; font-family:'Pretendard',sans-serif; font-size:12px; font-weight:700; color:var(--ink-low); transition:.12s}
+.react-chip:hover{border-color:var(--cyan)}
+.react-chip.on{border-color:var(--cyan); color:var(--cyan-deep); background:rgba(47,169,154,.08)}
+.react-chip .c{font-family:'JetBrains Mono',monospace; font-size:11px; opacity:.8}
+/* 음성 입력 버튼 */
+.fb-form .fbmic{flex:none; width:40px; border:1px solid var(--line-2); background:#fff; border-radius:3px; cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--ink-low); transition:.12s}
+.fb-form .fbmic:hover{border-color:var(--cyan); color:var(--cyan-deep)}
+.fb-form .fbmic.on{border-color:#D0473C; color:#D0473C; background:rgba(224,87,76,.08); animation:fbmicpulse 1s infinite}
+@keyframes fbmicpulse{0%,100%{opacity:1}50%{opacity:.5}}
+/* 작품 주인 답글 */
+.fb-reply{margin-top:7px; padding:7px 10px; border-left:2px solid var(--cyan); background:rgba(47,169,154,.06); border-radius:0 3px 3px 0}
+.fb-reply .rl{display:block; font-size:9.5px; font-weight:800; color:var(--cyan-deep); letter-spacing:.04em; margin-bottom:2px}
+.fb-reply .rb{font-size:12px; color:var(--ink); line-height:1.5}
+.fb-replybtn{margin-top:6px; background:none; border:0; color:var(--cyan-deep); font-size:11px; font-weight:700; cursor:pointer; font-family:'Pretendard',sans-serif; text-decoration:underline; text-underline-offset:2px; padding:0}
+.fb-replyform{display:flex; gap:6px; margin-top:6px}
+.fb-replyform input{flex:1; border:1px solid var(--line-2); border-radius:3px; padding:6px 9px; font-size:12px; font-family:'Pretendard',sans-serif; background:#fff; color:var(--ink-hi)}
+.fb-replyform input:focus{outline:none; border-color:var(--cyan)}
+.fb-replyform button{border:1px solid var(--cyan); background:transparent; color:var(--cyan-deep); border-radius:3px; padding:0 12px; font-weight:700; font-size:12px; cursor:pointer; font-family:'Pretendard',sans-serif}
+.fb-replyform button:disabled{opacity:.35; cursor:not-allowed}
 
 .modal-card .report-line{margin-top:14px; padding-top:12px; border-top:1px dashed var(--line); display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:var(--ink-low)}
 .modal-card .report-line .rep{background:transparent;border:0;color:var(--ink-low);cursor:pointer;font-family:'Pretendard',sans-serif;font-size:11.5px;text-decoration:underline;text-underline-offset:3px;padding:0}
@@ -924,6 +945,16 @@ a.cur.w:hover{border-color:#E06A8C;background:rgba(224,106,140,.08)}
           </template>
         </div>
 
+        <!-- 빠른 반응 — 글 없이 한 번 탭 -->
+        <div class="react-row" x-show="fb.reactions && fb.reactions.length" x-cloak>
+          <template x-for="rx in fb.reactions" :key="rx.kind">
+            <button type="button" class="react-chip" :class="rx.mine ? 'on' : ''" @click="toggleReaction(rx.kind)">
+              <span x-text="reactLabel(rx.kind)"></span>
+              <span class="c" x-text="rx.count || 0"></span>
+            </button>
+          </template>
+        </div>
+
         <!-- 피드백 — 칭찬·오류 제보·아이디어 -->
         <div class="fb-sec">
           <div class="fb-head">
@@ -939,6 +970,22 @@ a.cur.w:hover{border-color:#E06A8C;background:rgba(224,106,140,.08)}
                   <button class="del" x-show="f.is_mine" @click="deleteFeedback(f)" type="button">지우기</button>
                 </div>
                 <div class="fb-body" x-text="f.body"></div>
+                <!-- 작품 주인 답글 -->
+                <div class="fb-reply" x-show="f.reply" x-cloak>
+                  <span class="rl">작품 주인 답글</span>
+                  <span class="rb" x-text="f.reply"></span>
+                </div>
+                <!-- 답글 달기 (작품 주인 · 아직 답글 없을 때) -->
+                <template x-if="fb.is_owner && !f.reply">
+                  <div>
+                    <button class="fb-replybtn" type="button" x-show="replyOpenId !== f.id" @click="openReply(f)">답글 달기</button>
+                    <div class="fb-replyform" x-show="replyOpenId === f.id" x-cloak>
+                      <input type="text" maxlength="200" x-model="replyText" @keydown.enter="sendReply(f)"
+                             placeholder="고마워! 한마디 남겨주기">
+                      <button type="button" @click="sendReply(f)" :disabled="replyText.trim().length < 1">답글</button>
+                    </div>
+                  </div>
+                </template>
               </div>
             </template>
           </div>
@@ -956,7 +1003,11 @@ a.cur.w:hover{border-color:#E06A8C;background:rgba(224,106,140,.08)}
               </div>
               <div class="frow">
                 <textarea rows="2" maxlength="300" x-model="fbText"
-                          placeholder="예) 점프 버튼이 가끔 안 눌려요 · 랭킹 기능이 있으면 좋겠어요"></textarea>
+                          placeholder="예) 점프 버튼이 가끔 안 눌려요 · 말로 남기려면 마이크 →"></textarea>
+                <button class="fbmic" type="button" @click="fbMic()" :class="fbMicOn ? 'on' : ''" title="말로 남기기">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6" stroke-linecap="round"/></svg>
+                </button>
                 <button class="send" type="button" @click="submitFeedback()"
                         :disabled="fbText.trim().length < 2 || fbBusy"
                         x-text="fbBusy ? '전송 중…' : '남기기'"></button>
@@ -1178,8 +1229,10 @@ function plaza(){return{
   async openDetail(it){
     if(!it) return;
     this.sel = it;
-    this.fb = { items: [], total: 0 };
+    this.fb = { items: [], total: 0, reactions: [], is_owner: false };
     this.fbText = ''; this.fbKind = 'praise'; this.fbBusy = false; this.fbOpen = false;
+    this.replyOpenId = null; this.replyText = '';
+    if(this.fbMicOn){ try{ this._fbRec && this._fbRec.stop(); }catch(_){} this.fbMicOn = false; }
     this.loadFeedback(it.id);
     window.kgSfx && kgSfx('hover');
     // 상세 fetch + view 카운트 (비동기, 실패 무시)
@@ -1195,16 +1248,58 @@ function plaza(){return{
   closeDetail(){ this.sel = null; },
 
   // ── 작품 피드백 ──
-  fb: { items: [], total: 0 },
+  fb: { items: [], total: 0, reactions: [], is_owner: false },
   fbKind: 'praise', fbText: '', fbBusy: false, fbOpen: false,
+  fbMicOn: false, _fbRec: null,
+  replyOpenId: null, replyText: '',
   fbKindLabel(k){ return {praise:'칭찬', bug:'오류', idea:'아이디어'}[k] || k; },
+  reactLabel(k){ return {cool:'멋져요', wow:'신기해요', help:'도움됐어요'}[k] || k; },
   async loadFeedback(workId){
     try{
       const d = await this.api(`/api/game/plaza/items/${workId}/feedback`);
       if(d && this.sel && this.sel.id === workId){
-        this.fb = { items: d.items || [], total: d.total_count || 0 };
+        this.fb = { items: d.items || [], total: d.total_count || 0,
+                    reactions: d.reactions || [], is_owner: !!d.is_owner };
       }
     }catch(_){}
+  },
+  // 빠른 반응 토글 (멋져요·신기해요·도움됐어요)
+  async toggleReaction(kind){
+    if(!this.sel) return;
+    try{
+      const r = await this.api(`/api/game/plaza/items/${this.sel.id}/reaction/${kind}`, {method:'POST', body:{}});
+      if(r?.reactions) this.fb.reactions = r.reactions;
+      window.kgSfx && kgSfx('tap');
+    }catch(e){
+      if(e?.status===409) this.showToast('내 작품에는 반응을 남길 수 없어요', '', 'err');
+      else this.showToast('반응에 실패했어요', '잠시 후 다시', 'err');
+    }
+  },
+  // 작품 주인이 피드백에 답글
+  openReply(f){ this.replyOpenId = f.id; this.replyText = ''; },
+  async sendReply(f){
+    const body = this.replyText.trim();
+    if(!body) return;
+    try{
+      await this.api(`/api/game/plaza/feedback/${f.id}/reply`, {method:'POST', body:{ body }});
+      this.replyOpenId = null; this.replyText = '';
+      if(this.sel) await this.loadFeedback(this.sel.id);
+      this.showToast('답글을 남겼어요!', '피드백을 준 친구에게 알림이 갔어요');
+    }catch(_){ this.showToast('답글에 실패했어요', '잠시 후 다시', 'err'); }
+  },
+  // 음성으로 피드백 입력 (STT)
+  fbMic(){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SR){ this.showToast('이 브라우저는 음성 입력을 지원하지 않아요', '크롬을 써보세요', 'err'); return; }
+    if(this.fbMicOn){ this._fbRec && this._fbRec.stop(); return; }
+    const rec = new SR(); this._fbRec = rec;
+    rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = false;
+    const base = this.fbText ? this.fbText + ' ' : '';
+    rec.onstart = () => { this.fbMicOn = true; };
+    rec.onresult = (e) => { let t=''; for(let i=e.resultIndex;i<e.results.length;i++) t += e.results[i][0].transcript; this.fbText = base + t; };
+    rec.onerror = (e) => { if(e.error==='not-allowed') this.showToast('마이크 권한을 허용해주세요', '', 'err'); };
+    rec.onend = () => { this.fbMicOn = false; };
+    rec.start();
   },
   async submitFeedback(){
     if(!this.sel || this.fbBusy) return;

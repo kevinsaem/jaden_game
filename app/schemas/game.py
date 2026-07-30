@@ -307,13 +307,32 @@ class WorkFeedbackItem(BaseModel):
     body: str
     author_name: str                # 닉네임 우선, 없으면 실명
     is_mine: bool = False           # 내가 쓴 피드백 (삭제 버튼 노출용)
+    reply: Optional[str] = None     # 작품 주인이 단 답글
     awarded_p: int = 0              # 작성 직후 응답에서만 의미 (지급된 P, 한도 초과면 0)
     created_at: datetime
+
+
+class ReactionKindState(BaseModel):
+    kind: str                       # cool | wow | help
+    count: int = 0
+    mine: bool = False              # 로그인 학생이 이미 눌렀나
 
 
 class WorkFeedbackListResponse(BaseModel):
     items: list[WorkFeedbackItem]
     total_count: int = 0
+    is_owner: bool = False          # 뷰어가 이 작품 주인 (답글 버튼 노출용)
+    reactions: list[ReactionKindState] = []   # 빠른 반응 요약
+
+
+class WorkReactionResponse(BaseModel):
+    reactions: list[ReactionKindState]
+    mine_on: bool = False           # 방금 토글 후 내 상태
+    awarded_p: int = 0
+
+
+class FeedbackReplyRequest(BaseModel):
+    body: str = Field(..., min_length=1, max_length=200)
 
 
 # ── 학생 개인 알림함 ──────────────────────────────────────

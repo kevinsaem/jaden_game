@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>메이커 광장 피드백 보강 · 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#EEF1F6;--surface:#FFFFFF;--panel2:#F7F9FC;--ink:#2A2F3A;--ink-hi:#1B2029;--ink-low:#828C9C;
+  --line:#E4E8EF;--line-2:#D4DBE5;--cyan:#2FA99A;--cyan-deep:#268C7F;--gold:#BE8329;--red:#D0473C;
+  --mono:'JetBrains Mono',monospace;
+}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard',system-ui,sans-serif;line-height:1.6}
+.wrap{max-width:520px;margin:0 auto;padding:22px 16px 60px}
+.badge{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--gold);border:1px solid rgba(190,131,41,.4);border-radius:99px;padding:3px 10px;margin-bottom:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:20px 18px}
+.wtitle{font-family:'Teko',sans-serif;font-size:26px;letter-spacing:.02em;color:var(--ink-hi);line-height:1}
+.wsub{font-size:12.5px;color:var(--ink-low);margin:2px 0 14px}
+.sechead{display:flex;align-items:center;justify-content:space-between;margin:16px 0 9px}
+.sechead .t{font-family:'Teko',sans-serif;font-size:15px;letter-spacing:.22em;color:var(--ink)}
+.sechead .n{font-family:var(--mono);font-size:11px;color:var(--ink-low)}
+/* 1) 원탭 빠른 반응 */
+.reacts{display:flex;flex-wrap:wrap;gap:7px;padding-top:4px}
+.react{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line-2);border-radius:99px;background:#fff;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--ink-low);transition:.12s}
+.react:hover{border-color:var(--cyan)}
+.react.on{border-color:var(--cyan);color:var(--cyan-deep);background:rgba(47,169,154,.08)}
+.react .c{font-family:var(--mono);font-size:11px;opacity:.8}
+.react svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8}
+/* 피드백 리스트 */
+.fbsec{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)}
+.fb-item{padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;margin-bottom:8px}
+.fb-item .top{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ink-low);margin-bottom:4px}
+.fb-item .who{color:var(--ink);font-weight:700}
+.fb-kind{padding:2px 7px;border-radius:2px;font-size:10px;font-weight:800}
+.fb-kind.praise{background:rgba(190,131,41,.13);color:#A06E1F}
+.fb-kind.bug{background:rgba(224,87,76,.13);color:var(--red)}
+.fb-kind.idea{background:rgba(47,169,154,.13);color:var(--cyan-deep)}
+.fb-body{font-size:12.5px;color:var(--ink);line-height:1.55}
+/* 3) 작품 주인 답글 */
+.reply{margin:8px 0 0 12px;padding:8px 11px;border-left:2px solid var(--cyan);background:rgba(47,169,154,.06);border-radius:0 4px 4px 0}
+.reply .rl{font-size:10px;font-weight:800;color:var(--cyan-deep);letter-spacing:.02em;margin-bottom:3px}
+.reply .rb{font-size:12px;color:var(--ink)}
+.replybtn{margin:6px 0 0 12px;background:none;border:0;color:var(--cyan-deep);font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;text-decoration:underline;text-underline-offset:2px;padding:0}
+.replyform{margin:6px 0 0 12px;display:flex;gap:6px}
+.replyform input{flex:1;border:1px solid var(--line-2);border-radius:3px;padding:7px 10px;font-size:12px;font-family:inherit;background:#fff}
+.replyform input:focus{outline:none;border-color:var(--cyan)}
+.replyform button{border:1px solid var(--cyan);background:transparent;color:var(--cyan-deep);border-radius:3px;padding:0 12px;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit}
+/* 2) 피드백 폼 + 음성 */
+.fb-form{margin-top:12px}
+.kinds{display:flex;gap:6px;margin-bottom:8px}
+.kinds button{padding:6px 12px;border-radius:2px;border:1px solid var(--line-2);background:transparent;color:var(--ink-low);font-size:11.5px;cursor:pointer;font-family:inherit}
+.kinds button.on{border-color:var(--cyan);color:var(--cyan-deep);background:rgba(47,169,154,.08)}
+.frow{display:flex;gap:8px;align-items:stretch}
+.frow textarea{flex:1;resize:none;padding:9px 11px;background:#fff;border:1px solid var(--line-2);border-radius:3px;color:var(--ink-hi);font-family:inherit;font-size:12.5px;line-height:1.5}
+.frow textarea:focus{outline:none;border-color:var(--cyan)}
+.mic{width:42px;flex:none;border:1px solid var(--line-2);background:#fff;border-radius:3px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ink-low);transition:.12s}
+.mic:hover{border-color:var(--cyan);color:var(--cyan-deep)}
+.mic.on{border-color:var(--red);color:var(--red);background:rgba(224,87,76,.08);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.mic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.send{padding:0 18px;background:transparent;border:1px solid var(--cyan);color:var(--cyan-deep);border-radius:3px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700}
+.send:disabled{opacity:.35}
+.mic-tip{font-size:11px;color:var(--ink-low);margin-top:6px;min-height:14px}
+.note{background:#F2F7F6;border-left:3px solid var(--cyan);border-radius:4px;padding:14px 16px;margin-top:20px;font-size:13px;color:var(--ink);line-height:1.8}
+.note b{color:var(--cyan-deep)}
+.roletog{display:flex;gap:6px;margin-bottom:12px}
+.roletog button{flex:1;padding:8px;border:1px solid var(--line-2);background:#fff;border-radius:4px;font-size:12px;font-weight:700;color:var(--ink-low);cursor:pointer;font-family:inherit}
+.roletog button.on{border-color:var(--cyan);color:var(--cyan-deep);background:rgba(47,169,154,.08)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="badge">메이커 광장 피드백 보강 · 시안</span>
+
+  <div class="roletog">
+    <button id="rF" class="on" onclick="setRole('friend')">친구 작품 볼 때</button>
+    <button id="rM" onclick="setRole('mine')">내 작품 볼 때 (답글)</button>
+  </div>
+
+  <div class="card">
+    <div class="wtitle">우주 슈팅 게임</div>
+    <div class="wsub" id="ownerline">민준 · 웹게임</div>
+
+    <!-- 1) 원탭 빠른 반응 -->
+    <div class="sechead"><span class="t">빠른 반응</span><span class="n">한 번 탭</span></div>
+    <div class="reacts" id="reacts"></div>
+
+    <!-- 피드백 -->
+    <div class="fbsec">
+      <div class="sechead"><span class="t">피드백 · FEEDBACK</span><span class="n" id="fbn">2개</span></div>
+      <div id="fblist"></div>
+
+      <!-- 2) 남기기 폼 (음성) — 친구 작품일 때만 -->
+      <div class="fb-form" id="fbform">
+        <div class="kinds">
+          <button class="on" data-k="praise" onclick="pickKind('praise')">칭찬해요</button>
+          <button data-k="bug" onclick="pickKind('bug')">오류 있어요</button>
+          <button data-k="idea" onclick="pickKind('idea')">아이디어</button>
+        </div>
+        <div class="frow">
+          <textarea id="fbtext" rows="2" placeholder="예) 총알이 너무 빨라요 · 보스가 있으면 좋겠어요"></textarea>
+          <button class="mic" id="mic" title="말로 남기기" onclick="toggleMic()">
+            <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6" stroke-linecap="round"/></svg>
+          </button>
+          <button class="send" onclick="alert('(시안) 실제로는 피드백이 등록되고 작품 주인에게 알림이 갑니다')">남기기</button>
+        </div>
+        <div class="mic-tip" id="mictip">마이크를 누르고 말하면 자동으로 적혀요</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>사장님, 세 가지를 한 화면에 담았어요.</b><br>
+    ① <b>빠른 반응</b> — 글 안 써도 한 번 탭으로 응원(멋져요·신기해요·도움됐어요). 눌러보세요, 숫자가 올라가요.<br>
+    ② <b>음성 피드백</b> — 마이크를 누르고 말하면 자동으로 적혀요(저학년도 쉽게). <b>마이크 버튼을 눌러 실제로 말해보세요.</b><br>
+    ③ <b>답글</b> — 위 '내 작품 볼 때'로 바꾸면, 받은 피드백에 작품 주인이 "고마워!" 답글을 달 수 있어요.<br>
+    이 방향으로 실제 광장에 붙일까요?
+  </div>
+</div>
+
+<script>
+let role='friend', kind='praise';
+const REACTS=[
+  {k:'cool',label:'멋져요',n:5,on:false},
+  {k:'wow',label:'신기해요',n:2,on:false},
+  {k:'help',label:'도움됐어요',n:1,on:false},
+];
+const FB=[
+  {kind:'praise',who:'서연',body:'배경 우주가 진짜 멋져요! 색깔 조합 좋아요',reply:null},
+  {kind:'idea',who:'지호',body:'점수 랭킹이 있으면 더 재밌을 것 같아요',reply:'고마워! 랭킹 다음에 꼭 넣어볼게'},
+];
+function icon(k){return {cool:'<svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  wow:'<svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18" stroke-linecap="round"/></svg>',
+  help:'<svg viewBox="0 0 24 24"><path d="M20.8 8.6a5 5 0 0 0-8.8-2 5 5 0 0 0-8.8 2c0 4 4.5 7 8.8 10 4.3-3 8.8-6 8.8-10z" stroke-linejoin="round"/></svg>'}[k]||'';}
+function renderReacts(){
+  document.getElementById('reacts').innerHTML=REACTS.map((r,i)=>
+    `<button class="react ${r.on?'on':''}" onclick="tapReact(${i})">${icon(r.k)}<span>${r.label}</span><span class="c">${r.n}</span></button>`).join('');
+}
+function tapReact(i){const r=REACTS[i];r.on=!r.on;r.n+=r.on?1:-1;renderReacts();}
+function renderFB(){
+  document.getElementById('fbn').textContent=FB.length+'개';
+  document.getElementById('fblist').innerHTML=FB.map((f,i)=>{
+    let rep = f.reply ? `<div class="reply"><div class="rl">작품 주인 답글</div><div class="rb">${f.reply}</div></div>` : '';
+    let repBtn = (role==='mine' && !f.reply) ? `<button class="replybtn" onclick="openReply(${i})">답글 달기</button>` : '';
+    return `<div class="fb-item"><div class="top"><span class="fb-kind ${f.kind}">${({praise:'칭찬',bug:'오류',idea:'아이디어'})[f.kind]}</span><span class="who">${f.who}</span></div><div class="fb-body">${f.body}</div></div>${rep}${repBtn}<div id="rf${i}"></div>`;
+  }).join('');
+}
+function openReply(i){
+  document.getElementById('rf'+i).innerHTML=`<div class="replyform"><input id="ri${i}" placeholder="고마워! 한마디 남겨주기"><button onclick="sendReply(${i})">답글</button></div>`;
+  document.getElementById('ri'+i).focus();
+}
+function sendReply(i){const v=document.getElementById('ri'+i).value.trim();if(!v)return;FB[i].reply=v;renderFB();}
+function setRole(r){role=r;document.getElementById('rF').classList.toggle('on',r==='friend');document.getElementById('rM').classList.toggle('on',r==='mine');
+  document.getElementById('fbform').style.display=r==='friend'?'block':'none';
+  document.getElementById('ownerline').textContent=r==='mine'?'내 작품 · 웹게임':'민준 · 웹게임';renderFB();}
+function pickKind(k){kind=k;document.querySelectorAll('.kinds button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));}
+// 음성 (Web Speech API) — 실제 동작, 없으면 안내
+let rec=null,listening=false;
+function toggleMic(){
+  const mic=document.getElementById('mic'),tip=document.getElementById('mictip'),ta=document.getElementById('fbtext');
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){tip.textContent='이 브라우저는 음성인식을 지원하지 않아요(크롬 권장). 실제 앱은 지원 기기에서 동작해요.';return;}
+  if(listening){rec&&rec.stop();return;}
+  rec=new SR();rec.lang='ko-KR';rec.interimResults=true;rec.continuous=false;
+  const base=ta.value?ta.value+' ':'';
+  rec.onstart=()=>{listening=true;mic.classList.add('on');tip.textContent='듣는 중… 말해보세요';};
+  rec.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript;ta.value=base+t;};
+  rec.onerror=e=>{tip.textContent=e.error==='not-allowed'?'마이크 권한을 허용해주세요':'다시 눌러 말해보세요';};
+  rec.onend=()=>{listening=false;mic.classList.remove('on');if(tip.textContent==='듣는 중… 말해보세요')tip.textContent='마이크를 누르고 말하면 자동으로 적혀요';};
+  rec.start();
+}
+renderReacts();renderFB();
+</script>
+</body>
+</html>

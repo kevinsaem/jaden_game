@@ -31,6 +31,7 @@ from app.models.game import (
 from app.models.plaza_engagement import (
     StudentGameWorkFeedback,
     StudentGameWorkLike,
+    StudentGameWorkReaction,
     StudentGameWorkReport,
     StudentGameWorkView,
 )
@@ -92,6 +93,9 @@ from app.schemas.game import (
     WorkFeedbackCreateRequest,
     WorkFeedbackItem,
     WorkFeedbackListResponse,
+    ReactionKindState,
+    WorkReactionResponse,
+    FeedbackReplyRequest,
     ReportSubmitRequest,
     ReportTodayData,
     MissionSuggestWords,
@@ -998,6 +1002,33 @@ _FEEDBACK_PER_WORK_PER_DAY = 3        # 같은 학생 → 같은 작품 하루 �
 _FEEDBACK_LIST_LIMIT = 100
 _FEEDBACK_KIND_LABEL = {"praise": "칭찬", "bug": "오류 제보", "idea": "아이디어"}
 
+# 빠른 반응 (원탭 응원)
+_REACTION_KINDS = ("cool", "wow", "help")
+_REACTION_LABEL = {"cool": "멋져요", "wow": "신기해요", "help": "도움됐어요"}
+
+
+def _reaction_summary(db: Session, work_id: int, me: User | None) -> list[ReactionKindState]:
+    """작품의 빠른 반응 요약 — 종류별 개수 + 내가 눌렀는지 (항상 3종 고정 순서)."""
+    rows = db.execute(
+        select(StudentGameWorkReaction.kind, func.count(StudentGameWorkReaction.id))
+        .where(StudentGameWorkReaction.work_id == work_id)
+        .group_by(StudentGameWorkReaction.kind)
+    ).all()
+    counts = {k: int(c) for k, c in rows}
+    mine: set[str] = set()
+    if me is not None:
+        mrows = db.execute(
+            select(StudentGameWorkReaction.kind).where(
+                StudentGameWorkReaction.work_id == work_id,
+                StudentGameWorkReaction.user_id == me.id,
+            )
+        ).scalars().all()
+        mine = set(mrows)
+    return [
+        ReactionKindState(kind=k, count=counts.get(k, 0), mine=(k in mine))
+        for k in _REACTION_KINDS
+    ]
+
 
 def _feedback_visible_work(
     db: Session, work_id: int, me: User | None,
@@ -1023,7 +1054,7 @@ def plaza_feedback_list(
     me: User | None = Depends(_optional_student),
 ) -> WorkFeedbackListResponse:
     """작품 피드백 목록 — 최신순 최대 100건."""
-    _feedback_visible_work(db, work_id, me)
+    w = _feedback_visible_work(db, work_id, me)
     rows = db.execute(
         select(StudentGameWorkFeedback)
         .where(StudentGameWorkFeedback.work_id == work_id)
@@ -1050,11 +1081,17 @@ def plaza_feedback_list(
                 or "친구"
             ),
             is_mine=(me is not None and me.id == r.author_id),
+            reply=r.reply,
             created_at=r.created_at,
         )
         for r in rows
     ]
-    return WorkFeedbackListResponse(items=items, total_count=int(total))
+    return WorkFeedbackListResponse(
+        items=items,
+        total_count=int(total),
+        is_owner=(me is not None and me.id == w.user_id),
+        reactions=_reaction_summary(db, work_id, me),
+    )
 
 
 @router.post(
@@ -1158,6 +1195,99 @@ def plaza_feedback_delete(
     db.delete(fb)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/plaza/items/{work_id}/reaction/{kind}",
+    response_model=WorkReactionResponse,
+    tags=["plaza"],
+)
+def plaza_reaction_toggle(
+    work_id: int,
+    kind: str,
+    db: Session = Depends(get_db),
+    student: User = Depends(get_current_student),
+) -> WorkReactionResponse:
+    """빠른 반응 토글 (멋져요·신기해요·도움됐어요). 본인 작품엔 못 남김."""
+    if kind not in _REACTION_KINDS:
+        raise HTTPException(status_code=400, detail="알 수 없는 반응이에요")
+    w = _feedback_visible_work(db, work_id, student)
+    if w.user_id == student.id:
+        raise HTTPException(status_code=409, detail="내 작품에는 반응을 남길 수 없어요")
+
+    existing = db.execute(
+        select(StudentGameWorkReaction).where(
+            StudentGameWorkReaction.work_id == work_id,
+            StudentGameWorkReaction.user_id == student.id,
+            StudentGameWorkReaction.kind == kind,
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        db.delete(existing)
+        mine_on = False
+    else:
+        db.add(StudentGameWorkReaction(work_id=work_id, user_id=student.id, kind=kind))
+        mine_on = True
+    db.commit()
+    return WorkReactionResponse(
+        reactions=_reaction_summary(db, work_id, student),
+        mine_on=mine_on,
+    )
+
+
+@router.post(
+    "/plaza/feedback/{feedback_id}/reply",
+    response_model=WorkFeedbackItem,
+    tags=["plaza"],
+)
+def plaza_feedback_reply(
+    feedback_id: int,
+    payload: FeedbackReplyRequest,
+    db: Session = Depends(get_db),
+    student: User = Depends(get_current_student),
+) -> WorkFeedbackItem:
+    """작품 주인이 받은 피드백에 답글 — 작품 주인만. 피드백 작성자에게 알림."""
+    fb = db.get(StudentGameWorkFeedback, feedback_id)
+    if fb is None:
+        raise HTTPException(status_code=404, detail="피드백을 찾을 수 없어요")
+    w = db.get(StudentGameWorkSubmission, fb.work_id)
+    if w is None or w.user_id != student.id:
+        raise HTTPException(status_code=403, detail="작품 주인만 답글을 남길 수 있어요")
+
+    body = payload.body.strip()
+    if len(body) < 1:
+        raise HTTPException(status_code=400, detail="답글을 적어주세요")
+    fb.reply = body
+    fb.replied_at = datetime.now(timezone.utc)
+
+    # 피드백 작성자에게 알림 (본인 아닌 경우)
+    if fb.author_id != student.id:
+        owner_name = student.nickname or student.name or "작품 주인"
+        preview = body if len(body) <= 60 else body[:60] + "…"
+        db.add(StudentGameNotification(
+            user_id=fb.author_id,
+            kind="feedback_reply",
+            title="💬 내 피드백에 답글이 왔어요!",
+            body=f"{owner_name} · {preview}",
+            link_url="plaza.html",
+        ))
+    db.commit()
+    db.refresh(fb)
+
+    authors = _plaza_author_meta(db, [fb.author_id])
+    return WorkFeedbackItem(
+        id=fb.id,
+        kind=fb.kind,
+        body=fb.body,
+        author_name=(
+            (authors.get(fb.author_id) or {}).get("nickname")
+            or (authors.get(fb.author_id) or {}).get("name")
+            or "친구"
+        ),
+        is_mine=(fb.author_id == student.id),
+        reply=fb.reply,
+        created_at=fb.created_at,
+    )
 
 
 # ── 교재 (booking/admin 공유 테이블) ────────────────────
@@ -1601,7 +1731,7 @@ def get_lobby(
 
 # ── MISSION DOGFIGHT 게임 종료 저장 (M3) ──────────────────
 
-_VALID_KINDS = {"activity", "textbook", "plaza", "auto"}
+_VALID_KINDS = {"activity", "textbook", "plaza", "auto", "explore"}
 
 
 @router.post(
@@ -2018,6 +2148,19 @@ def _resolve_mission_meta(db: Session, kind: str, ref_id_part: str) -> tuple[str
         except ValueError:
             pass
         return f"광장 작품 #{ref_id_part}", 'c-plaza'
+    if kind == "explore":
+        # 나만의 미션(지식 탐험) — journey 제목으로 표시
+        try:
+            jid = int(ref_id_part)
+            j = db.execute(
+                text("SELECT title FROM student_game_explore_journey WHERE id=:i"),
+                {"i": jid},
+            ).fetchone()
+            if j and j.title:
+                return j.title, 'c-creat'
+        except ValueError:
+            pass
+        return "나만의 미션", 'c-creat'
     return ref_id_part, 'c-code'
 
 
@@ -2073,6 +2216,12 @@ def _get_today_missions(
                 pass
         # 안전 필터 — http/https만 허용 (javascript: 등 차단)
         url = raw_url if (raw_url and raw_url.lower().startswith(("http://", "https://"))) else None
+        # explore(나만의 미션) — 내부 상대경로로 그 미션 이어하기 (int로만 구성, 안전)
+        if r.mission_kind == "explore":
+            try:
+                url = f"/explore-p0.html?journey={int(sub)}"
+            except ValueError:
+                url = None
         out.append(ReportMission(
             ref=r.mission_ref, name=name, cat=cat, minutes=r.minutes, url=url,
         ))

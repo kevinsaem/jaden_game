@@ -235,6 +235,12 @@ class StudentGameWorkFeedback(Base):
         String(10), nullable=False, comment="praise | bug | idea",
     )
     body: Mapped[str] = mapped_column(Text, nullable=False)
+    reply: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True, comment="작품 주인이 이 피드백에 남긴 답글",
+    )
+    replied_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False,
     )
@@ -251,4 +257,46 @@ class StudentGameWorkFeedback(Base):
         return (
             f"<StudentGameWorkFeedback work={self.work_id} "
             f"author={self.author_id} kind={self.kind}>"
+        )
+
+
+# 빠른 반응 종류 (한 번 탭 · 글 없이 응원)
+WORK_REACTION_KINDS = ("cool", "wow", "help")
+
+
+class StudentGameWorkReaction(Base):
+    """빠른 반응 — 학생당 작품당 반응종류당 1행. INSERT/DELETE 토글.
+
+    좋아요(하트)보다 결이 다양한 원탭 응원: cool(멋져요)·wow(신기해요)·help(도움됐어요).
+    """
+    __tablename__ = "student_game_work_reaction"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    work_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("student_game_work_submission.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    user_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    kind: Mapped[str] = mapped_column(
+        String(10), nullable=False, comment="cool | wow | help",
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False,
+    )
+
+    __table_args__ = (
+        UniqueConstraint("work_id", "user_id", "kind", name="uq_sgwrx_work_user_kind"),
+        CheckConstraint("kind IN ('cool','wow','help')", name="ck_sgwrx_kind"),
+        Index("ix_sgwrx_work", "work_id"),
+    )
+
+    def __repr__(self) -> str:
+        return (
+            f"<StudentGameWorkReaction work={self.work_id} "
+            f"user={self.user_id} kind={self.kind}>"
         )
