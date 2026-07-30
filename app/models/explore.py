@@ -33,6 +33,10 @@ class StudentGameExploreJourney(Base):
         String(8), nullable=False, server_default="ko",
         comment="콘텐츠 언어 ko | en | zh | vi (미션 만들 때 선택)",
     )
+    tier_override: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True,
+        comment="수준 수동 선택 1~5 (글씨·말투·난이도). NULL이면 학년 기본",
+    )
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, server_default="active",
         comment="active | done | paused",

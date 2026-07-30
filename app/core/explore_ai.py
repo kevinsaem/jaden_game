@@ -10,12 +10,15 @@ from __future__ import annotations
 
 import ast
 import json
+import logging
 import os
 import re
 import time
 from typing import Any, Optional
 
 from app.core.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 # ── 모델·단가 (P0 실측용 — USD/1M tokens, 환율 1,400원/$) ──
 GEN_MODEL = "claude-sonnet-5"     # 교재·문항 생성
@@ -87,7 +90,18 @@ def _call(model: str, prompt: str, max_tokens: int = 8000,
                "messages": [{"role": "user", "content": prompt}]}
         if system:
             _kw["system"] = system
-        msg = client.messages.create(**_kw)
+        try:
+            msg = client.messages.create(**_kw)
+        except Exception as e:   # anthropic.APIError 등 — 500 대신 친절한 안내로
+            detail = str(getattr(e, "message", "") or e)
+            low = detail.lower()
+            logger.warning("[explore_ai] Anthropic 호출 실패: %s", detail)
+            if "credit balance" in low or "too low" in low or "billing" in low:
+                raise ExploreAiError(
+                    "지금은 AI 사용이 잠시 막혀 있어요(사용 한도). 담당 선생님·관리자에게 알려주세요.") from e
+            if "rate limit" in low or "overloaded" in low or "429" in low:
+                raise ExploreAiError("지금 AI 요청이 몰려 있어요. 잠시 뒤 다시 시도해주세요.") from e
+            raise ExploreAiError("AI 연결이 잠시 불안정해요. 잠시 뒤 다시 시도해주세요.") from e
         in_tok += msg.usage.input_tokens
         out_tok += msg.usage.output_tokens
         text = "".join(b.text for b in msg.content if hasattr(b, "text"))
@@ -275,6 +289,24 @@ _TIER = {
 }
 
 
+# 수동 수준 선택(1~5) ↔ 대표 학년. tier_override 가 있으면 이 대표 학년으로 페르소나·난이도를 강제한다.
+_LEVEL_TO_GRADE = {1: "초1", 2: "초3", 3: "초5", 4: "중1", 5: "고1"}
+_TIER_TO_LEVEL = {"T1": 1, "T2": 2, "T3": 3, "T4": 4, "T5": 5}
+
+
+def grade_band_for_level(level) -> Optional[str]:
+    """수준(1~5) → 페르소나·난이도 계산용 대표 학년. 값이 없거나 범위 밖이면 None."""
+    try:
+        return _LEVEL_TO_GRADE.get(int(level))
+    except (TypeError, ValueError):
+        return None
+
+
+def level_of_grade(grade_band: str) -> int:
+    """학년 → 수준(1~5). 학년 기본값 계산·표시용."""
+    return _TIER_TO_LEVEL[age_tier(grade_band)]
+
+
 def age_tier(grade_band: str) -> str:
     """학년 문자열(초1~고3) → 5단계(T1~T5). 정보 없으면 T3(초5~6) 기본."""
     g = (grade_band or "").strip()
@@ -378,8 +410,64 @@ kind 설명:
   그림이 어울리지 않는 문항은 visual_hint를 넣지 마."""
 
 
+# '무언가를 직접 만들고 싶다'는 명확한 신호 — AI 추측에 맡기지 않고 mode=build 를 보장한다.
+# 고정밀 문구만(오탐 방지). '만들기' 단독은 학습 표현("문장 만들기")과 겹쳐 제외.
+_BUILD_SIGNALS = (
+    "만드는 법", "만드는 방법", "만드는법", "만들고 싶", "만들고싶", "만들래", "만들어보", "만들어 보",
+    "직접 만들", "직접 만드", "만들어줘", "제작하",
+    "코드로 만들", "코드로 만드", "코딩으로 만들", "코딩으로 만드",
+    "게임 만들", "게임 만드", "게임을 만들", "게임을 만드", "게임만들",
+    "앱 만들", "앱 만드", "앱을 만들", "앱을 만드", "앱만들",
+    "프로그램 만들", "프로그램 만드", "웹사이트", "사이트 만들", "사이트 만드",
+    "봇 만들", "봇 만드", "툴 만들", "홈페이지 만들", "홈페이지 만드",
+    "how to make", "how to build", "want to make", "want to build", "let's build",
+)
+
+
+def _looks_like_build(script: str) -> bool:
+    s = (script or "").lower().replace(" ", "")
+    return any(sig.lower().replace(" ", "") in s for sig in _BUILD_SIGNALS)
+
+
+# 반대 안전망 — 교과 공부/복습을 build(코드 만들기)로 오분류하는 것 방지.
+# 코딩 신호가 하나라도 있으면 발동 안 함(코딩 실습은 build일 수 있음).
+_CODING_SIGNALS = (
+    "파이썬", "python", "자바스크립트", "javascript", "자바", "java", "c언어", "c++", "코드", "코딩",
+    "프로그래밍", "게임", "html", "css", "스크래치", "scratch", "앱", "웹", "사이트", "봇", "알고리즘",
+    "프로그램", "지뢰찾기", "계산기만들",
+)
+_LEARN_SUBJECTS = (
+    "수학", "산수", "과학", "영어", "국어", "사회", "역사", "한국사", "세계사", "도덕", "지리",
+    "경제", "한문", "한자", "독해", "문법", "어휘", "받아쓰기", "교과서", "교과",
+)
+_STUDY_VERBS = ("공부", "복습", "예습", "배우", "이해", "정리", "문제풀", "시험", "익히", "외우")
+
+
+def _looks_like_learn(script: str) -> bool:
+    """교과 개념 공부/복습이 명백하고 코딩 신호가 전혀 없을 때 True → learn 강제."""
+    s = (script or "").lower().replace(" ", "")
+    if any(c.replace(" ", "") in s for c in _CODING_SIGNALS):
+        return False
+    has_subject = any(sub in s for sub in _LEARN_SUBJECTS)
+    has_study = any(v in s for v in _STUDY_VERBS)
+    return has_subject and has_study
+
+
 def propose_plan(name: str, grade_band: str, script: str, language: str = "ko") -> tuple[dict, dict]:
     """수강생 스크립트 → 미션 계획 제안 (제목 후보·형식·차시 구성). 컨펌 전 단계."""
+    build_hint = _looks_like_build(script)
+    learn_hint = (not build_hint) and _looks_like_learn(script)
+    build_directive = (
+        "\n\n**중요**: 이 학생은 무언가를 '직접 만들고 싶다'고 명확히 밝혔어. "
+        "그러니 mode는 반드시 \"build\"로 하고, 차시(sessions)는 단계별로 실제 결과물을 "
+        "완성해가는 '따라 만들기' 과정으로 구성해줘 (개념 설명만 나열하지 마)."
+        if build_hint else (
+            "\n\n**중요**: 이 학생은 교과(수학·과학·국어 등) 개념을 공부/복습하려는 거야. "
+            "그러니 mode는 반드시 \"learn\"으로 하고, 코드나 프로그램·게임을 만들라고 하지 마. "
+            "차시는 개념 설명 + 문제 풀이로 구성해줘."
+            if learn_hint else ""
+        )
+    )
     prompt = f"""너는 '나만의 미션'이라는 자기주도학습 서비스의 커리큘럼 설계자야.
 학생: {name} ({grade_band})
 {_persona(grade_band, name, language)}{_lang_directive(language)}
@@ -389,11 +477,14 @@ def propose_plan(name: str, grade_band: str, script: str, language: str = "ko") 
 
 이 글을 분석해서 미션 계획을 제안해줘. 학생이 이 계획을 보고 "좋아, 만들어줘"라고 컨펌하면 1차시 교재가 만들어져.
 - 제목 후보 3개: 학생이 고를 수 있게, 설레는 이름으로
-- 차시 수: 내용 분량에 맞게 3~8차시 (한 차시 = 15분)
+- 차시 수: **기본 20차시** (한 미션 = 20차시가 표준). 주제가 정말 좁으면 최소 16, 아주 넓으면 최대 24까지. 한 차시 = 15분.
+- **난이도는 완만하게(급격한 점프 금지)**: 1차시는 누구나 할 수 있을 만큼 아주 쉽게 시작하고, 마지막 차시까지 한 단계에 조금씩만 어려워지게 배치해. 비슷한 난이도의 차시를 2~3개씩 묶어 충분히 익힌 뒤 다음 단계로 넘어가고, 각 차시는 바로 앞 차시 내용을 자연스럽게 이어받아 확장해. 20차시가 하나의 완만한 오르막이 되도록 해.
 - 학교 교과 복습이면 1차시에 가벼운 준비운동(진단) 포함을 명시
 - 부적절하거나 학습이 아닌 주제(게임 치트, 폭력 등)면 refuse:true
-- **형식(mode)**: 학생이 무언가를 "만들고 싶다 / 만드는 법"을 원하면 "build"(코드·작품을 단계별로 따라 만들기),
-  개념·과목을 배우거나 복습하려는 거면 "learn"(설명 + 문제 풀이). 예: "지뢰찾기 만드는 법"→build, "분수 복습"→learn
+- **형식(mode) — 신중하게 판단**:
+  · "build" = 학생이 **직접 만들 결과물**(코드·게임·앱·프로그램·웹사이트 같은 작품)이 분명히 있을 때만.
+  · "learn" = 수학·과학·국어·영어·사회 등 **교과 개념을 공부/복습**하거나 지식을 배우려는 것. (코드·HTML을 절대 내지 마.)
+  · 애매하면 "learn"이 기본. 예: "지뢰찾기 만드는 법"→build, "파이썬으로 계산기 만들기"→build, "6학년 수학 복습"→learn, "사회 교과서 재밌게 공부"→learn{build_directive}
 
 출력(JSON만):
 {{
@@ -409,13 +500,19 @@ def propose_plan(name: str, grade_band: str, script: str, language: str = "ko") 
     ...
   ]
 }}"""
-    data, meta = _call(GEN_MODEL, prompt, max_tokens=2500, language=language)
+    data, meta = _call(GEN_MODEL, prompt, max_tokens=3400, language=language)   # 20차시 목록 여유
     if data.get("refuse"):
         raise ExploreAiError(str(data.get("refuse_reason") or "이 주제로는 미션을 만들 수 없어요"))
     if not data.get("title_suggestions") or not data.get("sessions"):
         raise ExploreAiError("계획 형식 불완전")
     if data.get("mode") not in ("learn", "build"):
         data["mode"] = "learn"   # 안전 기본값
+    # 안전망: 명확한 '만들기' 요청인데 AI가 learn으로 흘리면 build로 확정 교정
+    if build_hint and data.get("mode") != "build":
+        data["mode"] = "build"
+    # 반대 안전망: 교과 공부인데 AI가 build(코드 만들기)로 흘리면 learn으로 교정
+    elif learn_hint and data.get("mode") != "learn":
+        data["mode"] = "learn"
     return data, meta
 
 
@@ -653,11 +750,21 @@ def translate_content(content: dict, kind: str, language: str) -> tuple[dict, di
 
 
 def analyze_unit(name: str, grade_band: str, topic: str,
-                 responses_summary: str, language: str = "ko") -> tuple[dict, dict]:
-    """차시 응답 → 분석 + 다음 방향 (Haiku)."""
-    prompt = f"""초등 수학 교사로서 오늘 차시 결과를 분석해.
+                 responses_summary: str, language: str = "ko",
+                 questions: Optional[list] = None) -> tuple[dict, dict]:
+    """차시 응답 → 분석 + 다음 방향 + 부모용 내러티브 (Haiku).
+
+    questions: 아이가 스스로 던진 '궁금해요' 질문들 — 호기심·이해 욕구의 강력한 신호.
+    이 질문을 근거로 parent_note(부모께 전하는 따뜻한 한~두 줄)를 생성한다.
+    """
+    q_block = ""
+    if questions:
+        qs = "; ".join(str(q).strip() for q in questions if str(q).strip())
+        if qs:
+            q_block = f"\n아이가 오늘 스스로 던진 '궁금해요' 질문: {qs}"
+    prompt = f"""초등 교사로서 오늘 차시 결과를 분석해.
 학생: {name} ({grade_band}) / 주제: {topic}
-오늘 풀이 기록: {responses_summary}
+오늘 풀이 기록: {responses_summary}{q_block}
 
 출력(JSON만):
 {{
@@ -665,9 +772,10 @@ def analyze_unit(name: str, grade_band: str, topic: str,
   "strengths": ["잘한 것 1", "잘한 것 2"],
   "to_review": ["다시 다질 개념 (없으면 빈 배열)"],
   "next_direction": "다음 차시에서 할 것 한 줄",
-  "next_level_delta": -1|0|1 (난이도 조정: 내림/유지/올림)
+  "next_level_delta": -1|0|1 (난이도 조정: 내림/유지/올림),
+  "parent_note": "부모님께 전하는 따뜻한 한~두 줄. 점수 자랑이 아니라 아이의 태도·호기심·성장을 구체적 근거로 짚어줘 — 특히 아이가 스스로 던진 질문이 있으면 그 질문 내용을 인용해 '궁금해하는 힘'을 칭찬해. 과장·거짓 금지, 데이터에 없는 건 절대 지어내지 마. 순수하게 따뜻하고 담백하게."
 }}"""
-    return _call(FAST_MODEL, prompt, max_tokens=800, language=language)
+    return _call(FAST_MODEL, prompt, max_tokens=900, language=language)
 
 
 def judge_answer(name: str, grade_band: str, question: str,

@@ -145,10 +145,9 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
 .bstep h3{font-size:16.5px;font-weight:800;color:var(--ink-hi);margin:0}
 .bstep .bdesc{font-size:var(--fs-say);color:var(--ink);line-height:1.75;margin-bottom:11px}
 .bcode{position:relative;background:#0d1526;border-radius:11px;padding:14px 16px;margin-bottom:11px;overflow-x:auto}
-.bcode pre{margin:0;color:#d6e2f0;font-family:var(--mono);font-size:13px;line-height:1.75;white-space:pre}
-.bcode .bcopy{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.08);color:#aebfd4;border:1px solid rgba(255,255,255,.15);
-  border-radius:7px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:'Pretendard',sans-serif}
-.bcode .bcopy:hover{background:rgba(255,255,255,.16);color:#fff}
+/* 만들기 코드는 직접 타이핑하도록 — 드래그 선택·복사 차단 */
+.bcode pre{margin:0;color:#d6e2f0;font-family:var(--mono);font-size:13px;line-height:1.75;white-space:pre;
+  user-select:none;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;-webkit-touch-callout:none;cursor:default}
 .bsuccess{background:rgba(190,131,41,.07);border:1px dashed rgba(190,131,41,.4);border-radius:10px;padding:10px 14px;font-size:13.5px;color:#8A6420;margin-bottom:12px}
 .bchk{display:inline-flex;align-items:center;gap:9px;border:1.5px solid var(--line-2);background:#FAFBFD;color:var(--ink-low);
   border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Pretendard',sans-serif;transition:.13s}
@@ -160,6 +159,73 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
 .bfull{background:var(--surface);border:1px solid rgba(47,169,154,.4);border-radius:14px;padding:16px 18px;margin-bottom:14px}
 .bfull .bfull-head{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:800;color:var(--cyan-deep);margin-bottom:10px}
 .bfull .bfull-head svg{width:19px;height:19px}
+/* ── 만들기: 라이브 코드 실행실 ── */
+.runstudio{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:16px;background:#fff}
+.runlabel{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:800;color:var(--cyan-deep);margin-bottom:10px}
+.runlabel svg{width:16px;height:16px;fill:currentColor}
+.runedit{width:100%;min-height:150px;background:#0d1526;color:#e7eefb;border:1.5px solid #223049;border-radius:11px;padding:12px 14px;font-family:var(--mono);font-size:12.5px;line-height:1.7;resize:vertical;white-space:pre;tab-size:2}
+.runedit:focus{outline:none;border-color:var(--cyan)}
+.runbtns{display:flex;gap:9px;margin-top:11px}
+.runstage{margin-top:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.runstage-top{background:#F7F9FC;border-bottom:1px solid var(--line);padding:8px 12px;font-size:11.5px;font-family:var(--mono);color:var(--ink-low);font-weight:700}
+.runframe{width:100%;height:240px;border:0;background:#fff;display:block}
+/* ── 차시: 한 번에 하나씩(progressive) ── */
+.uprog{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-bottom:16px}
+.udot{width:11px;height:11px;border-radius:50%;border:2px solid var(--line-2);background:#fff;transition:.2s;flex:none}
+.udot.done{background:var(--cyan);border-color:var(--cyan)}
+.udot.on{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 0 4px rgba(47,169,154,.16);width:13px;height:13px}
+.unav{display:flex;gap:10px;margin-top:4px}
+/* ── 수준 사다리 (인트로) ── */
+.lvblock{border:1px solid var(--line);border-radius:14px;padding:16px 16px 18px;background:#FAFBFD;margin-bottom:20px}
+.lvhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px;gap:8px;flex-wrap:wrap}
+.lvhead .lt{font-size:13.5px;font-weight:800;color:var(--ink-hi)}
+.lvhead .lsub{font-size:12px;color:var(--ink-low)}
+.lvblock .ladder{position:relative;display:grid;grid-template-columns:repeat(5,1fr);margin:0 6px}
+.lvblock .ladder::before{content:"";position:absolute;top:11px;left:10%;right:10%;height:2px;background:var(--line-2);z-index:0}
+.lvnode{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;background:transparent;border:0;font-family:inherit;padding:0}
+.lvnode .lvdot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line-2);background:#fff;transition:.15s}
+.lvnode .lvcap{font-size:11.5px;font-weight:700;color:var(--ink-low);font-family:var(--mono)}
+.lvnode .lvdef{font-size:10px;color:var(--cyan-deep);font-weight:700;height:12px}
+.lvnode:hover .lvdot{border-color:var(--cyan)}
+.lvnode.sel .lvdot{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 0 4px rgba(47,169,154,.16)}
+.lvnode.sel .lvcap{color:var(--cyan-deep)}
+.lvscale{display:flex;justify-content:space-between;margin:11px 4px 0;font-size:11.5px;color:var(--ink-dim)}
+.lvprev{margin-top:16px;border:1px dashed var(--line-2);border-radius:12px;padding:14px 16px;background:#fff}
+.lvprev .lvpk{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--cyan-deep);font-weight:700;margin-bottom:8px}
+.lvprev .lvwho{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:var(--cyan);border-radius:6px;padding:2px 7px;margin-right:8px;vertical-align:middle}
+.lvprev .lvsay{color:var(--ink-hi);line-height:1.7;transition:font-size .15s}
+.lvprev .lvmeta{margin-top:10px;font-size:12px;color:var(--ink-low)}
+/* ── 로딩 중 미니게임 (첫 차시 교재 준비 대기) ── */
+.mg-prep{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;padding:12px 16px;margin-bottom:16px}
+.mg-prep .mg-spin{width:18px;height:18px;border:2.5px solid var(--line-2);border-top-color:var(--cyan);
+  border-radius:50%;animation:mgspin 1s linear infinite;flex:none}
+.mg-prep.ready .mg-spin{display:none}
+.mg-prep .mg-txt{flex:1;font-size:13.5px;color:var(--ink-low)}
+.mg-prep.ready .mg-txt{color:var(--cyan-deep);font-weight:700}
+.mg-prep .mg-go{display:none;background:var(--gold);color:#fff;border:0;border-radius:9px;padding:10px 18px;
+  font-size:14px;font-weight:800;cursor:pointer;font-family:'Pretendard',sans-serif;white-space:nowrap}
+.mg-prep.ready .mg-go{display:inline-block;animation:mgpop .3s ease}
+@keyframes mgspin{to{transform:rotate(360deg)}}
+@keyframes mgpop{0%{transform:scale(.85)}100%{transform:scale(1)}}
+.mg-game{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px 20px;text-align:center}
+.mg-eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--cyan-deep);font-weight:700;text-transform:uppercase}
+.mg-lead{font-size:13px;color:var(--ink-low);margin:6px 0 14px}
+.mg-hud{display:flex;justify-content:center;gap:22px;font-family:var(--mono);font-size:12.5px;color:var(--ink-low);margin-bottom:14px}
+.mg-hud .k{color:var(--ink-low)}
+.mg-hud b{color:var(--gold);font-size:15px}
+.mg-hud .mg-streak b{color:var(--cyan-deep)}
+.mg-q{font-family:'Teko',sans-serif;font-weight:600;font-size:clamp(38px,11vw,56px);color:var(--ink-hi);
+  letter-spacing:.04em;margin:6px 0 18px;line-height:1;transition:transform .12s}
+.mg-q.bump{transform:scale(1.08)}
+.mg-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mg-opt{border:1.5px solid var(--line-2);background:#FAFBFD;color:var(--ink-hi);border-radius:12px;
+  padding:18px 0;font-family:var(--mono);font-size:22px;font-weight:700;cursor:pointer;transition:.12s}
+.mg-opt:hover{border-color:var(--cyan)}
+.mg-opt:disabled{cursor:default}
+.mg-opt.ok{background:var(--cyan);border-color:var(--cyan);color:#fff}
+.mg-opt.no{background:rgba(192,87,74,.1);border-color:var(--red);color:var(--red)}
+.mg-hint{font-size:12.5px;color:var(--ink-dim);margin-top:14px;height:16px}
 @media(max-width:720px){ .gnb{display:none} .wrap{padding:20px 14px 70px} }
 </style>
 </head>
@@ -205,7 +271,7 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
       <span class="mark">◈</span>
       <div class="name"><b>케빈샘AI코딩학원</b><span>KEVINSAEM · THE GAME</span></div>
     </a>
-    <nav class="gnb">
+    <nav class="gnb" x-show="phase!=='unit'" x-cloak>
       <a href="/lobby.html">로비</a>
       <a href="/plaza.html">메이커 광장</a>
       <a href="/lab.html">나의 연구실</a>
@@ -223,7 +289,7 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
     <span x-show="translating" x-cloak style="font-size:11px;color:var(--cyan-deep);font-family:var(--mono)">번역 중…</span>
     <a href="/missions.html" class="gbtn" style="text-decoration:none">
       <svg><use href="#ic-back"/></svg>목록</a>
-    <span class="p0badge">P0 프로토타입 · 검증용</span>
+    <span class="p0badge" x-show="debug" x-cloak>P0 프로토타입 · 검증용</span>
   </div>
 </header>
 
@@ -235,7 +301,7 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
   </div>
 
   <!-- 비용 실측 HUD -->
-  <div class="hud" x-show="journeyId" x-cloak>
+  <div class="hud" x-show="journeyId && debug" x-cloak>
     <span>누적 비용 <b x-text="'₩' + totals.cost_krw.toFixed(1)"></b></span>
     <span>입력 <b x-text="fmt(totals.input_tokens)"></b></span>
     <span>출력 <b x-text="fmt(totals.output_tokens)"></b></span>
@@ -255,6 +321,32 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
           <button class="gbtn" :class="lang===l.k ? 'on' : ''" @click="lang=l.k" x-text="l.nm"></button>
         </template>
       </div>
+
+      <!-- ★ 수준 사다리 (글씨·말투·난이도) — 기본값=학년, 미션별 선택 -->
+      <div class="lvblock">
+        <div class="lvhead">
+          <span class="lt" x-text="t('lv_title')"></span>
+          <span class="lsub" x-show="defaultLevel" x-cloak
+            x-text="t('lv_default').replace('{g}', myGrade).replace('{n}', defaultLevel)"></span>
+        </div>
+        <div class="ladder">
+          <template x-for="lv in LEVELS" :key="lv.n">
+            <button type="button" class="lvnode" :class="level===lv.n ? 'sel' : ''" @click="pickLevel(lv.n)">
+              <span class="lvdot"></span>
+              <span class="lvcap" x-text="lv.n + t('lv_step')"></span>
+              <span class="lvdef" x-text="lv.n===defaultLevel ? t('lv_base') : ''"></span>
+            </button>
+          </template>
+        </div>
+        <div class="lvscale"><span x-text="t('lv_easy')"></span><span x-text="t('lv_hard')"></span></div>
+        <div class="lvprev" x-show="curLevel && lang==='ko'" x-cloak>
+          <div class="lvpk" x-text="t('lv_prevk')"></div>
+          <div><span class="lvwho" x-text="t('who')"></span><span class="lvsay"
+            :style="`font-size:${curLevel?curLevel.size:17}px`" x-text="curLevel?curLevel.tone:''"></span></div>
+          <div class="lvmeta" x-text="curLevel ? (level + t('lv_step') + ' · ' + curLevel.grade + ' 수준 · ' + curLevel.mood) : ''"></div>
+        </div>
+      </div>
+
       <h2 style="font-size:23px;text-align:center" x-text="t('intro_q')"></h2>
       <p style="color:var(--ink-low);font-size:14.5px;text-align:center;max-width:38em;margin:6px auto 18px"
         x-text="t('intro_desc')"></p>
@@ -297,7 +389,7 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
             </div>
           </template>
         </div>
-        <div class="meta-line" style="margin-top:10px" x-text="`계획 생성 ₩${(planCost||0).toFixed(1)} · ${((planMs||0)/1000).toFixed(1)}s`"></div>
+        <div class="meta-line" style="margin-top:10px" x-show="debug" x-cloak x-text="`계획 생성 ₩${(planCost||0).toFixed(1)} · ${((planMs||0)/1000).toFixed(1)}s`"></div>
       </div>
       <div style="display:flex;gap:10px">
         <button class="gbtn" style="padding:14px 20px;font-size:14px" @click="retryPlan()">
@@ -308,8 +400,8 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
     </div>
   </template>
 
-  <!-- 로딩 -->
-  <template x-if="phase==='loading'">
+  <!-- 로딩 (일반 스피너) -->
+  <template x-if="phase==='loading' && !mgActive">
     <div class="panel loading">
       <div class="sp"></div>
       <div class="msg" x-text="loadingMsg"></div>
@@ -318,21 +410,53 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
     </div>
   </template>
 
+  <!-- 로딩 중 미니게임 (첫 차시 교재 생성 대기) -->
+  <template x-if="phase==='loading' && mgActive">
+    <div>
+      <div class="mg-prep" :class="mgReady ? 'ready' : ''">
+        <div class="mg-spin"></div>
+        <div class="mg-txt" x-text="mgReady ? t('mg_ready') : t('mg_wait')"></div>
+        <button class="mg-go" @click="mgEnter()" x-text="t('mg_start')"></button>
+      </div>
+      <div class="mg-game">
+        <div class="mg-eyebrow" x-text="t('mg_title')"></div>
+        <p class="mg-lead" x-text="t('mg_lead')"></p>
+        <div class="mg-hud">
+          <span><span class="k" x-text="t('mg_score')"></span> <b x-text="mgScore"></b></span>
+          <span class="mg-streak"><span class="k" x-text="t('mg_streak')"></span> <b x-text="mgStreak"></b></span>
+          <span><span class="k" x-text="t('mg_best')"></span> <b x-text="mgBest"></b></span>
+        </div>
+        <div class="mg-q" :class="mgBump ? 'bump' : ''" x-text="mgQ"></div>
+        <div class="mg-opts">
+          <template x-for="(v,i) in mgOpts" :key="i">
+            <button class="mg-opt" :class="mgPick[i]||''" :disabled="mgLocked" @click="mgChoose(v,i)" x-text="v"></button>
+          </template>
+        </div>
+        <div class="mg-hint" x-text="mgHint"></div>
+      </div>
+      <div class="elapsed" style="text-align:center;margin-top:12px" x-text="elapsed + '초 경과'"></div>
+    </div>
+  </template>
+
   <!-- 유닛 (진단/차시 공통) -->
   <template x-if="phase==='unit' && unit">
     <div>
       <div class="panel" style="padding:18px 22px">
         <h2 style="margin:0" x-text="unit.title"></h2>
-        <div class="meta-line" x-text="`${unit.kind==='diagnostic'?'진단':'차시 '+unit.seq} · 생성 ${(unit.gen_ms/1000).toFixed(1)}s · ₩${unit.cost_krw.toFixed(1)} · ${unit.model}`"></div>
+        <div class="meta-line" x-text="debug ? `${unit.kind==='diagnostic'?'진단':'차시 '+unit.seq} · 생성 ${(unit.gen_ms/1000).toFixed(1)}s · ₩${unit.cost_krw.toFixed(1)} · ${unit.model}` : (unit.kind==='diagnostic'?'진단':'차시 '+unit.seq)"></div>
       </div>
-      <!-- 학습(개념+문제) 차시 -->
+      <!-- 학습(개념+문제) 차시 — 한 번에 하나씩(progressive) -->
       <template x-if="unit.kind!=='build'"><div>
+      <div class="uprog" x-show="blocks.length" x-cloak>
+        <template x-for="i in (blocks.length+1)" :key="i">
+          <span class="udot" :class="(i-1)<stepIdx ? 'done' : ((i-1)===stepIdx ? 'on' : '')"></span>
+        </template>
+      </div>
       <template x-for="(b, bi) in blocks" :key="bi">
-        <div>
+        <div x-show="bi===stepIdx">
           <template x-if="b.type==='say'">
             <div class="say">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">
-                <span class="who" style="margin:0" x-text="t('who')"></span>
+              <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:2px">
                 <button class="gbtn" style="padding:4px 9px;flex:none" title="교재 듣기"
                   @click="speak(b.text, 'say'+bi)" :class="speakingKey===('say'+bi) ? 'on' : ''">
                   <svg><use href="#ic-speaker"/></svg>
@@ -352,7 +476,7 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
                 <button class="gbtn" @click="hint(b.pIdx)"
                   :disabled="answered[b.pIdx]!==undefined || (hintLv[b.pIdx]||0) >= b.item.n_hints">
                   <svg><use href="#ic-hint"/></svg>
-                  <span x-text="`${t('hint')} ${Math.min((hintLv[b.pIdx]||0)+1, b.item.n_hints)}/${b.item.n_hints}`"></span>
+                  <span x-text="t('hint')"></span>
                 </button>
                 <button class="gbtn" @click="touch(b.pIdx); askOpen[b.pIdx] = !askOpen[b.pIdx]">
                   <svg><use href="#ic-ask"/></svg><span x-text="t('ask')"></span></button>
@@ -381,7 +505,6 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
               </div>
               <!-- 답안 제출 — 문제·힌트·질문 다음, 맨 아래 (2026-07-27 사장님 순서) -->
               <div class="ans-zone">
-                <div class="ans-label" x-text="t('myans')"></div>
                 <template x-if="b.item.kind==='choice'">
                   <div class="choices">
                     <template x-for="(c, ci) in b.item.choices" :key="ci">
@@ -418,26 +541,34 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
           </template>
         </div>
       </template>
-      <div class="say" x-show="unitClosing" x-cloak>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">
-          <span class="who" style="margin:0" x-text="t('who')"></span>
-          <button class="gbtn" style="padding:4px 9px;flex:none" title="교재 듣기"
-            @click="speak(unitClosing, 'closing')" :class="speakingKey==='closing' ? 'on' : ''">
-            <svg><use href="#ic-speaker"/></svg>
-            <span x-text="speakingKey==='closing' ? t('stop') : t('listen')"></span></button>
-        </div>
-        <span class="body" x-text="unitClosing"></span>
+      <!-- 네비게이션: 지금 스텝(교재/문제)에서 다음으로 -->
+      <div class="unav" x-show="stepIdx<blocks.length" x-cloak>
+        <button class="gbtn" style="padding:14px 18px" x-show="stepIdx>0" @click="stepIdx--"
+          x-text="t('prev')"></button>
+        <button class="bigbtn" style="flex:1" :disabled="!canAdvanceStep" @click="stepIdx++"
+          x-text="nextBtnLabel"></button>
       </div>
-      <button class="bigbtn" :disabled="!allAnswered || busy" @click="complete()"
-        x-text="busy ? t('busy_analyze') : (allAnswered ? t('c_lesson') : `${t('c_lesson_wait')} (${answeredCount}/${problemCount})`)"></button>
+      <!-- 마무리 + 완료 (마지막 스텝) -->
+      <div x-show="stepIdx>=blocks.length" x-cloak>
+        <div class="say" x-show="unitClosing" x-cloak>
+          <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:2px">
+            <button class="gbtn" style="padding:4px 9px;flex:none" title="교재 듣기"
+              @click="speak(unitClosing, 'closing')" :class="speakingKey==='closing' ? 'on' : ''">
+              <svg><use href="#ic-speaker"/></svg>
+              <span x-text="speakingKey==='closing' ? t('stop') : t('listen')"></span></button>
+          </div>
+          <span class="body" x-text="unitClosing"></span>
+        </div>
+        <button class="bigbtn" :disabled="!allAnswered || busy" @click="complete()"
+          x-text="busy ? t('busy_analyze') : (allAnswered ? t('c_lesson') : `${t('c_lesson_wait')} (${answeredCount}/${problemCount})`)"></button>
+      </div>
       </div></template>
 
       <!-- 만들기 차시 -->
       <template x-if="unit.kind==='build'"><div>
         <div class="say" x-show="buildIntro" x-cloak>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">
-            <span class="who" style="margin:0" x-text="t('who')"></span>
-            <button class="gbtn" style="padding:4px 9px;flex:none" title="듣기"
+          <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:2px">
+              <button class="gbtn" style="padding:4px 9px;flex:none" title="듣기"
               @click="speak(buildIntro, 'bintro')" :class="speakingKey==='bintro' ? 'on' : ''">
               <svg><use href="#ic-speaker"/></svg></button>
           </div>
@@ -456,8 +587,7 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
               <h3 x-text="s.title"></h3>
             </div>
             <div class="bdesc" x-text="s.desc"></div>
-            <div class="bcode">
-              <button class="bcopy" @click="copyCode(s.code, $event)" x-text="t('copy')"></button>
+            <div class="bcode" @copy.prevent @contextmenu.prevent>
               <pre x-text="s.code"></pre>
             </div>
             <div class="bsuccess" x-show="s.success" x-cloak x-text="s.success"></div>
@@ -469,16 +599,32 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
 
         <div class="bfull">
           <div class="bfull-head"><svg><use href="#ic-check"/></svg> <span x-text="t('fullcode')"></span></div>
-          <div class="bcode">
-            <button class="bcopy" @click="copyCode(fullCode, $event)" x-text="t('copyall')"></button>
+          <div class="bcode" @copy.prevent @contextmenu.prevent>
             <pre x-text="fullCode"></pre>
           </div>
         </div>
 
+        <!-- 라이브 코드 실행실 — 웹(HTML·JS) 만들기 차시. 직접 타이핑한 코드를 격리 iframe에서 실행 -->
+        <div class="runstudio" x-show="isWebBuild" x-cloak>
+          <div class="runlabel">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <span x-text="t('run_title')"></span></div>
+          <textarea class="runedit" x-model="runCode" spellcheck="false" :placeholder="t('run_ph')"></textarea>
+          <div class="runbtns">
+            <button class="bigbtn" style="flex:1" @click="runCodeNow()">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" style="vertical-align:-3px"><path d="M8 5v14l11-7z"/></svg>
+              <span x-text="t('run_go')"></span></button>
+            <button class="gbtn" @click="runCode=''; ranSrc=''" x-text="t('run_clear')"></button>
+          </div>
+          <div class="runstage" x-show="ranSrc" x-cloak>
+            <div class="runstage-top" x-text="t('run_result')"></div>
+            <iframe class="runframe" sandbox="allow-scripts" :srcdoc="ranSrc"></iframe>
+          </div>
+        </div>
+
         <div class="say" x-show="unitClosing" x-cloak>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">
-            <span class="who" style="margin:0" x-text="t('who')"></span>
-            <button class="gbtn" style="padding:4px 9px;flex:none" title="듣기"
+          <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:2px">
+              <button class="gbtn" style="padding:4px 9px;flex:none" title="듣기"
               @click="speak(unitClosing, 'closing')" :class="speakingKey==='closing' ? 'on' : ''">
               <svg><use href="#ic-speaker"/></svg></button>
           </div>
@@ -523,6 +669,14 @@ h2{font-size:21px;font-weight:800;color:var(--ink-hi);margin:0 0 10px}
 <script>
 const LANG_CODE = { ko:'ko-KR', en:'en-US', zh:'zh-CN', vi:'vi-VN' };
 const LANG_LIST = [ {k:'ko',nm:'한국어'}, {k:'en',nm:'English'}, {k:'zh',nm:'中文'}, {k:'vi',nm:'Tiếng Việt'} ];
+// 수준 사다리(1~5) — 미리보기 샘플(글씨 크기·말투가 실제로 이렇게 바뀜을 보여줌)
+const LEVELS = [
+  {n:1, grade:'초1-2', size:21, mood:'아주 다정 · 큰 글씨', tone:'와! 오늘은 숫자랑 친해질 거예요. 천천히 같이 해봐요, 하나도 안 어려워요!'},
+  {n:2, grade:'초3-4', size:19, mood:'다정한 존댓말 · 큰 글씨', tone:'오늘은 분수를 알아볼 거예요. 하나씩 차근차근 해보면 금방 익숙해져요.'},
+  {n:3, grade:'초5-6', size:17, mood:'친근한 반말 · 보통 글씨', tone:'이번 시간엔 비와 비율을 다뤄보자. 어렵지 않으니 예시로 같이 풀어보면 돼.'},
+  {n:4, grade:'중학교', size:16, mood:'또래 같은 담백한 말투', tone:'이번 차시에서는 함수의 개념을 정리한다. 예제를 통해 원리를 하나씩 익혀보자.'},
+  {n:5, grade:'고등학교', size:15, mood:'간결·성숙한 문체', tone:'이번 단원에서는 미분의 정의와 활용을 다룬다. 핵심 원리를 논리적으로 파악한다.'},
+];
 const I18N = {
   ko:{ intro_q:'무엇을 배우고 싶나요?', intro_desc:'배우고 싶은 것·만들고 싶은 것을 자유롭게 적으면 AI가 계획을 제안해요.', intro_lang:'언어',
     intro_ph:'예) 6학년 비와 비율이 헷갈려요. 복습하고 싶어요.\n예) 파이썬으로 지뢰찾기 게임 만드는 법 알려줘.', intro_make:'미션 계획 만들기',
@@ -530,10 +684,13 @@ const I18N = {
     ph_input:'정답 숫자를 계산해서 입력', confirm:'확인', ph_explain:'네 말로 설명하거나 적어봐 — 틀려도 괜찮아!', submit:'제출하기', grading:'AI가 읽는 중…',
     ph_ask:'궁금한 걸 말하거나 적어보세요', asksend:'묻기', stepdone:'완료했어요', stepdone_on:'완료!',
     fullcode:'완성 코드 · 전체', copyall:'전체 복사', copy:'복사',
-    c_lesson:'차시 완료 — 분석 받기', c_lesson_wait:'문제를 모두 풀면 완료할 수 있어요', c_build:'이 차시 완성 — 다음 단계 →', c_build_wait:'단계를 모두 완료하면 넘어갈 수 있어요', busy_complete:'완료 처리 중…', busy_analyze:'분석 + 다음 차시 생성 중…',
+    c_lesson:'차시 완료 — 분석 받기', c_lesson_wait:'문제를 다 풀면 완료', c_build:'이 차시 완성 — 다음 단계 →', c_build_wait:'단계를 모두 완료하면 넘어갈 수 있어요', busy_complete:'완료 처리 중…', busy_analyze:'분석 + 다음 차시 생성 중…',
     next_prep:'다음 차시 준비 중…', next_ready:'다음 차시 준비 완료 ✓', next_start:'다음 차시 시작 →', tolist:'미션 목록으로 →',
     an_title:'오늘의 탐험 결과', an_done:'미션 완주!', an_correct:'정답', an_summary:'정리', an_strength:'잘한 것', an_review:'다시 다질 것', an_level:'수준 추정', done_msg:'계획한 차시를 모두 끝냈어요! 완주 보관함에 저장됐어요.',
-    load_analyze:'오늘 결과를 분석하는 중…', load_prepare:'다음 차시를 준비하고 있어요', plan_pick:'미션 제목을 골라주세요', plan_how:'이렇게 만들어져요', replot:'다시 쓰기', plan_start:'이 계획으로 시작하기', designer:'AI 설계자' },
+    load_analyze:'오늘 결과를 분석하는 중…', load_prepare:'다음 차시를 준비하고 있어요', plan_pick:'미션 제목을 골라주세요', plan_how:'이렇게 만들어져요', replot:'다시 쓰기', plan_start:'이 계획으로 시작하기', designer:'AI 설계자',
+    mg_title:'암산 스피드', mg_lead:'교재를 만드는 동안 암산으로 몸풀기! 연속 정답에 도전해봐.', mg_wait:'1차시 교재를 준비하고 있어요…', mg_ready:'1차시 교재 준비 완료!', mg_start:'1차시 시작 →', mg_score:'점수', mg_streak:'연속', mg_best:'최고', mg_correct:'정답!', mg_combo:'{n}연속! 잘하고 있어', mg_wrong:'아쉽다! 정답은 {a}',
+    lv_title:'수준 (글씨·말투·난이도)', lv_default:'기본: {g} ({n}단계)', lv_step:'단계', lv_base:'기본', lv_easy:'쉽고·큰 글씨', lv_hard:'도전적·촘촘하게', lv_prevk:'이 수준이면 이렇게 나와요',
+    prev:'← 이전', go_next:'다음 →', go_solve:'문제 풀어보기 →', run_title:'내 코드 실행실 — 직접 쳐서 실행하면 진짜 움직여요', run_ph:'위 코드를 보고 직접 타이핑해봐', run_go:'실행', run_clear:'지우기', run_result:'내 작품 · 실행 결과' },
   en:{ intro_q:'What do you want to learn?', intro_desc:'Write what you want to learn or make — the AI will propose a plan.', intro_lang:'Language',
     intro_ph:"e.g. I keep mixing up ratios in 6th-grade math. I want to review.\ne.g. Show me how to make a Minesweeper game in Python.", intro_make:'Create mission plan',
     who:'Lesson', listen:'Listen', stop:'Stop', hint:'Hint', ask:'Ask', myans:'My answer',
@@ -543,7 +700,10 @@ const I18N = {
     c_lesson:'Finish lesson — get feedback', c_lesson_wait:'Answer all questions to finish', c_build:'Finish this lesson — next step →', c_build_wait:'Complete all steps to continue', busy_complete:'Finishing…', busy_analyze:'Analyzing + preparing next…',
     next_prep:'Preparing next lesson…', next_ready:'Next lesson ready ✓', next_start:'Start next lesson →', tolist:'Back to missions →',
     an_title:"Today's result", an_done:'Mission complete!', an_correct:'Correct', an_summary:'Summary', an_strength:'Did well', an_review:'To review', an_level:'Level', done_msg:'You finished every planned lesson! Saved to your completed shelf.',
-    load_analyze:'Analyzing your results…', load_prepare:'Preparing your next lesson', plan_pick:'Choose a mission title', plan_how:'How it works', replot:'Rewrite', plan_start:'Start with this plan', designer:'AI Designer' },
+    load_analyze:'Analyzing your results…', load_prepare:'Preparing your next lesson', plan_pick:'Choose a mission title', plan_how:'How it works', replot:'Rewrite', plan_start:'Start with this plan', designer:'AI Designer',
+    mg_title:'Mental Math Sprint', mg_lead:'Warm up with mental math while your lesson is being made! Build a streak.', mg_wait:'Preparing your first lesson…', mg_ready:'First lesson ready!', mg_start:'Start lesson 1 →', mg_score:'Score', mg_streak:'Streak', mg_best:'Best', mg_correct:'Correct!', mg_combo:'{n} in a row! Nice', mg_wrong:'Oops! Answer is {a}',
+    lv_title:'Level (size · tone · difficulty)', lv_default:'Default: {g} (Lv {n})', lv_step:'', lv_base:'default', lv_easy:'Easier · bigger', lv_hard:'More challenging', lv_prevk:'A taste at this level',
+    prev:'← Back', go_next:'Next →', go_solve:'Solve a problem →', run_title:'My code studio — type it and run to see it move', run_ph:'Type the code above yourself', run_go:'Run', run_clear:'Clear', run_result:'My work · result' },
   zh:{ intro_q:'你想学什么？', intro_desc:'写下你想学或想做的东西，AI 会为你提出学习计划。', intro_lang:'语言',
     intro_ph:'例）六年级的比和比例我总是搞混，想复习。\n例）教我用 Python 做扫雷游戏。', intro_make:'生成任务计划',
     who:'课文', listen:'朗读', stop:'停止', hint:'提示', ask:'提问', myans:'我的答案',
@@ -553,7 +713,10 @@ const I18N = {
     c_lesson:'完成本课 — 查看反馈', c_lesson_wait:'答完所有题才能完成', c_build:'完成本课 — 下一步 →', c_build_wait:'完成所有步骤才能继续', busy_complete:'正在完成…', busy_analyze:'正在分析 + 准备下一课…',
     next_prep:'正在准备下一课…', next_ready:'下一课已就绪 ✓', next_start:'开始下一课 →', tolist:'返回任务列表 →',
     an_title:'今天的结果', an_done:'任务完成！', an_correct:'正确', an_summary:'总结', an_strength:'做得好', an_review:'需复习', an_level:'水平', done_msg:'你完成了所有计划的课！已保存到完成书架。',
-    load_analyze:'正在分析你的结果…', load_prepare:'正在准备你的下一课', plan_pick:'请选择任务标题', plan_how:'将这样进行', replot:'重写', plan_start:'按此计划开始', designer:'AI 设计师' },
+    load_analyze:'正在分析你的结果…', load_prepare:'正在准备你的下一课', plan_pick:'请选择任务标题', plan_how:'将这样进行', replot:'重写', plan_start:'按此计划开始', designer:'AI 设计师',
+    mg_title:'心算冲刺', mg_lead:'课程生成时来点心算热身吧！挑战连续答对。', mg_wait:'正在准备第一课…', mg_ready:'第一课准备好了！', mg_start:'开始第一课 →', mg_score:'分数', mg_streak:'连续', mg_best:'最高', mg_correct:'答对了！', mg_combo:'连续{n}题！很棒', mg_wrong:'可惜！答案是 {a}',
+    lv_title:'难度 (字号·语气·难度)', lv_default:'默认: {g} (第{n}级)', lv_step:'级', lv_base:'默认', lv_easy:'更简单·大字', lv_hard:'更有挑战', lv_prevk:'这个难度大致是这样',
+    prev:'← 上一步', go_next:'下一步 →', go_solve:'开始做题 →', run_title:'我的代码运行台 — 亲手输入并运行就能动', run_ph:'照着上面的代码亲手输入', run_go:'运行', run_clear:'清除', run_result:'我的作品 · 运行结果' },
   vi:{ intro_q:'Em muốn học gì?', intro_desc:'Hãy viết điều em muốn học hoặc muốn làm — AI sẽ đề xuất kế hoạch.', intro_lang:'Ngôn ngữ',
     intro_ph:'Ví dụ) Em hay nhầm tỉ lệ trong Toán lớp 6. Em muốn ôn lại.\nVí dụ) Chỉ em cách làm game Dò mìn bằng Python.', intro_make:'Tạo kế hoạch nhiệm vụ',
     who:'Bài học', listen:'Nghe', stop:'Dừng', hint:'Gợi ý', ask:'Hỏi', myans:'Câu trả lời của em',
@@ -563,7 +726,10 @@ const I18N = {
     c_lesson:'Hoàn thành bài — nhận phản hồi', c_lesson_wait:'Trả lời hết câu hỏi để hoàn thành', c_build:'Hoàn thành bài — bước tiếp →', c_build_wait:'Hoàn thành tất cả các bước để tiếp tục', busy_complete:'Đang hoàn thành…', busy_analyze:'Đang phân tích + chuẩn bị bài sau…',
     next_prep:'Đang chuẩn bị bài tiếp theo…', next_ready:'Bài tiếp theo đã sẵn sàng ✓', next_start:'Bắt đầu bài tiếp theo →', tolist:'Về danh sách nhiệm vụ →',
     an_title:'Kết quả hôm nay', an_done:'Hoàn thành nhiệm vụ!', an_correct:'Đúng', an_summary:'Tóm tắt', an_strength:'Làm tốt', an_review:'Cần ôn lại', an_level:'Trình độ', done_msg:'Em đã hoàn thành mọi bài đã lên kế hoạch! Đã lưu vào kệ hoàn thành.',
-    load_analyze:'Đang phân tích kết quả của em…', load_prepare:'Đang chuẩn bị bài học tiếp theo', plan_pick:'Chọn tên nhiệm vụ', plan_how:'Cách tiến hành', replot:'Viết lại', plan_start:'Bắt đầu với kế hoạch này', designer:'Người thiết kế AI' },
+    load_analyze:'Đang phân tích kết quả của em…', load_prepare:'Đang chuẩn bị bài học tiếp theo', plan_pick:'Chọn tên nhiệm vụ', plan_how:'Cách tiến hành', replot:'Viết lại', plan_start:'Bắt đầu với kế hoạch này', designer:'Người thiết kế AI',
+    mg_title:'Tính Nhẩm Tốc Độ', mg_lead:'Khởi động bằng tính nhẩm trong khi bài học đang được tạo! Ghi chuỗi đúng.', mg_wait:'Đang chuẩn bị bài học đầu tiên…', mg_ready:'Bài học đầu tiên đã sẵn sàng!', mg_start:'Bắt đầu bài 1 →', mg_score:'Điểm', mg_streak:'Chuỗi', mg_best:'Cao nhất', mg_correct:'Đúng rồi!', mg_combo:'{n} câu liên tiếp! Giỏi', mg_wrong:'Tiếc quá! Đáp án là {a}',
+    lv_title:'Mức độ (cỡ chữ · giọng · độ khó)', lv_default:'Mặc định: {g} (Mức {n})', lv_step:'', lv_base:'mặc định', lv_easy:'Dễ hơn · chữ to', lv_hard:'Thử thách hơn', lv_prevk:'Mức này trông như vầy',
+    prev:'← Trước', go_next:'Tiếp →', go_solve:'Làm bài →', run_title:'Xưởng code của em — tự gõ rồi chạy để xem nó chạy', run_ph:'Tự gõ đoạn code ở trên', run_go:'Chạy', run_clear:'Xóa', run_result:'Tác phẩm của em · kết quả' },
 };
 function exploreP0(){return{
   phase:'intro', journeyId:null, unit:null, blocks:[], unitClosing:'',
@@ -573,13 +739,37 @@ function exploreP0(){return{
   analysis:null, levelEstimate:null, nextUnit:null, isDone:false,
   nextReady:false, _nextPromise:null, _nextErr:'',
   steps:[], doneSteps:{}, fullCode:'', buildIntro:'', _lastStepTs:0,
+  runCode:'', ranSrc:'',   // 라이브 코드 실행실 (만들기)
+  get isWebBuild(){
+    const c = (this.fullCode||'') + '\n' + (this.steps||[]).map(s=>(s&&s.code)||'').join('\n');
+    return /<[a-zA-Z][^>]*>|<!doctype|<script|document\.|addEventListener|querySelector/i.test(c);
+  },
   totals:{cost_krw:0, input_tokens:0, output_tokens:0}, lastGenMs:0,
+  debug:false,   // ?debug=1 일 때만 비용·토큰·모델 등 개발자 숫자 노출 (학생 화면은 숨김)
   busy:false, askBusy:false, errMsg:'', loadingMsg:'',
   elapsed:0, _timer:null,
   speakingKey:'', micKey:'', _voice:null, _rec:null,
   unitClock:null, firstTouch:{},
   lang:'ko', langList:LANG_LIST, translating:false,
+  // 수준 사다리 (1~5) — 기본=학년, 미션별 선택
+  LEVELS:LEVELS, level:null, defaultLevel:null, myGrade:'',
+  get curLevel(){ return LEVELS.find(x=>x.n===this.level) || null; },
+  // 로딩 중 미니게임 (첫 차시 교재 준비 대기)
+  mgActive:false, mgReady:false, _mgPendingUnit:null,
+  mgScore:0, mgStreak:0, mgBest:0, mgQ:'– – –', mgOpts:[], mgAnswer:0,
+  mgLocked:false, mgHint:'', mgPick:{}, mgBump:false,
 
+  stepIdx:0,   // 한 번에 하나씩 — 현재 보여줄 블록 index (blocks.length면 마무리)
+  get canAdvanceStep(){
+    const b = this.blocks[this.stepIdx];
+    if(!b) return false;
+    return b.type==='problem' ? (this.answered[b.pIdx]!==undefined) : true;
+  },
+  get nextBtnLabel(){
+    const b = this.blocks[this.stepIdx], nx = this.blocks[this.stepIdx+1];
+    if(b && b.type!=='problem' && nx && nx.type==='problem') return this.t('go_solve');
+    return this.t('go_next');
+  },
   get problemCount(){ return this.blocks.filter(b=>b.type==='problem').length; },
   get answeredCount(){ return Object.keys(this.answered).length; },
   get allAnswered(){ return this.problemCount>0 && this.answeredCount >= this.problemCount; },
@@ -743,6 +933,9 @@ function exploreP0(){return{
       if(!this.unitClock) return;
       if(document.hidden) this._clockHide(this.unitClock); else this._clockShow(this.unitClock);
     });
+    this.debug = new URLSearchParams(location.search).has('debug');   // ?debug=1 → 개발자 숫자 표시
+    // 수준 사다리 기본값(내 학년) 로드 — 실패해도 인트로엔 지장 없음
+    this.loadMe();
     // 허브(/missions.html)에서 특정 미션을 열고 들어옴 (?journey=id).
     // 파라미터가 없으면 '새 미션 만들기' — 기존 미션을 자동으로 이어받지 않는다.
     const jid = new URLSearchParams(location.search).get('journey');
@@ -771,10 +964,24 @@ function exploreP0(){return{
     return 'T3';
   },
 
+  // 내 학년·기본 수준 (인트로 사다리 기본값). AI 호출 없음.
+  async loadMe(){
+    try{
+      const d = await this.api('/api/explore/me');
+      this.myGrade = d.grade_band || '';
+      this.defaultLevel = d.default_level || 3;
+      if(this.level==null) this.level = this.defaultLevel;   // 안 고르면 학년 기본
+    }catch(_){ if(this.level==null){ this.defaultLevel = 3; this.level = 3; } }
+  },
+  pickLevel(n){ this.level = n; },   // 인트로 미리보기로만 반영 — 실제 글씨는 차시 진입 때 적용
+
   load(d){
     this.journeyId = d.journey_id;
     if(d.language) this.lang = d.language;
-    if(d.grade_band) document.documentElement.setAttribute('data-tier', this.tierOf(d.grade_band));
+    if(typeof d.level==='number') this.level = d.level;
+    // 화면 글씨 크기: 수준 선택이 있으면 그 단계, 없으면 학년 기준
+    const tier = (typeof d.level==='number') ? ('T'+d.level) : this.tierOf(d.grade_band||'');
+    document.documentElement.setAttribute('data-tier', tier);
     this.levelEstimate = d.level_estimate;
     if(d.title && d.status !== 'draft') this.journeyTitle = d.title;
     if(d.totals) this.totals = d.totals;
@@ -793,6 +1000,8 @@ function exploreP0(){return{
     this.unitClock = this._mkClock(); this.firstTouch = {};   // 차시 시간 측정 시작
     this._lastStepTs = 0;
     this.doneSteps = {};
+    this.runCode = ''; this.ranSrc = '';   // 실행실 초기화
+    this.stepIdx = 0;   // 새 차시는 첫 스텝(교재)부터
     this._applyContent(u.content, u.kind, u.done_steps || []);
     this.phase = 'unit';
     window.scrollTo(0,0);
@@ -850,7 +1059,7 @@ function exploreP0(){return{
     try{
       // journeyId가 있으면(=다시 쓰기·계획 이어보기) 그 계획만 교체, 없으면 새 미션 생성
       const d = await this.api('/api/explore/plan',
-        {method:'POST', body:{script:this.script.trim(), journey_id:this.journeyId, language:this.lang}});
+        {method:'POST', body:{script:this.script.trim(), journey_id:this.journeyId, language:this.lang, level:this.level}});
       this.journeyId = d.journey_id;
       this.plan = d.plan;
       this.pickedTitle = d.plan.title_suggestions?.[0] || '';
@@ -864,17 +1073,61 @@ function exploreP0(){return{
 
   retryPlan(){ this.phase='intro'; this.plan=null; },
 
+  // ── 로딩 중 미니게임 (암산 스피드) ──
+  _mgRnd(a,b){ return Math.floor(Math.random()*(b-a+1))+a; },
+  mgStart(){
+    this.mgScore=0; this.mgStreak=0; this.mgBest=0; this.mgReady=false; this.mgHint='';
+    this.mgMake();
+  },
+  mgMake(){
+    const ops=['+','-','×']; const op=ops[this._mgRnd(0,2)]; let a,b,ans;
+    if(op==='+'){ a=this._mgRnd(2,19); b=this._mgRnd(2,19); ans=a+b; }
+    else if(op==='-'){ a=this._mgRnd(6,19); b=this._mgRnd(1,a-1); ans=a-b; }
+    else { a=this._mgRnd(2,9); b=this._mgRnd(2,9); ans=a*b; }
+    this.mgAnswer=ans; this.mgQ=`${a} ${op} ${b}`;
+    const set=new Set([ans]);
+    while(set.size<3){ const d=this._mgRnd(1,4)*(Math.random()<.5?1:-1); const v=ans+d; if(v>=0) set.add(v); }
+    this.mgOpts=[...set].sort(()=>Math.random()-.5);
+    this.mgPick={}; this.mgLocked=false; this.mgHint='';
+    this.mgBump=true; setTimeout(()=>{ this.mgBump=false; }, 130);
+  },
+  mgChoose(v,i){
+    if(this.mgLocked) return; this.mgLocked=true;
+    if(v===this.mgAnswer){
+      this.mgPick={[i]:'ok'};
+      this.mgScore++; this.mgStreak++; this.mgBest=Math.max(this.mgBest,this.mgStreak);
+      this.mgHint = this.mgStreak>=3 ? this.t('mg_combo').replace('{n}',this.mgStreak) : this.t('mg_correct');
+      setTimeout(()=>this.mgMake(), 420);
+    } else {
+      const pick={[i]:'no'};
+      this.mgOpts.forEach((o,j)=>{ if(o===this.mgAnswer) pick[j]='ok'; });
+      this.mgPick=pick; this.mgStreak=0;
+      this.mgHint = this.t('mg_wrong').replace('{a}',this.mgAnswer);
+      setTimeout(()=>this.mgMake(), 900);
+    }
+  },
+  mgEnter(){
+    if(!this.mgReady) return;
+    const d=this._mgPendingUnit; this._mgPendingUnit=null;
+    this.mgActive=false; this.mgReady=false;
+    if(d) this.load(d);
+  },
+
   async confirmPlan(){
     if(this.busy || !this.pickedTitle) return;
     this.busy=true; this.phase='loading'; this.loadingMsg='1차시 교재를 만드는 중…'; this.errMsg='';
+    // 교재 생성(약 1분) 동안 지루하지 않게 미니게임 — 완료되면 '시작' 버튼으로 진입
+    this.mgActive=true; this.mgReady=false; this._mgPendingUnit=null; this.mgStart();
     this.startTimer();
     try{
       const d = await this.api(`/api/explore/journey/${this.journeyId}/confirm`,
         {method:'POST', body:{title:this.pickedTitle}});
       this.plan = null;
-      this.load(d);
       this.refreshTotals();
-    }catch(e){ this.errMsg = e.message; this.phase='plan'; }
+      // 생성 완료 — 미니게임은 유지, '시작' 버튼 노출. 학생이 끝내고 눌러 진입.
+      this._mgPendingUnit = d;
+      this.mgReady = true;
+    }catch(e){ this.errMsg = e.message; this.phase='plan'; this.mgActive=false; }
     finally{ this.busy=false; this.stopTimer(); }
   },
 
@@ -956,7 +1209,14 @@ function exploreP0(){return{
     finally{ this.askBusy=false; }
   },
 
-  // ── 만들기: 단계 완료 체크 + 코드 복사 ──
+  // 라이브 코드 실행 — 직접 친 코드를 격리 iframe에서 실행(매번 새로 시작)
+  runCodeNow(){
+    if(!this.runCode.trim()) return;
+    this.ranSrc = '';
+    this.$nextTick(() => { this.ranSrc = this.runCode; });
+  },
+
+  // ── 만들기: 단계 완료 체크 (코드는 직접 타이핑 — 복사 기능 없음) ──
   async stepDone(si){
     const wasDone = !!this.doneSteps[si];
     const now = this._clockMs(this.unitClock);
@@ -967,10 +1227,6 @@ function exploreP0(){return{
       await this.api(`/api/explore/units/${this.unit.id}/step-done`,
         {method:'POST', body:{ step_index:si, done:!wasDone, elapsed_ms:elapsed }});
     }catch(e){ this.errMsg = e.message; }
-  },
-  copyCode(text, ev){
-    navigator.clipboard?.writeText(text);
-    if(ev && ev.target){ const b = ev.target.closest('button'); if(b){ const t=b.textContent; b.textContent='✓'; setTimeout(()=>b.textContent=t, 1200); } }
   },
 
   async complete(){

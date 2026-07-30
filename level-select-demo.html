@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>수준 선택 · 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#EEF1F6; --surface:#FFFFFF; --ink:#2A2F3A; --ink-hi:#1B2029; --ink-low:#828C9C; --ink-dim:#9BA3B2;
+  --line:#E4E8EF; --line-2:#D4DBE5; --cyan:#2FA99A; --cyan-deep:#268C7F; --gold:#BE8329; --red:#C0574A;
+  --mono:'JetBrains Mono',monospace;
+}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard',system-ui,sans-serif;line-height:1.6}
+.wrap{max-width:560px;margin:0 auto;padding:26px 18px 60px}
+.badge{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--gold);
+  border:1px solid rgba(190,131,41,.4);border-radius:99px;padding:3px 10px;margin-bottom:16px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:30px 26px;
+  box-shadow:0 10px 30px -18px rgba(20,30,50,.2)}
+.langrow{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-bottom:22px}
+.langrow .lbl{font-family:'Teko',sans-serif;font-size:13px;letter-spacing:.2em;color:var(--ink-low);align-self:center;margin-right:4px}
+.gbtn{border:1.5px solid var(--line-2);background:#fff;color:var(--ink);border-radius:9px;padding:7px 13px;
+  font-size:13px;font-weight:700;cursor:pointer;font-family:'Pretendard',sans-serif}
+.gbtn.on{background:var(--cyan);border-color:var(--cyan);color:#fff}
+
+/* ── 수준 사다리 ── */
+.levelblock{border:1px solid var(--line);border-radius:14px;padding:18px 18px 20px;background:#FAFBFD;margin-bottom:22px}
+.levelblock .head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px}
+.levelblock .head .t{font-size:14px;font-weight:800;color:var(--ink-hi)}
+.levelblock .head .sub{font-size:12px;color:var(--ink-low)}
+.ladder{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:0 6px}
+.ladder::before{content:"";position:absolute;top:11px;left:10%;right:10%;height:2px;background:var(--line-2);z-index:0}
+.node{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;background:transparent;border:0;font-family:inherit;padding:0}
+.node .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line-2);background:#fff;transition:.15s}
+.node .cap{font-size:11.5px;font-weight:700;color:var(--ink-low);font-family:var(--mono)}
+.node .def{font-size:10px;color:var(--cyan-deep);font-weight:700;height:12px}
+.node:hover .dot{border-color:var(--cyan)}
+.node.sel .dot{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 0 4px rgba(47,169,154,.16)}
+.node.sel .cap{color:var(--cyan-deep)}
+.scale-lbl{display:flex;justify-content:space-between;margin:12px 4px 0;font-size:11.5px;color:var(--ink-dim)}
+
+/* live 미리보기 */
+.preview{margin-top:18px;border:1px dashed var(--line-2);border-radius:12px;padding:16px 18px;background:#fff}
+.preview .pk{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--cyan-deep);font-weight:700;margin-bottom:8px}
+.preview .who{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:var(--cyan);border-radius:6px;padding:2px 7px;margin-right:8px;vertical-align:middle}
+.preview .say{color:var(--ink-hi);transition:font-size .15s;line-height:1.7}
+.preview .meta{margin-top:12px;font-size:12px;color:var(--ink-low)}
+.preview .meta b{color:var(--ink);font-weight:700}
+
+.q{font-size:22px;font-weight:800;text-align:center;margin:6px 0 4px;color:var(--ink-hi)}
+.desc{color:var(--ink-low);font-size:14px;text-align:center;margin:0 auto 16px;max-width:34em}
+.ta{width:100%;border:1.5px solid var(--line-2);border-radius:12px;padding:14px 16px;font-size:15px;
+  font-family:'Pretendard',sans-serif;resize:vertical;background:#FAFBFD;color:var(--ink-hi)}
+.bigbtn{width:100%;margin-top:14px;background:var(--cyan);color:#fff;border:0;border-radius:12px;padding:15px;
+  font-size:15px;font-weight:800;cursor:pointer;font-family:'Pretendard',sans-serif}
+.note{background:#F2F7F6;border-left:3px solid var(--cyan);border-radius:10px;padding:14px 16px;margin-top:22px;
+  font-size:13.5px;color:var(--ink);line-height:1.8}
+.note b{color:var(--cyan-deep)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="badge">시안 · 수준 선택</span>
+
+  <div class="panel">
+    <!-- 언어 (기존) -->
+    <div class="langrow">
+      <span class="lbl">언어</span>
+      <button class="gbtn on">한국어</button>
+      <button class="gbtn">中文</button>
+      <button class="gbtn">English</button>
+      <button class="gbtn">Tiếng Việt</button>
+    </div>
+
+    <!-- ★ 신설: 수준 사다리 -->
+    <div class="levelblock">
+      <div class="head">
+        <span class="t">수준 <span style="color:var(--ink-low);font-weight:600">(글씨 크기 · 말투 · 난이도)</span></span>
+        <span class="sub" id="defNote">기본: 초등 6학년 (3단계)</span>
+      </div>
+      <div class="ladder" id="ladder"></div>
+      <div class="scale-lbl"><span>쉽고 · 큰 글씨</span><span>도전적 · 촘촘하게</span></div>
+
+      <!-- 선택한 수준 미리보기 -->
+      <div class="preview">
+        <div class="pk">이 수준이면 이렇게 나와요</div>
+        <div><span class="who">교재</span><span class="say" id="sample"></span></div>
+        <div class="meta" id="metaLine"></div>
+      </div>
+    </div>
+
+    <!-- 배우고 싶은 것 (기존) -->
+    <div class="q">무엇을 배우고 싶나요?</div>
+    <p class="desc">배우고 싶은 것·만들고 싶은 것을 자유롭게 적으면 AI가 계획을 제안해요.</p>
+    <textarea class="ta" rows="4" placeholder="예) 6학년 비와 비율이 헷갈려요. 복습하고 싶어요."></textarea>
+    <button class="bigbtn">미션 계획 만들기</button>
+  </div>
+
+  <div class="note">
+    <b>사장님, 이렇게 동작합니다.</b><br>
+    • 5단계 = 기존 학년 그룹(1단계 초1-2 · 2단계 초3-4 · 3단계 초5-6 · 4단계 중학교 · 5단계 고등학교)을 그대로 재사용해요.<br>
+    • <b>안 건드리면</b> 수강생 학년에 맞는 단계가 자동 선택돼요(위에서 '기본'으로 표시). <b>미션별로</b> 저장돼서, 미션마다 다르게 골라도 됩니다.<br>
+    • 위 사다리를 눌러보세요 — <b>글씨 크기와 말투가 실제로 같이 바뀝니다.</b> 학생에게 '초등' 같은 라벨은 안 보이고 1~5단계로만 보여요.<br>
+    이대로 실제 화면(인트로)에 붙일까요?
+  </div>
+</div>
+
+<script>
+const LV = [
+  {n:1, grade:'초1-2', size:21, tone:'와! 오늘은 숫자랑 친해질 거예요. 천천히 같이 해봐요, 하나도 안 어려워요!', mood:'아주 다정하고 큰 글씨 · 쉬운 낱말'},
+  {n:2, grade:'초3-4', size:19, tone:'오늘은 분수를 알아볼 거예요. 하나씩 차근차근 해보면 금방 익숙해져요.', mood:'다정한 존댓말 · 큰 글씨'},
+  {n:3, grade:'초5-6', size:17, tone:'이번 시간엔 비와 비율을 다뤄보자. 어렵지 않으니 예시로 같이 풀어보면 돼.', mood:'친근한 반말 · 보통 글씨'},
+  {n:4, grade:'중학교', size:16, tone:'이번 차시에서는 함수의 개념을 정리한다. 예제를 통해 원리를 하나씩 익혀보자.', mood:'또래 같은 담백한 말투'},
+  {n:5, grade:'고등학교', size:15, tone:'이번 단원에서는 미분의 정의와 활용을 다룬다. 핵심 원리를 논리적으로 파악한다.', mood:'간결·성숙한 문체 · 촘촘한 글씨'},
+];
+const DEFAULT = 3;      // 예시: 초6 학생 → 3단계
+let sel = DEFAULT;
+
+const ladder = document.getElementById('ladder');
+LV.forEach(l => {
+  const b = document.createElement('button');
+  b.className = 'node';
+  b.innerHTML = `<span class="dot"></span><span class="cap">${l.n}단계</span><span class="def">${l.n===DEFAULT?'기본':''}</span>`;
+  b.addEventListener('click', () => { sel = l.n; render(); });
+  ladder.appendChild(b);
+});
+
+function render(){
+  [...ladder.children].forEach((b,i)=> b.classList.toggle('sel', LV[i].n===sel));
+  const l = LV.find(x=>x.n===sel);
+  const s = document.getElementById('sample');
+  s.textContent = l.tone;
+  s.style.fontSize = l.size + 'px';
+  document.getElementById('metaLine').innerHTML =
+    `<b>${l.n}단계</b> · ${l.grade} 수준 · ${l.mood}` + (l.n===DEFAULT ? ' · <span style="color:var(--cyan-deep)">내 학년 기본</span>' : '');
+}
+render();
+</script>
+</body>
+</html>

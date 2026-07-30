@@ -20,7 +20,6 @@ from app.core.db import get_db
 from app.core.dependencies import get_current_user
 from app.core import explore_ai
 from app.core.explore_ai import ExploreAiError
-from app.core.explore_report_send import auto_send_unit_report
 from app.models.explore import (
     StudentGameExploreJourney,
     StudentGameExploreResponse,
@@ -275,6 +274,16 @@ def current_journey(
     return get_journey(existing.id, db, user)
 
 
+@router.get("/me")
+def my_profile(
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_p0_access),
+) -> dict:
+    """인트로 화면 '수준' 사다리 기본값용 — 학년/기본 수준 (AI 호출 없음)."""
+    grade = (user.grade or "초6").strip() or "초6"
+    return {"grade_band": grade, "default_level": explore_ai.level_of_grade(grade)}
+
+
 @router.get("/journeys")
 def list_journeys(
     db: Session = Depends(get_db),
@@ -353,11 +362,22 @@ class PlanRequest(BaseModel):
     script: str = Field(..., min_length=5, max_length=1200)
     journey_id: Optional[int] = None   # 있으면 그 draft를 새 계획으로 교체 ("다시 쓰기")
     language: str = Field("ko")
+    level: Optional[int] = None        # 수준 수동 선택 1~5 (없으면 학년 기본)
 
     @field_validator("language")
     @classmethod
     def _lang_ok(cls, v: str) -> str:
         return v if v in _LANGS else "ko"
+
+    @field_validator("level")
+    @classmethod
+    def _level_ok(cls, v):
+        return v if isinstance(v, int) and 1 <= v <= 5 else None
+
+
+def _eff_grade(j: StudentGameExploreJourney) -> str:
+    """생성·난이도 계산에 쓸 유효 학년 — 수준 수동선택이 있으면 그 대표 학년, 없으면 실제 학년."""
+    return explore_ai.grade_band_for_level(getattr(j, "tier_override", None)) or j.grade_band
 
 
 @router.post("/plan")
@@ -384,8 +404,10 @@ def make_plan(
 
     name = _display_name(user)
     grade = (user.grade or "초6").strip() or "초6"
+    # 수준 수동선택이 있으면 그 대표 학년으로 계획을 짠다(글씨·말투·난이도). 없으면 실제 학년.
+    eff_grade = explore_ai.grade_band_for_level(payload.level) or grade
     try:
-        plan, meta = explore_ai.propose_plan(name, grade, payload.script.strip(),
+        plan, meta = explore_ai.propose_plan(name, eff_grade, payload.script.strip(),
                                              language=payload.language)
     except ExploreAiError as e:
         raise HTTPException(status_code=502, detail=f"{e}")
@@ -396,7 +418,8 @@ def make_plan(
         )
         db.add(target)
     target.title = str(plan["title_suggestions"][0])[:120]
-    target.grade_band = grade
+    target.grade_band = grade                 # 실제 학년은 그대로 보존
+    target.tier_override = payload.level       # 수동 선택(없으면 None=학년 기본)
     target.language = payload.language
     target.plan = {**plan, "_meta": meta}
     target.source_script = payload.script.strip()
@@ -428,7 +451,7 @@ def confirm_plan(
     name = _display_name(user)
     try:
         data, meta, kind = _gen_unit(
-            _journey_mode(j), name, j.grade_band, payload.title.strip(), 1,
+            _journey_mode(j), name, _eff_grade(j), payload.title.strip(), 1,
             j.level_estimate, None, j.plan, j.source_script, j.language)
     except ExploreAiError as e:
         raise HTTPException(status_code=502, detail=f"AI 생성 실패: {e}")
@@ -461,6 +484,8 @@ def get_journey(
         "status": j.status,
         "grade_band": j.grade_band,
         "language": j.language,
+        "level": (j.tier_override or explore_ai.level_of_grade(j.grade_band)),
+        "level_is_override": j.tier_override is not None,
         "mode": _journey_mode(j),
         "plan": (j.plan if j.status == "draft" else None),
         "level_estimate": j.level_estimate,
@@ -767,9 +792,17 @@ def complete_unit(
             summary_lines.append(f"{idx+1}. [{item.get('concept','')}] {mark}{hint}")
         summary = "\n".join(summary_lines) or "풀이 기록 없음"
         n_items = len(items)
+        # 아이가 스스로 던진 '궁금해요' 질문 (is_correct=NULL 별도 행) — 부모 내러티브 근거
+        q_rows = db.execute(
+            select(StudentGameExploreResponse.question)
+            .where(StudentGameExploreResponse.unit_id == unit.id,
+                   StudentGameExploreResponse.question.isnot(None))
+            .order_by(StudentGameExploreResponse.id)
+        ).scalars().all()
+        cur_questions = [q for q in q_rows if q and len(q.strip()) > 1]
         try:
             if unit.kind == "diagnostic":
-                level, meta_a = explore_ai.estimate_level(name, j.grade_band, j.title, summary, language=j.language)
+                level, meta_a = explore_ai.estimate_level(name, _eff_grade(j), j.title, summary, language=j.language)
                 j.level_estimate = level
                 analysis = {
                     "summary": level.get("summary"),
@@ -778,7 +811,8 @@ def complete_unit(
                     "next_direction": "수준에 맞춘 첫 차시 시작",
                 }
             else:
-                analysis, meta_a = explore_ai.analyze_unit(name, j.grade_band, j.title, summary, language=j.language)
+                analysis, meta_a = explore_ai.analyze_unit(name, j.grade_band, j.title, summary,
+                                                           language=j.language, questions=cur_questions)
                 # 난이도 조정 반영 (첫 차시면 표준 레벨 3에서 시작)
                 base = j.level_estimate or {"level": 3, "summary": "", "focus": []}
                 if analysis.get("next_level_delta") in (-1, 0, 1):
@@ -798,9 +832,8 @@ def complete_unit(
     if is_last:
         j.status = "done"   # 계획한 차시 전부 완료 → 완주 보관함으로
     db.commit()
-    # 학부모 알림톡(회차별 리포트) 백그라운드 발송 — 차시당 1회, 실패해도 완료엔 영향 없음
-    if unit.kind in ("lesson", "build"):
-        background.add_task(auto_send_unit_report, unit.id)
+    # 학부모 알림톡: 차시 완료 즉시 발송하지 않는다. 완료 차시는 report_sent_at=NULL 로 쌓이고,
+    # 매일 21시 크론(app.jobs.explore_daily_report)이 학생별로 묶어 하루 1건만 발송한다.
     # 다음 차시 생성은 여기서 하지 않는다 — 분석은 즉시 보여주고(빠름),
     # 프론트가 /prepare-next 를 백그라운드로 호출해 다음 차시를 미리 만든다(대기 제거).
     return {
@@ -845,7 +878,7 @@ def prepare_next_unit(
     name = _display_name(user)
     try:
         next_data, meta, kind = _gen_unit(
-            _journey_mode(j), name, j.grade_band, j.title, last.seq + 1,
+            _journey_mode(j), name, _eff_grade(j), j.title, last.seq + 1,
             j.level_estimate, last.analysis, j.plan, j.source_script, j.language)
     except ExploreAiError as e:
         raise HTTPException(status_code=502, detail=f"AI 생성 실패: {e}")
